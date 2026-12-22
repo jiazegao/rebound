@@ -854,6 +854,10 @@ The toss-ups now average 2.72, where they had 2.83 and DOE's have 2.39: better, 
 allows a new round. Less was gained than the swaps promised, since a question that gave its answer away is rated a point
 harder once it does not.
 
+The reviewer then approved all eight, in a minute and a half. At their wish three more hard toss-ups gave their places to
+ones from the trial above, each after every check of a new question. With them the two rounds' toss-ups average 2.57 and
+2.61, and neither round breaks a rule.
+
 ## Tests
 
 `npm test` runs them with the rest. The ones that read the library are skipped when `public/data/doe` has not
@@ -861,7 +865,7 @@ been built.
 
 ## What comes next
 
-- **The questions that changed after the pilot's review** want one more look, on the page `revise.ts` wrote.
+- **The three toss-ups that came in last** want a person's look, on the page `revise.ts` wrote. The other 89 are approved.
 - **A person who checks facts.** The reviewer read for the wording. A coach or teacher who will not play the rounds could
   check the facts of the riskier questions, and the label could then say so.
 - **The second reading of the judge's test set**, and **the DOE keys that solvers dispute** (`doe-solve` and `doe-screen`
