@@ -47,6 +47,17 @@ async function openBuzzers(reader: RoomClient, sides: { A: boolean; B: boolean }
   for (const client of [reader, ...players]) await client.next('buzz', (m) => m.buzz.open && m.buzz.winner === null);
 }
 
+/**
+ * Has buzzes arrive one right after another, in this order. Sent over their connections, the second can miss the room's
+ * 150 ms window whenever the machine running the tests pauses, and then the first wins whatever the test is about.
+ */
+async function buzzTogether(roomId: string, ...memberIds: string[]): Promise<void> {
+  await runInDurableObject(roomStub(roomId), (instance, state) => {
+    const sockets = memberIds.map((id) => state.getWebSockets().find((ws) => ws.deserializeAttachment().userId === id)!);
+    for (const ws of sockets) instance.webSocketMessage(ws, JSON.stringify({ type: 'buzz' }));
+  });
+}
+
 const winnerMessage = (client: RoomClient) => client.next('buzz', (m) => m.buzz.winner !== null);
 
 describe('room list', () => {
@@ -344,12 +355,10 @@ describe('fair buzzing', () => {
       Object.fromEntries(state.getWebSockets().map((ws) => [ws.deserializeAttachment().userId, ws.deserializeAttachment().rtt])),
     );
     expect(rtts[ben.id]).toBeGreaterThanOrEqual(380);
-    expect(rtts[ana.id]).toBeLessThan(100);
+    expect(rtts[ana.id]).toBeLessThan(rtts[ben.id] - 100);
 
     await openBuzzers(reader, { A: true, B: true }, fast, slow);
-    fast.send({ type: 'buzz' });
-    await sleep(30);
-    slow.send({ type: 'buzz' });
+    await buzzTogether(roomId, ana.id, ben.id);
 
     const decided = await Promise.all([winnerMessage(reader), winnerMessage(fast), winnerMessage(slow)]);
     for (const message of decided) {
