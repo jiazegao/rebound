@@ -1,5 +1,5 @@
 /** Player and team statistics, derived from logged games and solo practice. */
-import type { LogEntry, MatchState } from '../core/rules/engine';
+import type { LogEntry, MatchState, TeamIdx } from '../core/rules/engine';
 import { CORE_SUBJECTS, type Subject } from '../core/schema';
 import type { AppData, GameRecord } from './store';
 
@@ -179,27 +179,50 @@ function mondayOf(t: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Finished practice games week by week: how much got answered, bonus conversion, wrong interrupts, points. */
-export function weeklyTrend(data: AppData): WeekLine[] {
+/**
+ * The sides of a game any of these players sat on: none, one, or both if they were split up. Substitutes count too
+ * (lineups change only before a half or a tiebreaker starts, Rule 8-1).
+ */
+export function sidesPlayed(game: GameRecord, playerIds: ReadonlySet<string>): TeamIdx[] {
+  const lineups = [game.teams[0].playerIds, game.teams[1].playerIds];
+  const played = [false, false];
+  for (const e of game.events) {
+    if (e.type === 'set_lineup') lineups[e.team] = e.playerIds;
+    else if (e.type === 'start' || e.type === 'start_half' || e.type === 'start_tiebreak') {
+      lineups.forEach((ids, side) => (played[side] ||= ids.some((id) => playerIds.has(id))));
+    }
+  }
+  return ([0, 1] as const).filter((side) => played[side]);
+}
+
+/**
+ * Finished practice games week by week: how much got answered, bonus conversion, wrong interrupts, points. With
+ * `playerIds` (a sub-team's), only the games they played in, and only the side they sat on.
+ */
+export function weeklyTrend(data: AppData, playerIds?: ReadonlySet<string>): WeekLine[] {
   const weeks = new Map<string, WeekLine>();
   for (const game of data.games) {
     if (game.status !== 'finished') continue;
+    const sides: TeamIdx[] = playerIds ? sidesPlayed(game, playerIds) : [0, 1];
+    if (sides.length === 0) continue;
     const state = gameState(game);
     if (!state) continue;
     const key = mondayOf(new Date(game.createdAt).getTime());
     const w = weeks.get(key) ?? { week: key, games: 0, tossupsRead: 0, tossupsAnswered: 0, bonusesHeard: 0, bonusesCorrect: 0, wrongInterrupts: 0, points: 0 };
     weeks.set(key, w);
     w.games += 1;
-    w.points += state.scores[0] + state.scores[1];
+    for (const side of sides) w.points += state.scores[side];
     const answered = new Set<number>();
     const read = new Set<number>();
     for (const e of state.log) {
       if (e.kind === 'tossup') {
+        // Both sides hear every toss-up, so all of them count as read.
         read.add(e.pairIndex);
+        if (!sides.includes(e.team)) continue;
         if (e.result === 'correct') answered.add(e.pairIndex);
         if (e.interrupt && e.result !== 'correct') w.wrongInterrupts += 1;
       } else if (e.kind === 'tossup_dead') read.add(e.pairIndex);
-      else if (e.kind === 'bonus') {
+      else if (e.kind === 'bonus' && sides.includes(e.team)) {
         w.bonusesHeard += 1;
         if (e.result === 'correct') w.bonusesCorrect += 1;
       }

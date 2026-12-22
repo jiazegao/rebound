@@ -348,6 +348,10 @@ async function main() {
       await player.getByText('You are a captain.').waitFor({ timeout: 15000 });
       const squad = await player.getByLabel('Sub-team for Ben', { exact: true }).inputValue();
       if (squad !== 'B') throw new Error(`the player's Team page shows sub-team ${squad || '(none)'}`);
+      // Who covers what opens on his own sub-team; the captain is on none, so hers shows everyone.
+      const shown = (page) => page.getByRole('group', { name: 'Sub-team' }).locator('[aria-pressed="true"]');
+      if ((await shown(player).innerText()) !== 'B') throw new Error(`the player's Team page opens on ${await shown(player).innerText()}, not his sub-team`);
+      if ((await shown(captain).innerText()) !== 'All Members') throw new Error(`the captain's Team page shows ${await shown(captain).innerText()}, not everyone`);
       // A captain can invite people too.
       await player.getByRole('textbox', { name: 'Invite link' }).waitFor();
       note("checked on the player's Team page after a reload");

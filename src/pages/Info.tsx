@@ -33,7 +33,8 @@ export function CoachesPage() {
         </li>
         <li>
           On the Team page, make your assistant coaches coaches and your captains captains, and give players their sub-team and subjects (players
-          can set their own subjects too).
+          can set their own subjects too). If you bring more than one team, the sub-team buttons on the Team, Stats and Lineups pages show each one
+          on its own, or all members together.
         </li>
         <li>
           Open the <a href={href('/reader')}>Reader console</a>, pick a DOE round and the rules to use (DOE Regional 2027 is the default), and put players on two

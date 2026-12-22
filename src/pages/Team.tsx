@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { SubTeamToggle } from '../components/SubTeamToggle';
 import { Notice, PageHeader, SubjectTag } from '../components/ui';
 import { useTip } from '../components/VizTip';
 import { isLeader, MAX_TEAM_NAME_CHARS, type MemberRole, type TeamMember } from '../core/accounts';
+import type { PlayerModel } from '../core/mastery';
 import { daysUntil, FINAL_WEEKS_DAYS } from '../core/review';
 import { CORE_SUBJECTS, SUBJECT_LABELS, type CoreSubject, type Level, type Player } from '../core/schema';
 import { topicName, topicsForSubject } from '../core/taxonomy';
@@ -12,7 +14,8 @@ import { dateText } from '../lib/format';
 import { catalogById, useCatalog } from '../lib/library';
 import { href, navigate } from '../lib/router';
 import { renameTeam, setNextEvent, useData } from '../lib/store';
-import { graduatingClass, MIN_TOPIC_ANSWERS, succession, teamPlayers, topicCoverage, useTeamModels } from '../lib/team';
+import { useSubTeam } from '../lib/subTeam';
+import { graduatingClass, MIN_TOPIC_ANSWERS, modelsOf, onSubTeam, succession, teamPlayers, topicCoverage, useTeamModels } from '../lib/team';
 import { useTeamData } from '../lib/teammates';
 
 const ROLES: MemberRole[] = ['member', 'captain', 'coach'];
@@ -424,12 +427,48 @@ function Members({ leader }: { leader: boolean }) {
 
 /* ---------------- who covers what ---------------- */
 
-function Coverage({ data }: { data: ReturnType<typeof useTeamData>['data'] }) {
+/** Who covers each subject and topic, on one sub-team or on all of them together: the toggle on top decides. */
+function WhoCoversWhat({ data, loading, leader }: { data: ReturnType<typeof useTeamData>['data']; loading: boolean; leader: boolean }) {
+  const { subTeams, subTeam } = useSubTeam();
   const catalog = useCatalog();
   const catalogMap = useMemo(() => (catalog.data ? catalogById(catalog.data) : null), [catalog.data]);
-  const models = useTeamModels(data, catalogMap);
+  // Everyone's models once: a sub-team's are picked from them, so switching works nothing out again.
+  const everyone = useTeamModels(data, catalogMap);
   const playing = teamPlayers(data);
-  const plan = succession(playing, models, Date.now());
+  const players = onSubTeam(playing, subTeam);
+  const models = subTeam === null ? everyone : modelsOf(everyone, players);
+  const unplaced = playing.filter((p) => !p.squad).length;
+  return (
+    <>
+      <SubTeamToggle />
+      {subTeams.length === 0 && (
+        <p className="small muted sub-teams">
+          {leader
+            ? 'Give players a sub-team in the table above to look at each sub-team on its own here.'
+            : 'Once your coach or captain gives players a sub-team, you can look at each one on its own here.'}
+        </p>
+      )}
+      {subTeam !== null && unplaced > 0 && (
+        <p className="small muted">
+          {unplaced === 1 ? '1 player isn’t' : `${unplaced} players aren’t`} on a sub-team, so they count only under All Members.
+        </p>
+      )}
+      <h2>Who covers what</h2>
+      <p className="muted">
+        Each subject should have a primary owner. Strong teams also give every starter a secondary subject so coverage overlaps. Add graduation
+        years to see who takes over each subject next season.
+        {loading && ' Loading teammates’ practice…'}
+      </p>
+      <Coverage players={players} models={models} />
+      <div style={{ marginTop: '1rem' }}>
+        <TopicCoverageMap players={players} models={models} subTeam={subTeam} />
+      </div>
+    </>
+  );
+}
+
+function Coverage({ players, models }: { players: Player[]; models: Map<string, PlayerModel> }) {
+  const plan = succession(players, models, Date.now());
   const year = graduatingClass(Date.now());
   return (
     <div className="table-wrap">
@@ -444,8 +483,8 @@ function Coverage({ data }: { data: ReturnType<typeof useTeamData>['data'] }) {
         </thead>
         <tbody>
           {CORE_SUBJECTS.map((s) => {
-            const primary = playing.filter((p) => p.primarySubject === s);
-            const secondary = playing.filter((p) => p.secondarySubject === s);
+            const primary = players.filter((p) => p.primarySubject === s);
+            const secondary = players.filter((p) => p.secondarySubject === s);
             const next = plan.find((x) => x.subject === s)!;
             return (
               <tr key={s}>
@@ -475,21 +514,18 @@ function Coverage({ data }: { data: ReturnType<typeof useTeamData>['data'] }) {
   );
 }
 
-/** The team's best mastery in every topic, so gaps stand out ("nobody is above 60% on optics"). */
-function TopicCoverageMap({ data }: { data: ReturnType<typeof useTeamData>['data'] }) {
-  const catalog = useCatalog();
-  const catalogMap = useMemo(() => (catalog.data ? catalogById(catalog.data) : null), [catalog.data]);
-  const models = useTeamModels(data, catalogMap);
+/** The team's (or a sub-team's) best mastery in every topic, so gaps stand out ("nobody is above 60% on optics"). */
+function TopicCoverageMap({ players, models, subTeam }: { players: Player[]; models: Map<string, PlayerModel>; subTeam: string | null }) {
   const coverage = topicCoverage(models);
   const { ref, node, handlers } = useTip();
   const [table, setTable] = useState(false);
-  const name = (id: string) => data.players.find((p) => p.id === id)?.name ?? 'Former player';
+  const name = (id: string) => players.find((p) => p.id === id)?.name ?? 'Former player';
   const bin = (p: number) => (p >= 0.8 ? 5 : p >= 0.65 ? 4 : p >= 0.5 ? 3 : p >= 0.35 ? 2 : 1);
   const gaps = coverage.filter((c) => !c.best || c.best.line.p < 0.6);
   return (
     <figure className="card viz" ref={ref} style={{ marginInline: 0, marginBottom: 0 }}>
       <div className="row spread">
-        <h3 style={{ margin: 0 }}>The team's best in every topic</h3>
+        <h3 style={{ margin: 0 }}>{subTeam === null ? 'The team' : `Sub-team ${subTeam}`}'s best in every topic</h3>
         <button className="btn btn-small btn-ghost" onClick={() => setTable((t) => !t)} aria-pressed={table}>
           {table ? 'Show map' : 'Show table'}
         </button>
@@ -718,16 +754,7 @@ export function TeamPage() {
 
       <Members leader={leader} />
 
-      <h2>Who covers what</h2>
-      <p className="muted">
-        Each subject should have a primary owner. Strong teams also give every starter a secondary subject so coverage overlaps. Add graduation
-        years to see who takes over each subject next season.
-        {loading && ' Loading teammates’ practice…'}
-      </p>
-      <Coverage data={teamData} />
-      <div style={{ marginTop: '1rem' }}>
-        <TopicCoverageMap data={teamData} />
-      </div>
+      <WhoCoversWhat data={teamData} loading={loading} leader={leader} />
 
       <LeaveOrDelete leader={leader} teamName={data.team.name} />
     </div>
