@@ -6,7 +6,7 @@
  * for a program's own fields. The rounds are called "Rebound practice rounds in NSB format": they never carry the
  * National Science Bowl's name as if they were official, and until a person has signed a round off, it says so.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { toQuestionSetDoc, type QuestionSetDoc } from '../../src/core/nsbjson';
 import { SUBJECT_LABELS, type Question, type QuestionPair, type QuestionSet } from '../../src/core/schema';
@@ -91,7 +91,8 @@ export function roundPacket(records: readonly BankRecord[], round: string, label
 /**
  * Write a run's packets and its review page into a folder, from the whole ledger. Spares go on the page after the
  * rounds, for a person to fall back on. Each time the run has been put right after a review, a further page holds only
- * what no person has decided yet: review-2.html, then review-3.html. Returns its name, or null when there is none.
+ * what no person has decided yet: review-2.html, then review-3.html in its place, so that there is only ever one to
+ * open. Returns its name, or null when there is none.
  */
 export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds' | 'revisions'>, records: readonly BankRecord[]): string | null {
   mkdirSync(dir, { recursive: true });
@@ -105,6 +106,7 @@ export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds' |
   // One that waits for a change waits for revise.ts, not for the person.
   const open = groups.map((g) => ({ ...g, records: g.records.filter((r) => !r.review || r.review.decision === 'unsure') }));
   const count = open.reduce((a, g) => a + g.records.length, 0);
+  for (const old of readdirSync(dir).filter((f) => /^review-\d+\.html$/.test(f))) rmSync(path.join(dir, old));
   if (n === 1 || count === 0) return null;
   const name = `${plan.name}-review-${n}`;
   writeFileSync(path.join(dir, `review-${n}.html`), page(name, open, `${plan.name}: ${count} question${count === 1 ? '' : 's'} to read again`));

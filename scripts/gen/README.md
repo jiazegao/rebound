@@ -85,6 +85,7 @@ W to Z. It does not change capitals: turning `mL` into `ML` would be an error, s
 | `refers-to-choices` | "All of the above", "none of the above", "both W and X" |
 | `because-clause` | A choice that carries its own reason |
 | `right-choice-long` | The right choice is 50 characters or more and at least 1.25 times the next longest |
+| `no-question` | A short-answer stem, outside math and lists, whose last sentence does not ask ("Name the…", or a condition left hanging after the question) |
 | `answer-given-away` | The question's own words say its answer: every word of an answer of two words or more, or of a right choice that no other choice shares |
 | `list-form`, `list-answer` | An "Identify all" or "Rank" question that leaves DOE's wording, numbering or answer form |
 | `answer-in-lab-name` | A lab whose name contains the answer ("Princeton Plasma Physics Laboratory" … PLASMA) |
@@ -125,7 +126,7 @@ the next longest"; none of the pilot's long right choices was that much longer, 
 with a minimum length. And a one-word answer said in its own question is a warning, not an error: in DOE's sets that
 is usually harmless ("oxygen-18-labeled water … what product?" OXYGEN). For longer answers and for multiple choice it
 is an error since the second pilot, where three of 92 questions gave themselves away and no model that checked them
-minded. That rule fails 6 of DOE's 4,652 questions.
+minded. That rule fails 4 of DOE's 4,652 questions.
 
 ## Library search
 
@@ -383,8 +384,8 @@ which answers were tried. Each round also gets a spare question for every catego
 A slot whose question still breaks a rule is filled again while it has tries left. What remains is reported.
 
 **How hard a toss-up is** is settled when its idea is chosen, since it comes from the idea and not from the wording.
-Each toss-up of a round has an aim: three in five are to be rated 2, one in four 3, and the rest 4, as DOE's own are
-(`AIMS` in `round.ts`). The aim does two things.
+Each toss-up of a round has an aim: the ideas for half of them are to be rated 2, for three in ten 3, and for the rest 4
+(`AIMS` in `round.ts`), which gives questions rated as DOE's own are ("Easier toss-ups"). The aim does two things.
 
 - It picks the writer's instructions for ideas (`Reach` in `steps/brief.ts`). The *deep* ones, for bonuses and the
   harder toss-ups, are those both pilots used: go beneath the fact that has been used, to a consequence, an exception, a
@@ -392,7 +393,8 @@ Each toss-up of a round has an aim: three in five are to be rated 2, one in four
   on, looked for beside the used fact and not beneath it. A familiar answer is welcome when the fact behind it is new,
   and a name students would only recognise is left to the multiple-choice slots. They ask for five ideas, not three,
   since about half of them repeat the library.
-- It picks the idea. The model on this computer rates those the screen left, for nothing, and the nearest is written.
+- It picks the idea. The model on this computer rates those the screen left, for nothing, and the nearest is written. A
+  slot with none on the right side of its aim is asked for new ones, until its last try.
 
 When a round's toss-ups or bonuses are still too hard or too easy on average, as many of them as it takes are written
 again with new ideas, aimed the other way. Bonuses matched DOE's without an aim, and get one only then.
@@ -417,7 +419,8 @@ as "make it multiple choice". One that a check has stopped cannot be approved, a
 - **Places.** The place of a rejected question takes an approved spare that fits, or else a new question is written for it
   (an Energy place takes another news item). The other approved spares are weighed against all the run's rounds at once,
   and swapped in where the rounds then break fewer rules. A question someone has just asked to have changed stays put.
-- **A further page**, `review-2.html` and so on, holds only what no person has decided: a few questions, not 46.
+- **A further page**, `review-2.html` and then `review-3.html` in its place, holds only what no person has decided: a few
+  questions, not 46.
 
 It can be stopped and started again like a run. When the next page changes or rejects something more, it runs again.
 
@@ -810,6 +813,46 @@ writer ("Where the steps differ from the plan"): a clipped phrase given its cont
 sentence of its own, a constant left out, the kind of answer asked for in plain words. For one toss-up with a little-known
 name they asked for multiple choice. Two they approved give their answers away by the rule that `checks.ts` has had since.
 One was reworded, and the other, a fact usually asked for in just that way, was left.
+
+### Easier toss-ups, 22 December 2026
+
+The second pilot's 46 toss-up slots, filled again from new instructions as far as a finished question and its rating
+(`trials/tossups.ts`). The marks were set before the first reply: the mean within a quarter point of DOE's in the same mix of
+categories, and at most 7 of 46 rated 4 or 5. The third try meets both.
+
+| | Toss-ups | Mean rating | Against DOE's in the same mix | Share rated 1, 2, 3, 4, 5 (%) |
+|---|---|---|---|---|
+| DOE's late rounds | 88 | 2.40 |  | 15, 49, 22, 11, 3 |
+| The second pilot | 46 | 2.83 | +0.45 | 9, 30, 33, 26, 2 |
+| First try: plain ideas only | 10 | 1.80 | −0.52 | 30, 60, 10, 0, 0 |
+| Second: three in five plain | 44 | 2.02 | −0.35 | 32, 41, 20, 7, 0 |
+| Third: half plain, each slot holding to its aim | 44 | 2.39 | +0.01 | 18, 43, 23, 14, 2 |
+
+- **Plain ideas alone overshoot.** They went as far below DOE's toss-ups as the pilot had been above them.
+- **A mixture has to be held to.** In the second try each slot was to take the idea rated nearest its aim, but 7 of the 16
+  harder slots looked at had a single idea left and took it whatever its rating. Those questions were rated 1.7, and the
+  others 2.9 (`tossups.pilot.mix-60.json`).
+- **So a slot now asks for new ideas** sooner than take one on the wrong side of its aim, and half the toss-ups are plain.
+  Questions from plain ideas came to 2.00, and those from deep ideas to 2.81 (`tossups.pilot.json`).
+
+The mixture was set by the second try and measured on the same slots by the third, so the next round that is made will be
+the fair test of it. Every round is held to the rule in any case, and toss-ups that miss it are written again.
+
+What is easy has mostly been asked: half of these ideas repeated a question (128 of 246), where a third did in the pilot. A
+toss-up cost 4.4 cents as far as its rating. The median stem has 23 words and DOE's 20: the setting a listener needs takes
+a few more. All of it was read by Claude: the sums are right, and each stem gives its setting and then asks a whole
+question. Two of the harder ones still want a specialist's name with no choices to pick from.
+
+**Multiple choice for a little-known name** was the reviewer's idea, so four of the pilot's hard toss-ups that asked for
+one were made multiple choice by the writer and rated again. Three came down a point (4 to 3 twice, and 5 to 4) and one
+stayed at 4. It helps, and does not make a specialist's subject a familiar one.
+
+**The pilot's two rounds after their review.** `revise.ts` put in the eight changes, seven in typed words and one the writer
+made from a note. All eight passed every check, for $1.18. The writer's was then changed once more, because both solvers
+remarked that two of its choices did not fit the stem. Five approved spares took the places of toss-ups that were harder.
+The toss-ups now average 2.72, where they had 2.83 and DOE's have 2.39: better, and still 0.10 and 0.06 past what the rule
+allows a new round. Less was gained than the swaps promised, since a question that gave its answer away is rated a point
+harder once it does not.
 
 ## Tests
 

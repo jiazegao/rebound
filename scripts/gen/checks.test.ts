@@ -140,6 +140,8 @@ describe('one question', () => {
     const away = (q: QuestionText) => codes(check(q)).includes('answer-given-away');
     expect(away(short('What law of reflection says that the angle of reflection equals the angle of incidence?', 'LAW OF REFLECTION'))).toBe(true);
     expect(away(choice('Which rock forms when angular fragments of breccia are cemented together?', ['Marble', 'Breccia', 'Basalt', 'Gneiss'], 'X'))).toBe(true);
+    // A stem may name the things to choose from, the right one among them.
+    expect(away(choice('A molecule has an aldehyde group and an ether group. Which of them does a mild oxidizer attack?', ['Only the aldehyde', 'Only the ether', 'Both groups', 'Neither group'], 'W'))).toBe(false);
     // A word counts when it begins alike for most of its length, as long as another is there exactly.
     expect(away(short('What solar energy radiating from the Sun warms the ground?', 'SOLAR RADIATION'))).toBe(true);
     // The words that tell the answer from others are missing, or shared by every choice.
@@ -151,6 +153,16 @@ describe('one question', () => {
     // Offered on purpose, or a number.
     expect(away(short('Is a solution of pH 3 an acid or a base?', 'ACID'))).toBe(false);
     expect(away(short('A square has sides of 4 meters. In meters, how long is one side?', '4'))).toBe(false);
+  });
+
+  it('wants a short-answer stem to end by asking, with whatever it takes for granted said before', () => {
+    const ends = (q: QuestionText) => !codes(check(q)).includes('no-question');
+    expect(ends(short('Iron reddens in damp air. Name the process.', 'RUSTING'))).toBe(false);
+    expect(ends(short('A ball is thrown straight up. What force slows it? Ignore air resistance.', 'GRAVITY', { subject: 'physics' }))).toBe(false);
+    expect(ends(short('Ignoring air resistance, what force slows a ball thrown straight up?', 'GRAVITY', { subject: 'physics' }))).toBe(true);
+    // A sum may be set as a task, and a list ends as a list.
+    expect(ends(short('Evaluate the integral from 0 to 1 of x squared dx.', '1/3', { subject: 'math' }))).toBe(true);
+    expect(ends(short('Identify all of the following three animals that are mammals: 1) Bat; 2) Penguin; 3) Whale.', '1, 3'))).toBe(true);
   });
 
   it('measures a stem against DOE’s for its level, category and kind', () => {

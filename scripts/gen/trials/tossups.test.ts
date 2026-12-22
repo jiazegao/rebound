@@ -33,7 +33,7 @@ const plan = planRun(options, items, new Set(), { checks: { profile: loadProfile
 describe('how hard a round’s toss-ups should be', () => {
   it('is dealt out as DOE’s own are: most of them easy, a few hard, the same each time', () => {
     const aims = aimsFor(plan.rounds[0]!.slots, 'a seed');
-    expect([2, 3, 4].map((a) => [...aims.values()].filter((x) => x === a).length)).toEqual([14, 6, 3]);
+    expect([2, 3, 4].map((a) => [...aims.values()].filter((x) => x === a).length)).toEqual([12, 7, 4]);
     expect([...aims.keys()].every((id) => id.includes('t'))).toBe(true);
     expect(aimsFor(plan.rounds[0]!.slots, 'a seed')).toEqual(aims);
     expect(aimsFor(plan.rounds[0]!.slots, 'another')).not.toEqual(aims);

@@ -220,26 +220,37 @@ function sameWord(a: string, b: string): 'same' | 'kin' | null {
 /**
  * A question whose own words say its answer: "What law of reflection says that the angle of reflection equals the angle
  * of incidence?", LAW OF REFLECTION. Every word of the answer has to be in the stem, one of them exactly, and for
- * multiple choice only the words count that no other choice has. Numbers, lists and an "or" that offers the answer on
+ * multiple choice only the words count that no other choice has, and a stem that says a wrong choice as well is only naming
+ * the things to choose from ("a ketone and an ester… which is reduced?"). Numbers, lists and an "or" that offers the answer on
  * purpose are left alone, and so is a short answer of one word, which is often said on purpose ("the main component of
  * the bubbles in boiling water", WATER): that stays a warning.
  *
  * The plan wanted this rule, and stage B kept only a warning, because an answer said in its own question is often
  * harmless. The second pilot showed the need: three of its 92 questions gave themselves away, and no model checking
- * them minded. In this form it fails 6 of DOE's 4,652 questions of 2019–22.
+ * them minded. In this form it fails 4 of DOE's 4,652 questions of 2019–22.
  */
 export function givesItselfAway(q: QuestionText): boolean {
   if (isIdentifyAll(q.stem) || isRank(q.stem) || isNumericAnswer(q)) return false;
   const heard = withoutGuides(q.stem);
   if (q.format === 'short_answer' && /\bor\b/i.test(heard)) return false;
   const words = (text: string) => plain(withoutGuides(text)).split(' ').filter((w) => w && !/^(a|an|the|of|and|or|in|to|for|by|s)$/.test(w));
-  const answer = words(q.format === 'multiple_choice' ? (q.answerLetter ? (q.choices?.[q.answerLetter] ?? '') : '') : q.answer);
-  const others = new Set(q.format === 'multiple_choice' ? LETTERS.filter((l) => l !== q.answerLetter).flatMap((l) => words(q.choices?.[l] ?? '')) : []);
-  const key = answer.filter((w) => !others.has(w));
-  if (!key.some((w) => w.length >= 4) || (q.format === 'short_answer' && key.length < 2)) return false;
   const stem = words(heard);
-  const found = key.map((w) => stem.map((s) => sameWord(w, s)).sort((a, b) => Number(b === 'same') - Number(a === 'same') || Number(!!b) - Number(!!a))[0] ?? null);
-  return found.every(Boolean) && found.includes('same');
+  /** Whether the stem has all of some words, one of them exactly. */
+  const says = (key: string[]) => {
+    const found = key.map((w) => stem.map((s) => sameWord(w, s)).sort((a, b) => Number(b === 'same') - Number(a === 'same') || Number(!!b) - Number(!!a))[0] ?? null);
+    return found.every(Boolean) && found.includes('same');
+  };
+  if (q.format === 'short_answer') {
+    const key = words(q.answer);
+    return key.length >= 2 && key.some((w) => w.length >= 4) && says(key);
+  }
+  /** The words of a choice that no other choice has. */
+  const own = (letter: Letter) => {
+    const others = new Set(LETTERS.filter((l) => l !== letter).flatMap((l) => words(q.choices?.[l] ?? '')));
+    return words(q.choices?.[letter] ?? '').filter((w) => !others.has(w));
+  };
+  const key = q.answerLetter ? own(q.answerLetter) : [];
+  return key.some((w) => w.length >= 4) && says(key) && !LETTERS.some((l) => l !== q.answerLetter && own(l).some((w) => w.length >= 4) && says(own(l)));
 }
 
 /** Everything wrong with one question. An error fails it; a warning is for the reviewer to weigh. */
@@ -287,6 +298,12 @@ export function checkQuestion(draft: Draft, ctx: CheckContext, options: CheckOpt
       const usual = ctx.profile.levels[draft.level].choices.meanWords.p95;
       if (mean > usual) out.push(warning('choices-long', `The choices average ${mean.toFixed(1)} words; 95% of DOE’s stay within ${usual}.`));
     }
+  }
+
+  // The first reviewer wanted a stem to end by asking, with whatever it takes for granted said before. Outside math, where
+  // "Evaluate the integral…" is usual, every one of DOE's recent short-answer questions does, lists aside.
+  if (q.format === 'short_answer' && q.subject !== 'math' && heard && !isIdentifyAll(q.stem) && !isRank(q.stem) && listItems(q.stem).length < 3 && !/\?["”’')\]]*$/.test(heard)) {
+    out.push(error('no-question', 'The last sentence has to be the question, with a question mark. Say what it takes for granted, such as "ignoring air resistance", before it.'));
   }
 
   if (draft.form === 'identify_all' || isIdentifyAll(q.stem)) out.push(...listFindings(q, 'identify'));

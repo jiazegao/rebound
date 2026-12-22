@@ -29,7 +29,7 @@ import { BANK_DIR, readLedger } from '../ledger';
 import { loadLibrary } from '../library';
 import { LOCAL_MODEL, type ModelApi } from '../llm';
 import { loadNews } from '../news';
-import { aimsFor, EASY, MODELS, stageTotals, type RunPlan } from '../round';
+import { AIMS, aimsFor, EASY, MODELS, stageTotals, type RunPlan } from '../round';
 import { IDEAS_PROMPT } from '../steps/ideas';
 import { RATE_PROMPT } from '../steps/rate';
 import { asReadWithAnswer } from '../steps/show';
@@ -104,7 +104,7 @@ export async function tossupTrial(name: string, args: TrialArgs, api?: ModelApi)
     const some = left < all.length ? firstGroups(all, left, aims) : all;
     left -= some.length;
     if (some.length === 0) continue;
-    const fill = async (tag: string, asked: readonly Slot[], more: Pick<FlowContext, 'start' | 'avoid'> = {}) => {
+    const fill = async (tag: string, asked: readonly Slot[], more: Pick<FlowContext, 'start' | 'avoid' | 'insist'>) => {
       const result = await makeDrafts(asked, { writer: MODELS.writer, ideaJudge: MODELS.ideaJudge, matcher: MODELS.matcher, checker: MODELS.checker, ideaRater: LOCAL_MODEL }, {
         ...context,
         ...more,
@@ -123,7 +123,7 @@ export async function tossupTrial(name: string, args: TrialArgs, api?: ModelApi)
       for (const r of result.runs) if (r.written && r.outcome !== 'ended') mine.push({ id: `trial-${r.slot.id}`, question: r.written.draft.question, topic: r.slot.topic });
       return result.runs;
     };
-    const first = await fill('', some);
+    const first = await fill('', some, { insist: () => true });
     firsts.push(...first);
     const lost = args.flags.has('ideas') ? [] : first.filter((r) => r.outcome === 'ended');
     const again = lost.length ? await fill('-again', lost.map((r) => r.slot), { start: new Map(lost.flatMap((r) => (r.spare ? [[r.slot.id, r.spare] as const] : []))), avoid: new Map(lost.map((r) => [r.slot.id, r.ideas.map((i) => i.idea.answer)])) }) : [];
@@ -152,6 +152,8 @@ export async function tossupTrial(name: string, args: TrialArgs, api?: ModelApi)
     name,
     run: new Date().toISOString().slice(0, 10),
     prompts: { ideas: IDEAS_PROMPT, write: WRITE_PROMPT, rate: RATE_PROMPT },
+    /** The shares of plain ideas and of deep ones rated 3; the rest are to be rated 4. */
+    mix: AIMS[plan.tier],
     slots: runs.length,
     triedAgain: firsts.filter((r) => r.outcome === 'ended').length,
     ideas: { proposed: ideas.length, repeats, rated },

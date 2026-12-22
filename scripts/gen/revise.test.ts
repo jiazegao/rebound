@@ -182,6 +182,8 @@ describe.skipIf(!libraryBuilt())('a run put right after its review, without the 
     const report = (await revise(['--name', 'rev', '--budget', '30'], api))!;
     expect(report).toMatchObject({ revision: 3, changes: { asked: 1, passed: [chosen.broken.id] } });
     expect(cards('review-3.html').map((c) => c.id)).toEqual([chosen.broken.id]);
+    // It takes the place of the page before it, whose questions have been decided or changed.
+    expect(readdirSync(path.join(bank, 'rounds', 'rev')).filter((f) => f.startsWith('review-'))).toEqual(['review-3.html']);
     const last = by(readLedger()).get(chosen.broken.id)!;
     expect(last.earlier!.map((e) => e.rev)).toEqual([1, 2]);
     expect(last.ended).toBeUndefined();

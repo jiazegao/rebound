@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerKey, chooseIdeas, draftQuery, ideaGroups, makeDrafts, type FlowContext, type FlowModels, type ScreenedIdea, type Stage } from './flow';
+import { answerKey, chooseIdeas, draftQuery, ideaGroups, makeDrafts, offAim, type FlowContext, type FlowModels, type ScreenedIdea, type Stage } from './flow';
 import { questionHash } from './hash';
 import { loadLabs } from './labs';
 import { libraryBuilt, loadLibrary, topicsById } from './library';
@@ -393,6 +393,13 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     expect(by.t01!.ideas.map((i) => i.rating)).toEqual([4, 5, 2]);
     expect(by.b01!.chosen!.answer).toBe('Answer 1 of slot b01');
     expect(costs['idea-rate']).toMatchObject({ model: LOCAL_MODEL, calls: 12 });
+    // A slot that insists takes nothing from the wrong side of its aim, and falls out to be asked again.
+    const strict = await makeDrafts(slots.slice(0, 3), { ...all, ideaRater: LOCAL_MODEL }, { ...whole, send: sender({ idea: () => 'new', ideaRating: (s, n) => (s === 't02' ? 2 : [2, 3, 5][n - 1]!) }).send, aim: (s) => (s.kind === 'tossup' ? 4 : undefined), insist: () => true });
+    const [t01, , t02] = strict.runs;
+    expect(t01!.ideas.map((i) => i.dropped)).toEqual(['Rated 2, and this slot wants 4.', undefined, undefined]);
+    expect([t01!.chosen!.answer, t01!.spare!.answer]).toEqual(['Answer 2 of slot t01', 'Answer 3 of slot t01']);
+    expect(t02!.ended).toEqual({ stage: 'idea-rate', reason: 'No idea that is left is as hard, or as easy, as this slot wants.' });
+    expect([[1, 2], [4, 2], [3, 2], [2, 3], [3, 4], [null, 4], [null, 2]].map(([r, a]) => offAim(r!, a!))).toEqual([false, true, false, true, false, false, false]);
     // Without a model to rate them the aim is left alone.
     const plain = sender({ idea: () => 'new' });
     expect((await makeDrafts(slots, all, { ...whole, send: plain.send, aim })).runs[0]!.chosen!.answer).toBe('Answer 1 of slot t01');

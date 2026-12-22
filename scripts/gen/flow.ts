@@ -6,7 +6,8 @@
  *
  * How hard a question is comes from its idea, so a slot can be given an aim (`aim`): the rating its idea should have.
  * The aim says which instructions the writer gets (steps/brief.ts, `Reach`). A model on this computer then rates every
- * idea the screen left, for nothing, and the one nearest the aim is written.
+ * idea the screen left, for nothing, and the one nearest the aim is written. Where the slot insists on its aim
+ * (`insist`), an idea on the wrong side of it is no idea: the slot falls out, and is asked for new ones.
  *
  * The key's checks are in verify.ts: two blind solvers, the recomputation or the source, and the second look for
  * whatever they doubt. A question it calls ambiguous is mended once, and goes through the checks again.
@@ -120,6 +121,8 @@ export interface FlowContext {
   avoid?: ReadonlyMap<string, readonly string[]>;
   /** The difficulty rating a slot's idea should have. It needs `models.ideaRater` and `anchors`. */
   aim?: (slot: Slot) => number | undefined;
+  /** Whether a slot with an aim would rather be asked again than take an idea on the wrong side of it (`offAim`). */
+  insist?: (slot: Slot) => boolean;
   /** Ask for a long draft again, shorter, as the full flow does, where the trial of a writer wants it. */
   shorten?: boolean;
   /** Stop once each slot has its idea: a trial of the instructions for ideas pays for nothing after them. */
@@ -130,6 +133,8 @@ export interface FlowContext {
 export const NEAR_SHOWN = 12;
 /** A sound draft whose stem is this many times DOE's median for its kind is asked for once more, shorter. It was 1.3 in the second pilot, where the shorter versions of 21 questions included the few that read as clipped. */
 export const LONG_STEM = 1.5;
+/** …and the shorter version may be this many times the median: asked for less, the writer clips. */
+export const SHORTER_STEM = 1.3;
 /** How many of our own questions nearest a draft the judge is shown, after the library's. */
 export const OWN_SHOWN = 5;
 
@@ -256,6 +261,12 @@ export function chooseIdeas(ideas: ScreenedIdea[], taken: Set<string>, aim?: num
   return { ...(picked[0] ? { chosen: picked[0] } : {}), ...(picked[1] ? { spare: picked[1] } : {}) };
 }
 
+/**
+ * Whether an idea is on the wrong side of a slot's aim: too easy for a slot meant to be harder than most, or too hard
+ * for any other. The middle rating suits both, and stands for an idea that could not be rated.
+ */
+export const offAim = (rating: number | null | undefined, aim: number): boolean => (aim >= 3 ? (rating ?? 3) < 3 : (rating ?? 3) > 3);
+
 /** Refuse a set-up in which a model would check work of its own family, or two solvers would share theirs. */
 function checkModels(models: FlowModels): void {
   const writer = modelFamily(models.writer);
@@ -345,11 +356,14 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     Object.assign(s.screened, { relation: judgment.relation, match: judgment.match, reason: judgment.reason });
     if (isRepeat(judgment.relation)) s.screened.dropped = `The library already asks it (${judgment.relation}${judgment.match ? ` with ${judgment.match}` : ''}).`;
   }
-  // How hard is what is left? Only for the slots with an aim that have a choice.
-  const toRate = screens.filter((s) => aimOf(s.run.slot) !== undefined && !s.screened.dropped && s.run.ideas.filter((i) => !i.dropped).length > 1).map((s) => ({ ...s, id: s.id.replace(/^ij-/, 'ir-') }));
+  // How hard is what is left? Only for the slots with an aim.
+  const toRate = screens.filter((s) => aimOf(s.run.slot) !== undefined && !s.screened.dropped).map((s) => ({ ...s, id: s.id.replace(/^ij-/, 'ir-') }));
   if (toRate.length) {
     const ideaRatings = await send('idea-rate', models.ideaRater!, RATE_PROMPT, toRate.map((s) => rateIdeaRequest(s.id, s.run.slot, s.screened.idea, ctx.anchors!(s.run.slot), models.ideaRater!)), 200);
-    for (const s of toRate) s.screened.rating = ideaRatings.get(s.id) ? (readRating(ideaRatings.get(s.id)!)?.score ?? null) : null;
+    for (const s of toRate) {
+      s.screened.rating = ideaRatings.get(s.id) ? (readRating(ideaRatings.get(s.id)!)?.score ?? null) : null;
+      if (ctx.insist?.(s.run.slot) && offAim(s.screened.rating, aimOf(s.run.slot)!)) s.screened.dropped = `Rated ${s.screened.rating}, and this slot wants ${aimOf(s.run.slot)}.`;
+    }
   }
   // An answer one of our own questions has is taken from the start, so two rounds do not share it.
   const answersTaken = new Set(others.map((o) => answerKey(o.question.answer)).filter(Boolean));
@@ -365,7 +379,8 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     if (run.ended) continue;
     const { chosen, spare } = chooseIdeas(run.ideas, answersTaken, aimOf(run.slot));
     if (!chosen) {
-      end(run, 'idea-screen', 'Every idea repeats the library, or another slot’s idea.');
+      const missed = run.ideas.some((i) => i.dropped?.startsWith('Rated '));
+      end(run, missed ? 'idea-rate' : 'idea-screen', missed ? 'No idea that is left is as hard, or as easy, as this slot wants.' : 'Every idea repeats the library, or another slot’s idea.');
       continue;
     }
     run.chosen = chosen;
@@ -412,7 +427,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
   const words = (run: SlotRun) => wordCount(run.written!.draft.question.stem);
   const usual = (run: SlotRun) => stemLengths(ctx.checks.profile, run.slot).usual;
   const long = models.full || ctx.shorten ? writing.filter((run) => run.written && !run.ended && !ctx.change?.has(run.slot.id) && !hasErrors(run.findings) && /^(short_answer|multiple_choice)$/.test(run.slot.form) && words(run) > LONG_STEM * usual(run)) : [];
-  const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(1.1 * usual(run))} words, keeping what a player needs and the one answer it has. Save words by saying less, not by clipping: a moderator reads it aloud, so keep whole sentences with their articles and verbs.` });
+  const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(SHORTER_STEM * usual(run))} words, keeping what a player needs and the one answer it has. Save words by saying less, not by clipping: a moderator reads it aloud, so keep whole sentences with their articles and verbs.` });
   const shorter = await send('repair', models.writer, WRITE_PROMPT, long.map((run) => repairRequest(`shorten-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), run.written!, [ask(run)], models.writer)), 2500);
   for (const run of long) {
     const reply = shorter.get(`shorten-${run.slot.id}`);

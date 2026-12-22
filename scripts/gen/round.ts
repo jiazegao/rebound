@@ -63,11 +63,15 @@ const MOST_PASSES = 7;
 
 /**
  * How hard the toss-ups' ideas should be, as shares of a round: this many rated 2, this many rated 3, and the rest
- * rated 4. Those rated 2 are plain ones, and the others deep (steps/brief.ts, `Reach`). They follow DOE's own toss-ups as Opus 5.6 rates them: of 88 from late rounds 64% are rated 1 or 2 and 22%
- * are rated 3, and of 42 from early rounds 79% and 19%. The early shares have not been tried yet.
+ * rated 4. Those rated 2 are plain ones, and the others deep (steps/brief.ts, `Reach`).
+ *
+ * The late shares are set by what came of them (trials/tossups.ts): questions from plain ideas are rated 1.8 on average
+ * and those from deep ideas of the right rating 2.9, so half of each comes to DOE's 2.4. At three in five plain, and with
+ * easy ideas let into the deep slots, 44 toss-ups came to 2.0. The early shares have not been tried: of 42 of DOE's
+ * early toss-ups 79% are rated 1 or 2, and 19% are rated 3.
  */
-export const AIMS: Record<Tier, { easy: number; middle: number }> = { late: { easy: 0.6, middle: 0.25 }, early: { easy: 0.8, middle: 0.2 } };
-/** The aim of a toss-up that is a spare or is asked for again, and of any question that has to be easier than the one it replaces. */
+export const AIMS: Record<Tier, { easy: number; middle: number }> = { late: { easy: 0.5, middle: 0.3 }, early: { easy: 0.8, middle: 0.2 } };
+/** The aim of a toss-up that is a spare, and of any question that has to be easier than the one it replaces. */
 export const EASY = 2;
 /** The aim of one that has to be harder. */
 export const HARD = 4;
@@ -283,6 +287,8 @@ export async function fillRound(plan: RunPlan, at: number, options: RoundOptions
       start,
       avoid: new Map(todo.map((id) => [id, state.get(id)!.avoid])),
       aim: (slot) => state.get(slot.id)?.aim,
+      // While there are tries left. The last one takes the nearest idea there is.
+      insist: (slot) => state.get(slot.id)!.newIdeas < NEW_IDEAS,
       spotCheck: (slot) => seeded(seedOf(`${plan.name}/${slot.id}/spot`))() < SPOT_SHARE,
       salt: `${plan.name}/${tag}r${planned.round}/p${pass}`,
       send: (stage, model, prompt, requests, expected) => tools.send(`${tag}r${planned.round}-p${pass}`, stage, model, prompt, requests, expected),
@@ -331,7 +337,7 @@ export async function fillRound(plan: RunPlan, at: number, options: RoundOptions
     for (const x of round) if (x.letter) letters.set(x.letter, (letters.get(x.letter) ?? 0) + 1);
     const { letter: _letter, ...bare } = s.slot;
     s.slot = { ...bare, ...easierForm(s.slot, letters) };
-    if (s.wanted !== undefined || s.slot.kind === 'tossup') s.aim = s.wanted ?? EASY;
+    if (s.wanted !== undefined) s.aim = s.wanted;
     if (s.slot.subject === 'energy') freshItem(s, pass);
     else if (s.newIdeas > 1) s.slot = { ...s.slot, topic: anotherTopic(s.slot, round, s.topics, topicCounts) };
     s.topics.add(s.slot.topic);
