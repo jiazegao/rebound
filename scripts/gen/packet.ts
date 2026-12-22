@@ -11,8 +11,10 @@ import path from 'node:path';
 import { toQuestionSetDoc, type QuestionSetDoc } from '../../src/core/nsbjson';
 import { SUBJECT_LABELS, type Question, type QuestionPair, type QuestionSet } from '../../src/core/schema';
 import { answerLine } from '../../src/core/studio';
+import { loadLabs } from './labs';
 import { releaseBlockers } from './ledger';
 import { loadLibrary } from './library';
+import { loadProfile } from './profile';
 import { reviewPage } from './review';
 import type { RunPlan } from './round';
 import type { BankRecord } from './types';
@@ -89,5 +91,5 @@ export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds'>,
   for (const { id, label } of rounds) writeFileSync(path.join(dir, `${id}.nsb.json`), `${JSON.stringify(roundPacket(records, id, `${plan.name}, ${label.toLowerCase()}`), null, 1)}\n`);
   const library = new Map(loadLibrary().map((x) => [x.question.id, x.question]));
   const groups = [...rounds.map(({ id, label }) => ({ label, records: roundRecords(records, id) })), { label: 'Spares', records: records.filter((r) => r.status === 'spare') }];
-  writeFileSync(path.join(dir, 'review.html'), reviewPage(plan.name, groups, (id) => library.get(id)));
+  writeFileSync(path.join(dir, 'review.html'), reviewPage(plan.name, groups, (id) => library.get(id), { profile: loadProfile(), labs: loadLabs() }));
 }

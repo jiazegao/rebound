@@ -21,7 +21,7 @@ const { libraryBuilt, loadLibrary } = await import('./library');
 const { loadProfile } = await import('./profile');
 const { loadTopicCounts, planRound } = await import('./plan');
 const { questionHash } = await import('./hash');
-const { reviewCounts, withDecisions } = await import('./review');
+const { card, reviewCounts, withDecisions } = await import('./review');
 const { ownQuestions, usedNews } = await import('./bank');
 const { roundPacket } = await import('./packet');
 
@@ -177,13 +177,15 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
 
   it('comes to the same rounds again for nothing, with the same ids', async () => {
     const calls = api.calls;
-    const summary = await main(args('test-1', '--budget', '30'), api);
+    // A finished run is not gone over by accident: its rounds may be with a reviewer.
+    await expect(main(args('test-1', '--budget', '30'), api)).rejects.toThrow(/is finished.*--repeat/s);
+    const summary = await main(args('test-1', '--budget', '30', '--repeat'), api);
     expect(api.calls).toBe(calls);
     expect(summary).toEqual(first.summary);
     const strip = (rs: Kept['records']) => rs.map((r) => ({ id: r.id, status: r.status, place: r.place, stem: r.question.stem }));
     expect(strip(readLedger())).toEqual(strip(first.records));
     // Asked for something else under the same name, it says so.
-    await expect(main(['--name', 'test-1', '--seed', '5'], api)).rejects.toThrow(/was planned as 2 HS late round\(s\) from seed 301/);
+    await expect(main(['--name', 'test-1', '--seed', '5', '--repeat'], api)).rejects.toThrow(/was planned as 2 HS late round\(s\) from seed 301/);
   }, 240_000);
 
   it('says nothing of what the questions are about in its summary', () => {
@@ -241,6 +243,15 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
     expect(roundPacket(some.records, 'test-1-1', 'round 1').set.title).toMatch(/waiting/);
     expect(reviewCounts({ ...file, decisions: file.decisions.slice(0, 10) })).toEqual({ questions: 10, approved: 10, change: 0, rejected: 0, unsure: 0, minutes: 10, medianSeconds: 60 });
     expect(() => withDecisions(records, { ...file, by: ' ' })).toThrow(/who made them/);
+  });
+
+  it('shows the reviewer what today’s rules say of a question, besides what was found when it was written', () => {
+    const record = first.records.find((r) => r.status === 'placed' && r.question.format === 'short_answer' && r.slot!.skill === 'recall')!;
+    const told = { ...record, question: { ...record.question, stem: 'What law of reflection says that the angle of reflection equals the angle of incidence?', answer: 'LAW OF REFLECTION' }, remarks: ['A note.'] };
+    const lines = card(told, 'Round 1', () => undefined, { profile, labs: loadLabs() }).checks;
+    expect(lines).toContainEqual({ what: 'House style', mark: 'doubt', text: expect.stringContaining('own words say its answer') });
+    expect(lines).toContainEqual({ what: 'Remark', mark: 'note', text: 'A note.' });
+    expect(card(told, 'Round 1', () => undefined).checks.some((l) => l.text.includes('own words say its answer'))).toBe(false);
   });
 
   it('shows the reviewer every question as data, and no question can break out of the page', () => {

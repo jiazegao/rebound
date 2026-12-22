@@ -1,6 +1,7 @@
 /**
  * Sign-off by a person (plan step 10): the page a round is reviewed on, and reading the decisions back.
  *
+ *   npx tsx scripts/gen/review.ts --write hs-late-1                    (write a finished run's packets and page again)
  *   npx tsx scripts/gen/review.ts --read decisions-hs-late-1.json      (npm run gen:review -- --read …)
  *
  * The page is one file that works without a network. It shows a question at a time as it will be read, keeps the answer
@@ -16,9 +17,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LETTERS, SUBJECT_LABELS, type Question } from '../../src/core/schema';
 import { answerLine } from '../../src/core/studio';
-import type { Finding } from './checks';
+import type { CheckContext, Finding } from './checks';
+import { checkQuestion } from './checks';
 import { questionHash } from './hash';
-import { LEDGER_FILE, readLedger, writeLedger } from './ledger';
+import { BANK_DIR, LEDGER_FILE, readLedger, writeLedger } from './ledger';
 import type { Judgment } from './steps/judge';
 import type { SecondLook } from './steps/second';
 import type { SourceCheck } from './steps/source';
@@ -59,8 +61,8 @@ type Lookup = (id: string) => Pick<Question, 'stem' | 'answer' | 'format' | 'ans
 
 const details = <T,>(check: CheckResult | undefined): T | undefined => check?.details as T | undefined;
 
-/** What each check found, in plain sentences. */
-function checkLines(r: BankRecord): Line[] {
+/** What each check found, in plain sentences. With `rules` the house-style checks are run again, as they stand today. */
+function checkLines(r: BankRecord, rules?: CheckContext): Line[] {
   const out: Line[] = [];
   const add = (what: string, ok: boolean, text: string) => out.push({ what, mark: ok ? 'ok' : 'doubt', text });
   type Solved = { answer?: string; letter?: string; verdict?: string; confidence?: number; seconds?: number; others?: string[]; problems?: Array<{ kind: string; note: string }>; remarks?: string[]; unanswered?: string };
@@ -85,13 +87,14 @@ function checkLines(r: BankRecord): Line[] {
   const second = r.checks['second-look'];
   const l = details<Partial<SecondLook> & { unread?: string; spotCheck?: boolean }>(second);
   if (second && l) add(l.spotCheck ? 'Second look (spot check)' : 'Second look', second.passed, l.unread ? `No ruling (${l.unread}).` : `Ruled "${l.ruling}": ${l.reason}`);
-  for (const f of details<Finding[]>(r.checks.style) ?? []) out.push({ what: 'House style', mark: 'note', text: f.message });
-  for (const remark of r.remarks ?? []) out.push({ what: 'Time', mark: 'note', text: remark });
+  const found = rules ? checkQuestion({ question: r.question, level: r.level, ...(r.slot ? { form: r.slot.form } : {}), sources: r.sources, ...(r.asOf ? { asOf: r.asOf } : {}) }, rules) : (details<Finding[]>(r.checks.style) ?? []);
+  for (const f of found) out.push({ what: 'House style', mark: f.level === 'error' ? 'doubt' : 'note', text: f.message });
+  for (const remark of r.remarks ?? []) out.push({ what: 'Remark', mark: 'note', text: remark });
   if (r.reasons?.problem) out.push({ what: 'The writer', mark: 'note', text: r.reasons.problem });
   return out;
 }
 
-export function card(r: BankRecord, group: string, lookup: Lookup): Card {
+export function card(r: BankRecord, group: string, lookup: Lookup, rules?: CheckContext): Card {
   const q = r.question;
   const kind = q.kind === 'tossup' ? 'Toss-up' : 'Bonus';
   const slot = r.place?.slot;
@@ -110,7 +113,7 @@ export function card(r: BankRecord, group: string, lookup: Lookup): Card {
     answer: answerLine(q),
     why: [r.reasons?.why ?? '', ...(r.reasons?.whyNot ?? []), r.reasons?.working ? `Working: ${r.reasons.working}` : ''].filter(Boolean),
     sources: r.sources.map((s) => ({ title: s.published ? `${s.title} (${s.published})` : s.title, url: s.url, quote: s.quote ?? '' })),
-    checks: checkLines(r),
+    checks: checkLines(r, rules),
     before: r.before ? { stem: r.before.question.stem, answer: answerLine(r.before.question), reason: r.before.reason } : null,
     closest: (judgment?.closest ?? []).flatMap((c) => {
       const found = c.id ? lookup(c.id) : undefined;
@@ -272,8 +275,8 @@ const SCRIPT = `
 const embed = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
 
 /** The review page of a run: its rounds in reading order, then the spares. */
-export function reviewPage(name: string, groups: ReadonlyArray<{ label: string; records: readonly BankRecord[] }>, lookup: Lookup): string {
-  const data = { name, groups: groups.map((g) => ({ label: g.label, cards: g.records.map((r) => card(r, g.label === 'Spares' ? 'Spare' : g.label, lookup)) })) };
+export function reviewPage(name: string, groups: ReadonlyArray<{ label: string; records: readonly BankRecord[] }>, lookup: Lookup, rules?: CheckContext): string {
+  const data = { name, groups: groups.map((g) => ({ label: g.label, cards: g.records.map((r) => card(r, g.label === 'Spares' ? 'Spare' : g.label, lookup, rules)) })) };
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -366,17 +369,35 @@ export function reviewCounts(file: DecisionFile) {
   return { questions: file.decisions.length, approved: n('approved'), change: n('change'), rejected: n('rejected'), unsure: n('unsure'), minutes: Math.round(seconds.reduce((a, s) => a + s, 0) / 6) / 10, medianSeconds: median(seconds) };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const i = process.argv.indexOf('--read');
-  const from = i >= 0 ? process.argv[i + 1] : undefined;
-  if (!from || !existsSync(from)) {
-    console.error('Usage: npx tsx scripts/gen/review.ts --read <the decisions file the review page saved>');
-    process.exit(1);
+async function main(): Promise<void> {
+  const value = (name: string) => {
+    const i = process.argv.indexOf(`--${name}`);
+    return i >= 0 ? process.argv[i + 1] : undefined;
+  };
+  const again = value('write');
+  if (again) {
+    const plan = path.join(BANK_DIR, 'runs', again, 'plan.json');
+    if (!existsSync(plan)) throw new Error(`There is no run "${again}".`);
+    // Loaded here: packet.ts takes the page from this file.
+    const { writeRounds } = await import('./packet');
+    const dir = path.join(BANK_DIR, 'rounds', again);
+    writeRounds(dir, JSON.parse(readFileSync(plan, 'utf8')), readLedger(LEDGER_FILE).filter((r) => r.made.run === again));
+    console.log(`Packets and review page: ${dir}`);
+    return;
   }
+  const from = value('read');
+  if (!from || !existsSync(from)) throw new Error('Usage: npx tsx scripts/gen/review.ts --read <the decisions file the review page saved>, or --write <a run>');
   const file = JSON.parse(readFileSync(from, 'utf8')) as DecisionFile;
   const { records, refused } = withDecisions(readLedger(LEDGER_FILE), file);
   writeLedger(records);
   const c = reviewCounts(file);
   console.log(`${c.questions} decisions by ${file.by}: ${c.approved} approved, ${c.change} need a change, ${c.rejected} rejected, ${c.unsure} unsure. ${c.minutes} minutes, ${c.medianSeconds} seconds for the middle question.`);
   for (const r of refused) console.log(`  Not used: ${r.id}, because ${r.why}.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err: unknown) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
 }

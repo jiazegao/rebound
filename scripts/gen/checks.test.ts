@@ -136,6 +136,23 @@ describe('one question', () => {
     expect(codes(check(short('Is a solution with a pH of 3 an acid or a base?', 'ACID')))).toEqual([]);
   });
 
+  it('fails a question whose own words say its answer, and none that only shares a word with it', () => {
+    const away = (q: QuestionText) => codes(check(q)).includes('answer-given-away');
+    expect(away(short('What law of reflection says that the angle of reflection equals the angle of incidence?', 'LAW OF REFLECTION'))).toBe(true);
+    expect(away(choice('Which rock forms when angular fragments of breccia are cemented together?', ['Marble', 'Breccia', 'Basalt', 'Gneiss'], 'X'))).toBe(true);
+    // A word counts when it begins alike for most of its length, as long as another is there exactly.
+    expect(away(short('What solar energy radiating from the Sun warms the ground?', 'SOLAR RADIATION'))).toBe(true);
+    // The words that tell the answer from others are missing, or shared by every choice.
+    expect(away(short('Which type of seismic wave arrives first at a distant station?', 'P WAVE'))).toBe(false);
+    expect(away(short('Which type of supernova leaves a neutron star?', 'TYPE TWO'))).toBe(false);
+    expect(away(choice('Which law relates the pressure and volume of a gas at constant temperature?', ['Boyle’s law', 'Charles’s law', 'Avogadro’s law', 'Hooke’s law'], 'W'))).toBe(false);
+    // One word may be said on purpose, and only draws a warning.
+    expect(codes(check(short('What is the main component of the gas bubbles in boiling water?', 'WATER')), 'error')).toEqual([]);
+    // Offered on purpose, or a number.
+    expect(away(short('Is a solution of pH 3 an acid or a base?', 'ACID'))).toBe(false);
+    expect(away(short('A square has sides of 4 meters. In meters, how long is one side?', '4'))).toBe(false);
+  });
+
   it('measures a stem against DOE’s for its level, category and kind', () => {
     const words = (n: number) => `${Array.from({ length: n - 4 }, () => 'cell').join(' ')} is what organelle named?`;
     // Nine in ten of DOE's high school biology toss-ups are 24 words or fewer.

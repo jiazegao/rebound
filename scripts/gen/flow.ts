@@ -367,7 +367,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
   const words = (run: SlotRun) => wordCount(run.written!.draft.question.stem);
   const usual = (run: SlotRun) => stemLengths(ctx.checks.profile, run.slot).usual;
   const long = models.full ? writing.filter((run) => run.written && !run.ended && !hasErrors(run.findings) && /^(short_answer|multiple_choice)$/.test(run.slot.form) && words(run) > LONG_STEM * usual(run)) : [];
-  const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(1.1 * usual(run))} words, keeping what a player needs and the one answer it has.` });
+  const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(1.1 * usual(run))} words, keeping what a player needs and the one answer it has. Save words by saying less, not by clipping: a moderator reads it aloud, so keep whole sentences with their articles and verbs.` });
   const shorter = await send('repair', models.writer, WRITE_PROMPT, long.map((run) => repairRequest(`shorten-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), run.written!, [ask(run)], models.writer)), 2500);
   for (const run of long) {
     const reply = shorter.get(`shorten-${run.slot.id}`);

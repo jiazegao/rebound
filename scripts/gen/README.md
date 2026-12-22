@@ -81,6 +81,7 @@ W to Z. It does not change capitals: turning `mL` into `ML` would be an error, s
 | `refers-to-choices` | "All of the above", "none of the above", "both W and X" |
 | `because-clause` | A choice that carries its own reason |
 | `right-choice-long` | The right choice is 50 characters or more and at least 1.25 times the next longest |
+| `answer-given-away` | The question's own words say its answer: every word of an answer of two words or more, or of a right choice that no other choice shares |
 | `list-form`, `list-answer` | An "Identify all" or "Rank" question that leaves DOE's wording, numbering or answer form |
 | `answer-in-lab-name` | A lab whose name contains the answer ("Princeton Plasma Physics Laboratory" … PLASMA) |
 | `stem-long` | A stem more than 1.25 times the length nine in ten of DOE's stems stay within, for its level, category and kind |
@@ -117,8 +118,10 @@ rounds with half their keys on X. All are caught.
 
 Two rules changed from the plan once they met the data. The plan failed a right choice "half again as long as
 the next longest"; none of the pilot's long right choices was that much longer, so the rule became 1.25 times
-with a minimum length. And an answer said in its own question is a warning, not an error: in DOE's sets that
-is usually harmless ("oxygen-18-labeled water … what product?" OXYGEN).
+with a minimum length. And a one-word answer said in its own question is a warning, not an error: in DOE's sets that
+is usually harmless ("oxygen-18-labeled water … what product?" OXYGEN). For longer answers and for multiple choice it
+is an error since the second pilot, where three of 92 questions gave themselves away and no model that checked them
+minded. That rule fails 6 of DOE's 4,652 questions.
 
 ## Library search
 

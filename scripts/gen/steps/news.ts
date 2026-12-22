@@ -26,7 +26,7 @@ What counts as research: the laboratory's own scientists studied, measured, disc
 Reply with:
 - about: one sentence saying what the article is mainly about.
 - research: true or false.
-- summary: when it is research, exactly two sentences. The first says what scientists at this laboratory did or are doing. The second says how it works, what they found or why it matters, naming the science. Use only what the article states, in your own words: do not copy its phrases. Leave out people's names, dates, amounts of money and the names of partner institutions. Say nothing the article only hopes for as if it had happened. When it is not research, an empty string.
+- summary: when it is research, exactly two sentences. The first says what scientists at this laboratory did or are doing. The second says how it works, what they found or why it matters, naming the science. Use only what the article states, in your own words: do not copy its phrases. Leave out people's names, dates, amounts of money and the names of partner institutions. Say nothing the article only hopes for as if it had happened. When people from somewhere else did the work with this laboratory's machines, say so: "Scientists using the Advanced Photon Source at Argonne National Laboratory…". When it is not research, an empty string.
 - area: the one area below that fits best, by the science the research rests on.
 - concepts: three to six pieces of ordinary high school biology, chemistry, physics, earth science or mathematics that stand behind the research, each a few words ("band gap of a semiconductor", "neutron capture"). Leave out anything only a specialist would know. When it is not research, an empty list.
 

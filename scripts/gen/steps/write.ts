@@ -140,7 +140,7 @@ function ideaText(idea: Idea): string {
  * under DOE's median, and is told what to leave out.
  */
 export function lengthLine({ usual, most }: WriteContext['lengths']): string {
-  return `Stem length: ${Math.round(0.9 * usual)} words or fewer if the question can be asked in that. Half of the official questions of this kind have ${usual} words or fewer, and none of yours may have more than ${most}. Leave out any setting, definition or second sentence a player does not need, and count the words.`;
+  return `Stem length: ${Math.round(0.9 * usual)} words or fewer if the question can be asked in that. Half of the official questions of this kind have ${usual} words or fewer, and none of yours may have more than ${most}. Leave out any setting, definition or second sentence a player does not need, and count the words. Write whole, natural sentences all the same: never drop an article or a verb to save a word.`;
 }
 
 function userText(slot: Slot, idea: Idea, context: WriteContext): string {

@@ -7,7 +7,8 @@
  *   npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6      (only the first six pairs of the first round: a paid try)
  *
  * A name is a run. Its plan is written down the first time, news items and all, and every reply is kept, so the same
- * command picks up a run that was stopped, asks only for what is missing, and comes to the same rounds again.
+ * command picks up a run that was stopped, and asks only for what is missing. A finished run is left alone: its rounds
+ * may be with a reviewer, and code that has changed since could come to other questions. `--repeat` goes over it again.
  *
  * **Refills.** A slot whose question fell out is tried again: first with the spare idea its writer gave, then with new
  * ideas in an easier form, then once more on another topic (an Energy slot takes another news item each time). The
@@ -439,6 +440,9 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   const options: RoundOptions = { name, level: value('level', 'hs').toLowerCase() === 'ms' ? 'MS' : 'HS', tier: value('tier', 'late') === 'early' ? 'early' : 'late', rounds: whole('rounds', '2'), seed: whole('seed', '301'), ...(argv.includes('--pairs') ? { pairs: whole('pairs', '') } : {}) };
   const log = (line: string) => console.log(line);
 
+  if (options.pairs === undefined && existsSync(path.join(BANK_DIR, 'rounds', name, 'summary.json')) && !argv.includes('--repeat')) {
+    throw new Error(`The run "${name}" is finished: its rounds are in ${path.join(BANK_DIR, 'rounds', name)}. Use another name for new rounds, or --repeat to go over this one again, which is free unless the code has changed and may then change its questions.`);
+  }
   const context = trialContext(loadLibrary(), options.level);
   const records = readLedger(LEDGER_FILE);
   const news = loadNews();
