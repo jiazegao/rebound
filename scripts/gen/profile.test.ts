@@ -6,7 +6,8 @@ import { loadProfile, PROFILE_FILE, profileText } from './profile';
 describe.skipIf(!libraryBuilt())('the style profile', () => {
   it('scripts/gen/data/style-profile.json matches the library (if not, run npm run gen:profile)', () => {
     // Compared as a boolean: printing a diff of the whole file helps nobody.
-    expect(readFileSync(PROFILE_FILE, 'utf8') === profileText(loadLibrary())).toBe(true);
+    // Git on Windows may check the file out with CRLF line endings.
+    expect(readFileSync(PROFILE_FILE, 'utf8').replaceAll('\r\n', '\n') === profileText(loadLibrary())).toBe(true);
   }, 30_000);
 
   it('is measured on DOE’s 2019–22 sets, both levels, every category', () => {
