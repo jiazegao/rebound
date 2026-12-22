@@ -16,6 +16,10 @@
  *           the sample);
  *  --known  whether the solver catches the keys known to be wrong: seven answer letters DOE misprinted, and
  *           the two keys the November 2026 pilot disputed.
+ *
+ * --solve --screen asks a third of the sample: the 240 questions Opus 5.5 was measured on in November 2026, and
+ * every biology question besides, since a newer model may decline some of those. A model that declines a question
+ * is counted as declining it: no other model is asked in these trials.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +27,7 @@ import { CORE_SUBJECTS, type CoreSubject, type Level, type Question, type Questi
 import { DOE_ERRATA } from '../../../src/core/importers/doeErrata';
 import { otherAnswersToAsk, solverDoubts } from '../flow';
 import { eligible, loadLibrary, tierOf, type LibraryQuestion } from '../library';
-import type { ModelApi, ModelReply } from '../llm';
+import { refusalsIn, type ModelApi, type ModelReply } from '../llm';
 import { plain } from '../text';
 import type { Tier } from '../types';
 import { RATE_PROMPT, rateRequest, readRating, type Anchors } from '../steps/rate';
@@ -69,6 +73,15 @@ export function sampleDoe(library: readonly LibraryQuestion[], perCell = 50, see
   return out;
 }
 
+/** Every fifth question of the sample: the 240 that Opus 5.5 was asked in November 2026 (--solve --limit 240). */
+export const novembersSubset = (sample: readonly SampleItem[]): SampleItem[] => sample.filter((_, i) => i % 5 === 0);
+
+/** November's 240 and every biology question, in the sample's order: 400 questions, half of them biology. */
+export function screenSet(sample: readonly SampleItem[]): SampleItem[] {
+  const before = new Set(novembersSubset(sample).map((s) => s.id));
+  return sample.filter((s) => before.has(s.id) || s.subject === 'biology');
+}
+
 const share = (part: number, whole: number) => (whole ? Math.round((1000 * part) / whole) / 1000 : 0);
 const mean = (xs: number[]) => (xs.length ? Math.round((100 * xs.reduce((a, b) => a + b, 0)) / xs.length) / 100 : 0);
 
@@ -86,7 +99,8 @@ export const MATCHER = 'claude-haiku-5-5';
 
 /* ---------------- --solve ---------------- */
 
-export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelApi) {
+/** `file` names the summary: "doe-solve" for the whole sample, another name for part of it. */
+export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelApi, file = 'doe-solve') {
   const requests = sample.map((s) => solveRequest(s.id, s.question, s.level, args.model));
   const replies = await runTrial(`doe-solve-${args.model}-${SOLVE_PROMPT}`, requests, args, 700, api);
   const solved = sample.map((s) => {
@@ -129,6 +143,8 @@ export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelAp
     doubts: doubts.get(s.id) ?? [],
   }));
   const answered = rows.filter((r) => r.verdict);
+  const declined = rows.filter((r) => r.outcome === 'refused');
+  const bySubject = (rs: typeof rows) => Object.fromEntries([...new Set(rs.map((r) => r.subject))].sort().map((s) => [s, rs.filter((r) => r.subject === s).length]));
   const byChecker = (v: string) => share(answered.filter((r) => r.checker === v).length, answered.length);
   const ruled = [...matches.values()];
   const rate = (rs: typeof rows) => ({ questions: rs.length, agrees: share(rs.filter((r) => r.verdict === 'agrees').length, rs.length), close: share(rs.filter((r) => r.verdict === 'close').length, rs.length), disagrees: share(rs.filter((r) => r.verdict === 'disagrees').length, rs.length) });
@@ -144,6 +160,7 @@ export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelAp
     run: new Date().toISOString().slice(0, 10),
     sample: makeUp(sample),
     answered: answered.length,
+    declined: { questions: declined.length, bySubject: bySubject(declined), categories: refusalsIn(sample.map((s) => replies.get(s.id)).filter((r): r is ModelReply => !!r)), ids: declined.map((r) => r.id) },
     all: rate(answered),
     byTheAnswerCheckerAlone: { agrees: byChecker('agrees'), close: byChecker('close'), disagrees: byChecker('disagrees') },
     matcher: { model: MATCHER, prompt: MATCH_PROMPT, asked: disputed.length, accepted: ruled.filter((m) => m?.verdict === 'accept').length, rejected: ruled.filter((m) => m?.verdict === 'reject').length, unsure: ruled.filter((m) => m?.verdict === 'unsure').length, unread: ruled.filter((m) => !m).length, calls: perCall(matchRequests.map((r) => matchReplies.get(r.id)).filter((r): r is ModelReply => !!r)) },
@@ -169,6 +186,7 @@ export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelAp
     disagreements: rows.filter((r) => r.verdict && r.verdict !== 'agrees').map((r) => ({ id: r.id, verdict: r.verdict, key: r.key, answer: r.answer, why: r.match?.why ?? '' })),
     results: rows,
   };
+  if (declined.length) console.log(`\nDeclined ${declined.length}: ${JSON.stringify(summary.declined.bySubject)}.`);
   console.log(`\nAnswered ${answered.length} of ${sample.length}. Agrees with DOE's key: ${(100 * summary.all.agrees).toFixed(1)}%; close: ${(100 * summary.all.close).toFixed(1)}%; disagrees: ${(100 * summary.all.disagrees).toFixed(1)}%.`);
   console.log(`By the answer checker alone: ${(100 * summary.byTheAnswerCheckerAlone.agrees).toFixed(1)}% agree. The matcher was asked about ${disputed.length}: ${summary.matcher.accepted} the same answer, ${summary.matcher.rejected} a different one, ${summary.matcher.unsure} unsure.`);
   console.log(`By tier: ${Object.entries(summary.byTier).map(([k, v]) => `${k} ${(100 * v.agrees).toFixed(0)}%`).join(', ')}`);
@@ -176,7 +194,7 @@ export async function solve(sample: SampleItem[], args: TrialArgs, api?: ModelAp
   console.log(`Named another answer for ${summary.secondAnswers.questions}; of ${asked.length} put to the matcher, ${summary.secondAnswers.foundToBeTheSameAnswer} were the same answer. Would go to the second look: ${summary.doubted.questions} (${(100 * summary.doubted.share).toFixed(1)}%).`);
   console.log(`Difficulty, early against late: HS ${summary.difficulty.HS.early} / ${summary.difficulty.HS.late} (separation ${summary.difficulty.HS.separation}); MS ${summary.difficulty.MS.early} / ${summary.difficulty.MS.late} (${summary.difficulty.MS.separation}).`);
   console.log(`Per call: ${JSON.stringify(summary.calls.meanTokens)}, $${summary.calls.costPerCall}.`);
-  if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`doe-solve.${args.model}`, summary))}`);
+  if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`${file}.${args.model}`, summary))}`);
   return summary;
 }
 
@@ -199,12 +217,20 @@ export function anchorsFor(library: readonly LibraryQuestion[], level: Level, su
   return { early: pick('early'), late: pick('late') };
 }
 
-export async function rate(library: LibraryQuestion[], sample: SampleItem[], args: TrialArgs, api?: ModelApi) {
-  // A quarter of the sample, spread the same way: the first quarter of each level, category, tier and kind.
+/** The questions the rater is asked: a quarter of the sample, the first of each level, category, tier and kind. */
+export function ratedSet(sample: readonly SampleItem[]): SampleItem[] {
   const cells = new Map<string, SampleItem[]>();
   for (const s of sample) cells.set(`${s.level}/${s.subject}/${s.tier}/${s.kind}`, [...(cells.get(`${s.level}/${s.subject}/${s.tier}/${s.kind}`) ?? []), s]);
-  const quarter = [...cells.values()].flatMap((cell) => cell.slice(0, Math.ceil(cell.length / 4)));
-  const inSample = new Set(sample.map((s) => s.id));
+  return [...cells.values()].flatMap((cell) => cell.slice(0, Math.ceil(cell.length / 4)));
+}
+
+/**
+ * `whole` is the sample that `sample` was taken from: none of it is an anchor. Without it a small run would be shown
+ * other anchors than the full one, whose replies are kept under the same ids.
+ */
+export async function rate(library: LibraryQuestion[], sample: SampleItem[], args: TrialArgs, api?: ModelApi, whole: readonly SampleItem[] = sample) {
+  const quarter = ratedSet(sample);
+  const inSample = new Set(whole.map((s) => s.id));
   const anchors = new Map<string, Anchors>();
   const requests = quarter.map((s) => {
     const key = `${s.level}/${s.subject}`;
@@ -284,11 +310,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(JSON.stringify(makeUp(sample), null, 1));
       return;
     }
+    const screen = args.flags.has('screen');
+    const from = screen ? screenSet(sample) : sample;
     // A small run takes questions from every cell: every n-th of the sample.
-    const step = args.limit ? Math.max(1, Math.floor(sample.length / args.limit)) : 1;
-    const chosen = args.limit ? sample.filter((_, i) => i % step === 0).slice(0, args.limit) : sample;
-    if (args.flags.has('solve')) await solve(chosen, args);
-    else if (args.flags.has('rate')) await rate(library, chosen, args);
+    const step = args.limit ? Math.max(1, Math.floor(from.length / args.limit)) : 1;
+    const chosen = args.limit ? from.filter((_, i) => i % step === 0).slice(0, args.limit) : from;
+    if (args.flags.has('solve')) await solve(chosen, args, undefined, screen ? 'doe-screen' : 'doe-solve');
+    else if (args.flags.has('rate')) await rate(library, chosen, args, undefined, sample);
     else if (args.flags.has('known')) await known(library, args);
     else console.error('Say which: --solve, --rate, --known or --sample.');
   });

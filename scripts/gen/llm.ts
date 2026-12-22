@@ -49,12 +49,14 @@ const WORKSPACE_HEADER = 'anthropic-workspace-id';
 /* ------------------------------------------------------------------ */
 
 /** The day the prices below were read from https://platform.claude.com/docs/en/about-claude/pricing. */
-export const PRICES_CHECKED = '2026-11-21';
+export const PRICES_CHECKED = '2026-12-21';
 
 /** Dollars per million tokens. Haiku 5.5's are for prompts up to 100,000 tokens, which every step's are. */
 export const PRICES: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {
   'claude-fable-5-2': { input: 8, output: 40, cacheWrite: 10, cacheRead: 0.2 },
+  'claude-opus-5-6': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
   'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
 };
@@ -98,6 +100,35 @@ export function costOf(model: string, usage: Usage, batch: boolean): number {
 }
 
 /* ------------------------------------------------------------------ */
+/* Which models are kin, and which one stands in for another           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The family a model belongs to: "claude-sonnet" for every Sonnet, whatever its number. A newer Sonnet is
+ * built on the older one and is likely to share its blind spots, so a rule that a checker is not the writer's
+ * model compares families, not ids. A model of another company is a family of its own.
+ */
+export function modelFamily(model: string): string {
+  return /^claude-[a-z]+(?=-|$)/.exec(model)?.[0] ?? model;
+}
+
+/**
+ * The model asked instead when one declines a request. The 5.6 models' biology safeguards are wider than the
+ * 5.5 models', and Anthropic says they stop some harmless questions while it narrows them; the same request
+ * goes to the 5.5 model of the family, which declined none in stage B.
+ */
+export const FALLBACKS: Readonly<Record<string, string>> = {
+  'claude-opus-5-6': 'claude-opus-5-5',
+  'claude-sonnet-5-6': 'claude-sonnet-5-5',
+};
+
+/**
+ * Refusals that another model is not asked about, as in Anthropic's own fallback: one says the prompt asks for
+ * the model's reasoning, which is mended in the prompt, and the other that the subject itself is harmful.
+ */
+const NOT_ASKED_AGAIN: ReadonlySet<string> = new Set(['reasoning_extraction', 'general_harms']);
+
+/* ------------------------------------------------------------------ */
 /* Requests and replies                                                */
 /* ------------------------------------------------------------------ */
 
@@ -131,9 +162,18 @@ export interface Citation {
   quote: string;
 }
 
+/** A request's first model declined it, and another was asked. */
+export interface Declined {
+  model: string;
+  /** The refusal's category ("bio"), or "unnamed". */
+  category: string;
+  note?: string;
+}
+
 export interface ModelReply {
   id: string;
   step: string;
+  /** The model that gave this reply: the fallback, when the one asked first declined. */
   model: string;
   at: string;
   /** "refused": the model declined. "cut-off": it ran out of `maxTokens`. "error": the call or its JSON failed. */
@@ -146,10 +186,16 @@ export interface ModelReply {
   codeRuns: number;
   usage: Usage;
   batch: boolean;
-  /** Dollars. */
+  /** Dollars. When a request was sent twice (a fallback, or a reply that broke its JSON shape), what both cost. */
   cost: number;
   /** Why it was refused, or what went wrong. */
   note?: string;
+  /** For a refusal: its category ("bio"), or "unnamed". */
+  category?: string;
+  /** The reply never matched the JSON shape asked for, and the API stopped it. Sending it again can succeed. */
+  schemaFailed?: true;
+  /** Set when this is the fallback's reply: who declined first, and why. */
+  declinedBy?: Declined;
 }
 
 type Params = Anthropic.MessageCreateParamsNonStreaming;
@@ -226,8 +272,11 @@ export function toReply(request: ModelRequest, message: Anthropic.Message, batch
   const reply: ModelReply = { id: request.id, step: request.step, model: request.model, at: now.toISOString(), outcome: 'ok', text, citations, codeRuns, usage, batch, cost: costOf(request.model, usage, batch) };
   if (message.stop_reason === 'refusal') {
     const details = message.stop_details;
-    return { ...reply, outcome: 'refused', note: details ? [details.category, details.explanation].filter(Boolean).join(': ') || 'declined' : 'declined' };
+    return { ...reply, outcome: 'refused', category: details?.category ?? 'unnamed', note: details ? [details.category, details.explanation].filter(Boolean).join(': ') || 'declined' : 'declined' };
   }
+  // New with the 5.6 models, and not yet in the SDK's list of reasons. What came is thrown away even if it
+  // happens to be JSON: it is not in the shape that was asked for.
+  if ((message.stop_reason as string | null) === 'schema_enforcement_failed') return { ...reply, outcome: 'error', schemaFailed: true, note: 'The model could not keep to the JSON shape asked for.' };
   if (message.stop_reason === 'max_tokens') return { ...reply, outcome: 'cut-off', note: `The reply ran past ${request.maxTokens} tokens.` };
   if (message.stop_reason === 'pause_turn') return { ...reply, outcome: 'error', note: 'The model was still using its tools when the turn was paused.' };
   if (request.schema) {
@@ -524,11 +573,26 @@ export interface RunOptions {
   concurrency?: number;
   pollMs?: number;
   log?: (line: string) => void;
+  /**
+   * Ask the model's fallback (FALLBACKS) when it declines a request. Leave it out to measure a model: the
+   * fallback's answers would be counted as its own.
+   */
+  fallback?: boolean;
+}
+
+/** Two tries at one request as one reply: the second's answer, with what both used and cost. */
+const withBoth = (first: ModelReply, second: ModelReply): ModelReply => ({ ...second, usage: addUsage(first.usage, second.usage), cost: first.cost + second.cost });
+
+/** The model to ask when this reply is a refusal another model may be asked about, or null. */
+function fallbackFor(reply: ModelReply | undefined): string | null {
+  if (reply?.outcome !== 'refused' || reply.declinedBy || NOT_ASKED_AGAIN.has(reply.category ?? '')) return null;
+  return FALLBACKS[reply.model] ?? null;
 }
 
 /**
  * Answer every request once. Replies are saved as they arrive; a request already answered (or refused, or
- * cut off) is not sent again when the run is restarted, and one that failed is tried again.
+ * cut off) is not sent again when the run is restarted, and one that failed is tried again. A reply that broke
+ * its JSON shape is asked for once more at once, and with `fallback` a refused request goes to another model.
  */
 export async function run(api: ModelApi, requests: readonly ModelRequest[], options: RunOptions): Promise<Map<string, ModelReply>> {
   mkdirSync(options.dir, { recursive: true });
@@ -544,7 +608,10 @@ export async function run(api: ModelApi, requests: readonly ModelRequest[], opti
     appendFileSync(file, `${JSON.stringify(reply)}\n`);
     saved.set(reply.id, reply);
   };
-  if (todo.length === 0) return saved;
+  if (todo.length === 0) {
+    await askOthers();
+    return saved;
+  }
   if (options.mode === 'batch') {
     await askBatch(api, todo, { spend: options.spend, onReply, stateFile: path.join(options.dir, 'batch.json'), expectedOutputTokens: options.expectedOutputTokens, pollMs: options.pollMs, log });
   } else {
@@ -552,7 +619,43 @@ export async function run(api: ModelApi, requests: readonly ModelRequest[], opti
     const replies = await askAll(api, todo, { spend: options.spend, onReply, concurrency: options.concurrency });
     for (const reply of replies) if (!saved.has(reply.id)) saved.set(reply.id, reply);
   }
+  const broken = todo.filter((r) => saved.get(r.id)?.schemaFailed);
+  if (broken.length) {
+    log(`${broken.length} broke the JSON shape asked for; asking once more.`);
+    await askAll(api, broken, { spend: options.spend, concurrency: options.concurrency, onReply: (reply) => onReply(withBoth(saved.get(reply.id)!, reply)) });
+  }
+  await askOthers();
   return saved;
+
+  /** Put what was declined to the fallback model. A call that fails leaves the refusal on file, for the next run to try. */
+  async function askOthers(): Promise<void> {
+    if (!options.fallback) return;
+    const declined = requests.flatMap((r) => {
+      const other = fallbackFor(saved.get(r.id));
+      return other ? [{ ...r, model: other }] : [];
+    });
+    if (declined.length === 0) return;
+    log(`${declined.length} declined; asking ${[...new Set(declined.map((r) => r.model))].join(' and ')} instead.`);
+    await askAll(api, declined, {
+      spend: options.spend,
+      concurrency: options.concurrency,
+      onReply: (reply) => {
+        if (reply.outcome === 'error') return;
+        const first = saved.get(reply.id)!;
+        onReply({ ...withBoth(first, reply), declinedBy: { model: first.model, category: first.category ?? 'unnamed', ...(first.note ? { note: first.note } : {}) } });
+      },
+    });
+  }
+}
+
+/** How many requests were declined by the model asked first, by category, whether or not a fallback then answered. */
+export function refusalsIn(replies: Iterable<ModelReply>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of replies) {
+    const category = r.declinedBy?.category ?? (r.outcome === 'refused' ? (r.category ?? 'unnamed') : null);
+    if (category) out[category] = (out[category] ?? 0) + 1;
+  }
+  return out;
 }
 
 /** Totals for a set of replies: how many ended each way, the tokens and the dollars. */

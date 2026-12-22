@@ -18,17 +18,23 @@ export class Said {
   ) {}
 }
 
+/** A request the model declines, as a safety classifier does: no text, and the category of the refusal. */
+export class Refused {
+  constructor(readonly category: string) {}
+}
+
 /** The tokens every stand-in reply reports. */
 export const STAND_IN_USAGE = { input: 100, output: 400, thinking: 250, cacheRead: 700 };
 
 /**
  * `answer` is given the request's user text, its system text and the whole request. What it returns becomes
- * the reply: a `Said` as it is, anything else as JSON (as a step that asks for a JSON shape gets).
+ * the reply: a `Said` as it is, a `Refused` as a refusal, anything else as JSON (as a step that asks for a JSON
+ * shape gets).
  */
 export function standIn(answer: (user: string, system: string, params: Params) => unknown): ModelApi & { calls: number } {
   const message = (params: Params): Anthropic.Message => {
     const made = answer(String(params.messages[0]!.content), (params.system as Array<{ text: string }>)[0]!.text, params);
-    const said = made instanceof Said ? made : new Said(JSON.stringify(made));
+    const said = made instanceof Said ? made : new Said(made instanceof Refused ? '' : JSON.stringify(made));
     const citations = said.citations.map((c) => ({ type: 'web_search_result_location', url: c.url, title: c.title, cited_text: c.quote, encrypted_index: 'x' }));
     return {
       id: 'msg',
@@ -36,9 +42,9 @@ export function standIn(answer: (user: string, system: string, params: Params) =
       role: 'assistant',
       model: params.model,
       content: [...Array.from({ length: said.codeRuns }, (_, i) => ({ type: 'server_tool_use', id: `srvtoolu_${i}`, name: 'bash_code_execution', input: {} })), { type: 'text', text: said.text, citations: citations.length ? citations : null }],
-      stop_reason: 'end_turn',
+      stop_reason: made instanceof Refused ? 'refusal' : 'end_turn',
       stop_sequence: null,
-      stop_details: null,
+      stop_details: made instanceof Refused ? { type: 'refusal', category: made.category, explanation: 'declined by rule' } : null,
       usage: { input_tokens: STAND_IN_USAGE.input, output_tokens: STAND_IN_USAGE.output, output_tokens_details: { thinking_tokens: STAND_IN_USAGE.thinking }, cache_creation_input_tokens: 0, cache_read_input_tokens: STAND_IN_USAGE.cacheRead, server_tool_use: said.searches ? { web_search_requests: said.searches } : null },
     } as unknown as Anthropic.Message;
   };

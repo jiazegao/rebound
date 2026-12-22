@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { eligible, libraryBuilt, loadLibrary, tierOf } from '../library';
 import { asRead, asReadWithAnswer } from '../steps/show';
-import { standIn as fake } from './standin';
+import { Refused, standIn as fake } from './standin';
 
 // The trials keep their replies and their record of spending in the bank folder: a throwaway one here.
 const bank = mkdtempSync(path.join(tmpdir(), 'rebound-trials-'));
@@ -17,7 +17,7 @@ const { BANK_DIR } = await import('../ledger');
 if (BANK_DIR !== bank) throw new Error('The bank folder was fixed before this test redirected it: a static import here loads ledger.ts.');
 
 const { seeded, separation, shuffled, trialArgs } = await import('./common');
-const { anchorsFor, known, rate, sampleDoe, solve } = await import('./doe');
+const { anchorsFor, known, novembersSubset, rate, sampleDoe, screenSet, solve } = await import('./doe');
 const { items: judgeItems, judgeTrial, secondReading } = await import('./judge');
 const { matchItems, matchTrial } = await import('./match');
 
@@ -68,6 +68,15 @@ describe.skipIf(!libraryBuilt())('the DOE sample', () => {
       expect(tierOf(x.round)).toBe(s.tier);
       expect(x.question.flags ?? []).toEqual([]);
     }
+  });
+
+  it('has a screening set of November’s 240 questions and every biology question', () => {
+    const screen = screenSet(sample);
+    const ids = new Set(screen.map((s) => s.id));
+    expect(novembersSubset(sample)).toHaveLength(240);
+    expect(novembersSubset(sample).every((s) => ids.has(s.id))).toBe(true);
+    expect(screen).toHaveLength(400);
+    expect(screen.filter((s) => s.subject === 'biology')).toHaveLength(200);
   });
 
   it('gives the rater anchors of each tier that are not in the sample', () => {
@@ -132,6 +141,40 @@ describe.skipIf(!libraryBuilt())('a trial run without the API', () => {
     // Asked again, nothing is sent: the replies are on file.
     await solve(chosen, args(['--mode', 'batch']), api);
     expect(api.calls).toBe(48 + matcherAsked);
+  }, 60_000);
+
+  it('counts what a solver declines as declined, by subject, and asks no other model', async () => {
+    const chosen = every(48);
+    const byText = new Map(chosen.map((s) => [asRead(s.question), s]));
+    const models = new Set<string>();
+    const api = fake((user, system, params) => {
+      models.add(params.model);
+      if (system.includes('You help judge answers')) return { compare: 'The same.', verdict: 'accept' };
+      const q = byText.get(user)!.question;
+      if (q.subject === 'biology') return new Refused('bio');
+      return { answer: q.format === 'multiple_choice' ? q.choices![q.answerLetter!] : q.answer, letter: q.answerLetter ?? '', confidence: 5, otherAnswers: [], problems: [], remarks: [], seconds: 4, difficulty: 2 };
+    });
+    const summary = await solve(chosen, { ...args([]), model: 'claude-sonnet-5-6' }, api);
+    expect(summary.declined).toMatchObject({ questions: 8, bySubject: { biology: 8 }, categories: { bio: 8 } });
+    expect(summary.answered).toBe(40);
+    expect(summary.all.agrees).toBe(1);
+    expect(summary.calls).toMatchObject({ refusals: { bio: 8 } });
+    // Every answer it gave was right, so the matcher had nothing to rule on, and no fallback was asked.
+    expect(models).toEqual(new Set(['claude-sonnet-5-6']));
+  }, 60_000);
+
+  it('shows the rater the same anchors in a small run as in the full one', async () => {
+    const seen = new Map<string, string>();
+    const api = fake((user, system) => {
+      seen.set(user, system);
+      return { score: 3, reason: 'by rule' };
+    });
+    await rate(library, sample.slice(0, 2), { ...args([]), model: 'claude-opus-5-6' }, api, sample);
+    const small = new Map(seen);
+    seen.clear();
+    await rate(library, sample, { ...args([]), model: 'claude-opus-5-5' }, api);
+    expect(small.size).toBe(1);
+    for (const [user, system] of small) expect(seen.get(user)).toBe(system);
   }, 60_000);
 
   it('scores a rater that follows the tiers', async () => {

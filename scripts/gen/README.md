@@ -47,6 +47,10 @@ npm run gen:trial:checks -- --compute       # numeric answers worked again in co
 npm run gen:trial:checks -- --source        # facts checked against the allowed sites (paid)
 npm run gen:trial:checks -- --second        # the second look on wrong and right keys (paid)
 npm run gen:trial:writers -- --limit 8      # two writers on the same slots, by questions per dollar (paid)
+
+npx tsx scripts/gen/trials/retest.ts               # the 5.6 models: what each step sends and costs (free)
+npx tsx scripts/gen/trials/retest.ts --preflight   # does the API take every step's request? (free: it counts tokens)
+npx tsx scripts/gen/trials/retest.ts --step 1 --budget 30   # the re-test's first step (paid; see "The 5.6 re-test")
 ```
 
 ## House-style checks
@@ -172,6 +176,12 @@ nothing else, so the solver cannot be shown the answer by accident.
 - **Batches** cost half and usually finish within the hour. A batch's id is saved before anything else, and
   replies are saved as they arrive, so a run that is stopped or repeated never pays for the same answer twice.
   A changed prompt starts a new folder of replies; an unchanged one reuses what it has.
+- **A refusal can go to another model.** The 5.6 models' biology safeguards are wider than the 5.5 models', and
+  Anthropic says they stop some harmless questions. With `fallback`, what a 5.6 model declines is put to its 5.5
+  sibling (`FALLBACKS`), and the reply says who declined and why. The flow uses it. A trial that measures one
+  model does not, or the sibling's answers would be counted as its own.
+- **A reply that breaks its JSON shape is asked for once more.** The 5.6 models can end a reply with
+  `schema_enforcement_failed`; what came is thrown away, even when it can be read as JSON.
 
 Two things differ inside a Claude Code cloud session. A variable called `ANTHROPIC_API_KEY`, saved on the
 cloud environment, is kept from the commands a session runs: on 21 November 2026 neither the session this was
@@ -212,7 +222,8 @@ are spread evenly whatever is written.
 | 7. Second look | `steps/second.ts` | Opus 5.5, with search or code | The question, its answer line and what the checks found | Key right, key wrong or ambiguous, and a fix for an ambiguous one |
 | 8. Rate | `steps/rate.ts` | Sonnet 5.5 | The question, with DOE questions of each tier | A score from 1 to 5 |
 
-A checker never sees the writer's reasons, and is never the writer's own model.
+A checker never sees the writer's reasons, and is never the writer's own model or another of its family: a newer
+Sonnet is likely to share an older one's blind spots, so `makeDrafts` compares families (`modelFamily`), not ids.
 
 `steps/brief.ts` builds what the writer is told about a slot: how hard the round is meant to be, in DOE's own
 words for where each event's questions come from; a few DOE questions of that level, tier and category; and
@@ -446,6 +457,55 @@ round. Adding the steps the flow does not run yet, at the rates above:
 The source check is the largest single part, a quarter to a third of the whole. The plan's guess was $7.30 a
 round, or $5.30 with batches. Two things are not in these figures: a second solver from another company, and
 the slots that have to be filled twice.
+
+### The 5.6 re-test
+
+Everything above was measured with the 5.5 models. Opus 5.6 and Sonnet 5.6 came out in December 2026 at the same
+prices. `trials/retest.ts` runs the same tests on them, a step at a time, before either takes a 5.5 model's place.
+**It has not been run yet.** Three things make the change more than a new name in the code:
+
+- November chose Sonnet 5.5 to write because its questions are as hard as DOE's late rounds, where Opus 5.5's
+  are harder. A stronger Sonnet may write harder questions too.
+- The 5.6 models may decline biology questions the 5.5 models answer.
+- Opus never took the duplicate judge's test, the recomputation or the source check, and it does all three when
+  Sonnet writes.
+
+| Step | What runs | About |
+|---|---|---|
+| 1. The screen | Each 5.6 model on the 9 wrong or disputed keys, 400 DOE questions (November's 240 and every biology question of the sample) and 336 ratings | $2.55 |
+| 2. The writers | The 60 slots of November's comparison, filled by each 5.6 model. Opus 5.5 solves and rates both sets as well: it rated November's questions and DOE's, so it is the scale the two runs share | $9.45 |
+| 3. The checks | The judge, the recomputation, the source check and the second look, by the model that would check the chosen writer | $7.28 with Opus 5.6, $3.97 with Sonnet 5.6 |
+
+The costs are November's calls and tokens at the prices in `llm.ts`. A 5.6 model may use more tokens or fewer.
+
+The marks below were set before any 5.6 result was seen. Several of November's results were nearly perfect, so
+those tests can show that a newer model is worse, and hardly that it is better.
+
+| Step | Mark | November |
+|---|---|---|
+| 1 | Catches all nine wrong or disputed keys | 9 of 9, both |
+| 1 | Agrees with DOE's key no more than 3 points less often, on the same 240 questions | Opus 97.1%, Sonnet 97.5% |
+| 1 | Sends no more than 5 points more of them to the second look | Opus 8.3%, Sonnet 21.3% |
+| 1 | Declines at most 2 of the 200 biology questions and 1 of the 200 others, and leaves at most 4 unanswered for another reason | None declined |
+| 1 | As rater, tells DOE's high school tiers apart at least 58% of the time | Opus 62%, Sonnet 63% |
+| 2 | At least nine slots in ten come through | Opus 59 of 60, Sonnet 57 |
+| 2 | Opus 5.5 doubts at most one question in twenty | 1 of 59, 1 of 57 |
+| 2 | Opus 5.5 rates them within 0.3 of DOE's late rounds, Energy left out (2.47) | Opus +0.80, Sonnet +0.06 |
+| 2 | A clean question costs at most a quarter more | Opus 8.6 cents, Sonnet 5.8 |
+| 3 | The judge throws away 52 of 55 repeats and keeps 45 of 56 others | Sonnet 53 and 45 |
+| 3 | The recomputation gets the key's value for 57 of 60 and runs code for 59 | Sonnet 59 and 60 |
+| 3 | The source check supports 38 of 40 right keys, contradicts none, and contradicts 8 of 9 wrong or disputed ones | Sonnet 40, 0 and 9 |
+| 3 | The second look overturns all nine wrong or disputed keys and no right one, and calls at most 3 of 14 right ones ambiguous | Opus 9, 0 and 2 |
+
+**Which writer.** Of the two that meet every mark of step 2, the one whose questions stand nearer DOE's in
+difficulty; when they are within a tenth of a point of each other, the cheaper by the clean question. When neither
+meets them all, Sonnet 5.5 goes on writing. Each part is decided on its own marks, so the pipeline may end with 5.5
+models in some places and 5.6 in others.
+
+**What a missed mark means.** It does not reject a model everywhere: a model that declines too much biology can
+leave those slots to its sibling, and one that fails as a checker may still write. A person decides, with the marks
+as the starting point. A small difference is within chance: a set of 57 ratings has a margin of about 0.2, and the
+gap between two sets about 0.3.
 
 ## Tests
 

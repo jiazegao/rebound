@@ -157,6 +157,8 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
   it('refuses a checker that is the writer’s own model, and slots that share an id', async () => {
     const { send } = sender({});
     await expect(makeDrafts(slots, { ...models, checker: 'claude-opus-5-5' }, { ...base, send })).rejects.toThrow(/writer’s model/);
+    // A newer model of the writer's family is no better: it shares the family's blind spots.
+    await expect(makeDrafts(slots, { ...models, checker: 'claude-opus-5-6' }, { ...base, send })).rejects.toThrow(/of its family/);
     await expect(makeDrafts([slot('t01'), slot('t01')], models, { ...base, send })).rejects.toThrow(/same id/);
   });
 });

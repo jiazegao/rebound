@@ -4,7 +4,8 @@
  * dollar.
  *
  *   npx tsx scripts/gen/trials/writers.ts [--level hs|ms] [--tier late|early] [--slots 60] [--limit 8]
- *                                         [--writers claude-opus-5-5,claude-sonnet-5-5] [--mode live|batch] [--budget 40]
+ *                                         [--writers claude-opus-5-5,claude-sonnet-5-5] [--yardstick claude-opus-5-5]
+ *                                         [--mode live|batch] [--budget 40]
  *
  * --limit takes only the first so many slots: a small paid run to see what a slot costs before the full one.
  * Like the other trials, a limited run writes no summary.
@@ -15,6 +16,13 @@
  * A checker is never the writer's own model, so the two writers' drafts are checked by different models:
  * Sonnet checks what Opus wrote, and Opus checks what Sonnet wrote. The comparison is therefore of two whole
  * set-ups, which is the choice to be made. It is not a like-for-like test of the writers alone.
+ *
+ * --yardstick names a model that solves and rates every writer's questions besides. A rating means something only
+ * beside the same rater's other ratings, so a model that also rated an earlier run's questions, and DOE's, is what
+ * lets the two runs be compared. It measures; it never passes or drops a question.
+ *
+ * What a writer or checker declines goes to its fallback (llm.ts, FALLBACKS), as it would in the pipeline, and the
+ * summary counts what was declined.
  *
  * The questions written here are unreleased, so they are kept in the bank folder (ledger.ts), never in this
  * repository: the summary written to data/trials/ has counts and costs only.
@@ -27,7 +35,7 @@ import { ideaGroups, makeDrafts, otherAnswersToAsk, solverDoubts, type FlowResul
 import { loadLabs } from '../labs';
 import { BANK_DIR } from '../ledger';
 import { loadLibrary, topicsById, type LibraryQuestion } from '../library';
-import type { ModelApi, ModelReply } from '../llm';
+import { modelFamily, refusalsIn, type ModelApi, type ModelReply } from '../llm';
 import { loadTopicCounts, planRound } from '../plan';
 import { loadProfile } from '../profile';
 import { buildIndex } from '../search';
@@ -43,8 +51,18 @@ import { anchorsFor, sampleDoe } from './doe';
 export const WRITERS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
 export const IDEA_JUDGE = 'claude-haiku-5-5';
 
-/** The model that checks a writer's drafts: Sonnet, unless Sonnet wrote them. */
-export const checkerFor = (writer: string) => (writer === 'claude-sonnet-5-5' ? 'claude-opus-5-5' : 'claude-sonnet-5-5');
+/** The model that checks a writer's drafts: Opus for Sonnet's and Sonnet for Opus's, of the writer's own number. */
+export function checkerFor(writer: string): string {
+  const m = /^claude-(opus|sonnet)-(.+)$/.exec(writer);
+  if (!m) throw new Error(`No checker is set for the writer "${writer}": this trial compares an Opus with a Sonnet.`);
+  return `claude-${m[1] === 'sonnet' ? 'opus' : 'sonnet'}-${m[2]}`;
+}
+
+/** The summary's name: November's for the pair it compared, and one that names the models for any other. */
+export function summaryName(level: Level, tier: Tier, writers: readonly string[]): string {
+  const base = `writers.${level}-${tier}`.toLowerCase();
+  return writers.join() === WRITERS.join() ? base : `${base}.${writers.join('.')}`;
+}
 
 /** The first seed of the rounds the slots come from. */
 const FIRST_SEED = 101;
@@ -78,6 +96,7 @@ export function score(writer: string, checker: string, result: FlowResult) {
   const through = runs.filter((r) => r.outcome !== 'ended');
   const passed = runs.filter((r) => r.outcome === 'passed');
   const stages = Object.fromEntries(Object.entries(costs).map(([stage, c]) => [stage, { model: c.model, calls: c.calls, inputTokens: c.usage.input + c.usage.cacheRead + c.usage.cacheWrite, outputTokens: c.usage.output, thinkingTokens: c.usage.thinking, cost: dollars(c.cost) }]));
+  const refusals = Object.fromEntries(Object.entries(costs).filter(([, c]) => Object.keys(c.refusals).length).map(([stage, c]) => [stage, c.refusals]));
   const total = Object.values(costs).reduce((a, c) => a + c.cost, 0);
   const writing = Object.entries(costs).filter(([stage]) => WRITING.includes(stage as Stage)).reduce((a, [, c]) => a + c.cost, 0);
   const bySubject = (rs: SlotRun[]) => {
@@ -103,6 +122,8 @@ export function score(writer: string, checker: string, result: FlowResult) {
     passedBySubject: bySubject(passed),
     difficulty: { ratedBy: checker, passed: mean(passed.map((r) => r.rating).filter((x): x is number => typeof x === 'number')), through: mean(through.map((r) => r.rating).filter((x): x is number => typeof x === 'number')) },
     stemWordsMedian: { tossup: stemWords('tossup'), bonus: stemWords('bonus') },
+    /** What the model asked first declined, by stage and category. Its fallback was asked, so these are not lost slots. */
+    refusals,
     cost: { total: dollars(total), writing: dollars(writing), checking: dollars(total - writing), perSlot: dollars(total / Math.max(1, runs.length)), perPassed: passed.length ? dollars(total / passed.length) : null, passedPerDollar: total ? Math.round((100 * passed.length) / total) / 100 : null, stages },
   };
 }
@@ -142,6 +163,7 @@ export async function oneCheckersView(checker: string, results: ReadonlyMap<stri
     let doubted: number;
     let ratings: number[];
     let cost = 0;
+    let refusals: Record<string, number> = {};
     if (checkerFor(writer) === checker) {
       // The flow already had this model check these questions.
       doubted = through.filter((r) => r.doubts.length > 0).length;
@@ -149,7 +171,7 @@ export async function oneCheckersView(checker: string, results: ReadonlyMap<stri
     } else {
       const question = (r: SlotRun) => r.written!.draft.question;
       const solveRequests = through.map((r) => solveRequest(`solve-${r.slot.id}`, question(r), r.slot.level, checker));
-      const solveReplies = await runTrial(name('view-solve', writer, checker, SOLVE_PROMPT), solveRequests, args, 900, api);
+      const solveReplies = await runTrial(name('view-solve', writer, checker, SOLVE_PROMPT), solveRequests, args, 900, api, true);
       const solutions = new Map(through.map((r) => [r.slot.id, solveReplies.get(`solve-${r.slot.id}`) ? readSolution(solveReplies.get(`solve-${r.slot.id}`)!) : null]));
       const disputed = through.filter((r) => solutions.get(r.slot.id) && question(r).format === 'short_answer' && compare(question(r), solutions.get(r.slot.id)!) !== 'agrees');
       const asked = through.flatMap((r) => (solutions.get(r.slot.id) ? otherAnswersToAsk(question(r), solutions.get(r.slot.id)!).map((answer, i) => ({ r, answer, id: `other-${r.slot.id}-${i + 1}` })) : []));
@@ -163,11 +185,12 @@ export async function oneCheckersView(checker: string, results: ReadonlyMap<stri
         return solverDoubts(r.slot, question(r), solution, ruling(`match-${r.slot.id}`), others).length > 0;
       }).length;
       const rateRequests = through.map((r) => rateRequest(`rate-${r.slot.id}`, question(r), r.slot.level, anchorsOf(r.slot), checker));
-      const rateReplies = await runTrial(name('view-rate', writer, checker, RATE_PROMPT), rateRequests, args, 300, api);
+      const rateReplies = await runTrial(name('view-rate', writer, checker, RATE_PROMPT), rateRequests, args, 300, api, true);
       ratings = through.map((r) => (rateReplies.get(`rate-${r.slot.id}`) ? readRating(rateReplies.get(`rate-${r.slot.id}`)!)?.score : undefined)).filter((x): x is number => typeof x === 'number');
       for (const reply of [...solveRequests.map((q) => solveReplies.get(q.id)), ...matchRequests.map((q) => matchReplies.get(q.id)), ...rateRequests.map((q) => rateReplies.get(q.id))]) cost += reply?.cost ?? 0;
+      refusals = refusalsIn([...solveRequests.map((q) => solveReplies.get(q.id)), ...rateRequests.map((q) => rateReplies.get(q.id))].filter((r): r is ModelReply => !!r));
     }
-    sets.push({ writer, itsOwnWriting: writer === checker, questions: through.length, withADoubt: doubted, withADoubtShare: share(doubted, through.length), meanRating: mean(ratings), costOfThisView: dollars(cost) });
+    sets.push({ writer, itsOwnWriting: writer === checker, sameFamily: modelFamily(writer) === modelFamily(checker), questions: through.length, withADoubt: doubted, withADoubtShare: share(doubted, through.length), meanRating: mean(ratings), rated: ratings.length, ...(Object.keys(refusals).length ? { refusals } : {}), costOfThisView: dollars(cost) });
   }
   return { checker, sets };
 }
@@ -177,14 +200,16 @@ export interface WritersOptions {
   tier: Tier;
   slots: number;
   writers: string[];
+  /** A model that solves and rates every writer's questions besides, to compare with an earlier run. */
+  yardstick?: string;
 }
 
-export async function writersTrial(library: LibraryQuestion[], options: WritersOptions, args: TrialArgs, api?: ModelApi) {
-  const slots = trialSlots(options.level, options.tier, args.limit ? Math.min(args.limit, options.slots) : options.slots);
+/** What the flow needs besides the models and a way to send: the library, its index and the rater's anchors. */
+export function trialContext(library: LibraryQuestion[], level: Level) {
   const questions = library.map((x) => x.question);
   const index = buildIndex(questions);
   const byId = new Map(questions.map((q) => [q.id, q]));
-  const topicOf = topicsById(options.level);
+  const topicOf = topicsById(level);
   const checks = { profile: loadProfile(), labs: loadLabs() };
   // The rater's anchors are the ones the DOE trial uses, so the two sets of ratings can be read together.
   const inSample = new Set(sampleDoe(library).map((s) => s.id));
@@ -193,6 +218,12 @@ export async function writersTrial(library: LibraryQuestion[], options: WritersO
     if (!anchors.has(slot.subject)) anchors.set(slot.subject, anchorsFor(library, slot.level, slot.subject, inSample));
     return anchors.get(slot.subject)!;
   };
+  return { library, index, byId, topicOf, checks, anchors: anchorsOf };
+}
+
+export async function writersTrial(library: LibraryQuestion[], options: WritersOptions, args: TrialArgs, api?: ModelApi) {
+  const slots = trialSlots(options.level, options.tier, args.limit ? Math.min(args.limit, options.slots) : options.slots);
+  const context = trialContext(library, options.level);
   console.log(`${slots.length} ${options.level} ${options.tier}-round slots without Energy, in ${ideaGroups(slots).length} idea requests, for each of ${options.writers.join(' and ')}.`);
   const scores = [];
   const results = new Map<string, FlowResult>();
@@ -200,14 +231,9 @@ export async function writersTrial(library: LibraryQuestion[], options: WritersO
   for (const writer of options.writers) {
     const checker = checkerFor(writer);
     const result = await makeDrafts(slots, { writer, ideaJudge: IDEA_JUDGE, matcher: IDEA_JUDGE, checker }, {
-      library,
-      index,
-      byId,
-      topicOf,
-      checks,
-      anchors: anchorsOf,
+      ...context,
       salt: `writers/${options.level}/${options.tier}`,
-      send: (stage, model, prompt, requests, expected) => runTrial(name(stage, writer, model, prompt), requests, args, expected, api),
+      send: (stage, model, prompt, requests, expected) => runTrial(name(stage, writer, model, prompt), requests, args, expected, api, true),
     });
     results.set(writer, result);
     const s = score(writer, checker, result);
@@ -217,29 +243,31 @@ export async function writersTrial(library: LibraryQuestion[], options: WritersO
     writeFileSync(file, `${JSON.stringify({ writer, checker, run: new Date().toISOString(), results: details(result) }, null, 1)}\n`);
     console.log(`\n${writer} (checked by ${checker}): ${s.passed} of ${s.slots} slots came through clean, ${s.solver.toSecondLook} more with a doubt. Ideas repeating the library: ${Math.round(100 * s.ideas.repeats)}%. Style: ${s.style.passedFirstTime} first time, ${s.style.repaired} after a repair, ${s.style.failedTwice} failed twice. Text screen dropped ${s.textScreen.repeats}.`);
     console.log(`  Cost $${s.cost.total.toFixed(2)} ($${s.cost.writing.toFixed(2)} writing, $${s.cost.checking.toFixed(2)} checking): $${s.cost.perPassed ?? '—'} a clean question, ${s.cost.passedPerDollar ?? '—'} clean questions a dollar. Mean difficulty rating of the clean ones: ${s.difficulty.passed ?? '—'}.`);
+    if (Object.keys(s.refusals).length) console.log(`  Declined, and put to the fallback: ${JSON.stringify(s.refusals)}.`);
     console.log(`  The questions are in ${file}`);
   }
   // Each checker's view of both sets, so that they can be compared on one scale.
   const views = [];
-  if (options.writers.length > 1) {
-    for (const checker of new Set(options.writers.map(checkerFor))) {
-      const view = await oneCheckersView(checker, results, anchorsOf, name, args, api);
+  if (options.writers.length > 1 || options.yardstick) {
+    for (const checker of new Set([...(options.writers.length > 1 ? options.writers.map(checkerFor) : []), ...(options.yardstick ? [options.yardstick] : [])])) {
+      const view = await oneCheckersView(checker, results, context.anchors, name, args, api);
       views.push(view);
       console.log(`\nAs ${checker} sees them: ${view.sets.map((v) => `${v.writer}'s questions${v.itsOwnWriting ? ' (its own)' : ''}: ${v.withADoubt} of ${v.questions} with a doubt, mean rating ${v.meanRating ?? '—'}`).join('; ')}.`);
     }
   }
   const summary = {
-    about: 'Two writers on the same slots (scripts/gen/trials/writers.ts), each through ideas, the idea screen, writing, the house-style checks with one repair, the text screen, one blind solver and the difficulty rating. "passed" came through with no doubt raised; "toSecondLook" came through with one for the second look to settle. A checker is never the writer\'s own model, so the two set-ups are checked by different models: "oneCheckersView" has each checker solve and rate both sets, its own writing included, so that they can be compared on one scale. The questions themselves are unreleased and are not in this file.',
+    about: 'Two writers on the same slots (scripts/gen/trials/writers.ts), each through ideas, the idea screen, writing, the house-style checks with one repair, the text screen, one blind solver and the difficulty rating. "passed" came through with no doubt raised; "toSecondLook" came through with one for the second look to settle. A checker is never the writer\'s own model, so the two set-ups are checked by different models: "oneCheckersView" has each checker solve and rate both sets, its own writing included, so that they can be compared on one scale; a "yardstick" is a model that wrote and checked nothing here, and rated an earlier run too. "refusals" counts what the model asked first declined; its fallback was asked instead. The questions themselves are unreleased and are not in this file.',
     level: options.level,
     tier: options.tier,
     slots: slots.length,
     ideaJudge: IDEA_JUDGE,
     run: new Date().toISOString().slice(0, 10),
     mode: args.mode,
+    ...(options.yardstick ? { yardstick: options.yardstick } : {}),
     writers: scores,
     oneCheckersView: views,
   };
-  if (!args.limit) console.log(`\nSummary: ${path.relative(process.cwd(), writeSummary(`writers.${options.level}-${options.tier}`.toLowerCase(), summary))}`);
+  if (!args.limit) console.log(`\nSummary: ${path.relative(process.cwd(), writeSummary(summaryName(options.level, options.tier, options.writers), summary))}`);
   return summary;
 }
 
@@ -253,6 +281,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const args = trialArgs({ model: '', mode: 'live' });
     const slots = Number(value('slots', '60'));
     if (!Number.isInteger(slots) || slots < 1) throw new Error('--slots is a whole number.');
-    await writersTrial(loadLibrary(), { level: value('level', 'hs').toLowerCase() === 'ms' ? 'MS' : 'HS', tier: value('tier', 'late') === 'early' ? 'early' : 'late', slots, writers: value('writers', WRITERS.join(',')).split(',').map((w) => w.trim()).filter(Boolean) }, args);
+    const yardstick = value('yardstick', '');
+    await writersTrial(loadLibrary(), { level: value('level', 'hs').toLowerCase() === 'ms' ? 'MS' : 'HS', tier: value('tier', 'late') === 'early' ? 'early' : 'late', slots, writers: value('writers', WRITERS.join(',')).split(',').map((w) => w.trim()).filter(Boolean), ...(yardstick ? { yardstick } : {}) }, args);
   });
 }

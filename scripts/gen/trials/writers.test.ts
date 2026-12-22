@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { libraryBuilt, loadLibrary } from '../library';
-import { scripted, STAND_IN_USAGE, standIn } from './standin';
+import { Refused, scripted, STAND_IN_USAGE, standIn } from './standin';
 
 // The trial keeps its replies, its spending and the questions it writes in the bank folder: a throwaway one here.
 const bank = mkdtempSync(path.join(tmpdir(), 'rebound-writers-'));
@@ -17,7 +17,7 @@ if (BANK_DIR !== bank) throw new Error('The bank folder was fixed before this te
 
 const { costOf, NO_USAGE } = await import('../llm');
 const { trialArgs } = await import('./common');
-const { checkerFor, trialSlots, writersTrial } = await import('./writers');
+const { checkerFor, summaryName, trialSlots, writersTrial } = await import('./writers');
 
 describe('the writer comparison’s slots', () => {
   it('are the slots of planned rounds without Energy, the same every time', () => {
@@ -36,6 +36,14 @@ describe('the writer comparison’s slots', () => {
   it('are checked by a model that did not write them', () => {
     expect(checkerFor('claude-opus-5-5')).toBe('claude-sonnet-5-5');
     expect(checkerFor('claude-sonnet-5-5')).toBe('claude-opus-5-5');
+    expect(checkerFor('claude-opus-5-6')).toBe('claude-sonnet-5-6');
+    expect(checkerFor('claude-sonnet-5-6')).toBe('claude-opus-5-6');
+    expect(() => checkerFor('claude-haiku-5-5')).toThrow(/No checker/);
+  });
+
+  it('have a summary that names the models, so that a new pair does not write over November’s', () => {
+    expect(summaryName('HS', 'late', ['claude-opus-5-5', 'claude-sonnet-5-5'])).toBe('writers.hs-late');
+    expect(summaryName('HS', 'late', ['claude-opus-5-6', 'claude-sonnet-5-6'])).toBe('writers.hs-late.claude-opus-5-6.claude-sonnet-5-6');
   });
 });
 
@@ -105,5 +113,29 @@ describe.skipIf(!libraryBuilt())('the writer comparison without the API', () => 
     const before = api.calls;
     await writersTrial(library, { level: 'HS', tier: 'late', slots: 60, writers: ['claude-opus-5-5', 'claude-sonnet-5-5'] }, args, api);
     expect(api.calls).toBe(before);
+  }, 120_000);
+
+  it('puts what a 5.6 model declines to its 5.5 sibling, counts it, and has the yardstick see both sets', async () => {
+    const slots = trialSlots('HS', 'late', 6);
+    const target = slots[0]!.id;
+    const answer = scripted();
+    const asked: string[] = [];
+    // The 5.6 models decline anything about the first slot.
+    const api = standIn((user, system, params) => {
+      asked.push(params.model);
+      return params.model.endsWith('5-6') && new RegExp(`(?<![0-9])${target}\\b`).test(user) ? new Refused('bio') : answer(user, system);
+    });
+    const summary = await writersTrial(library, { level: 'HS', tier: 'late', slots: 60, writers: ['claude-opus-5-6', 'claude-sonnet-5-6'], yardstick: 'claude-opus-5-5' }, trialArgs({ model: '', mode: 'live' }, ['--limit', '6']), api);
+    for (const w of summary.writers) {
+      // No slot is lost: the sibling proposed, wrote, screened, solved and rated in its place.
+      expect(w.passed).toBe(6);
+      for (const stage of ['ideas', 'write', 'text-screen', 'solve', 'rate']) expect(w.refusals[stage], stage).toEqual({ bio: 1 });
+      expect(w.refusals['idea-screen']).toBeUndefined();
+    }
+    expect(asked).toContain('claude-sonnet-5-5');
+    expect(summary.oneCheckersView.map((v) => v.checker)).toEqual(['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-opus-5-5']);
+    const yardstick = summary.oneCheckersView.at(-1)!;
+    expect(yardstick.sets.map((s) => [s.writer, s.itsOwnWriting, s.sameFamily, s.questions, s.rated, s.withADoubt])).toEqual([['claude-opus-5-6', false, true, 6, 6, 0], ['claude-sonnet-5-6', false, false, 6, 6, 0]]);
+    expect(yardstick.sets.every((s) => s.costOfThisView > 0 && s.refusals === undefined)).toBe(true);
   }, 120_000);
 });

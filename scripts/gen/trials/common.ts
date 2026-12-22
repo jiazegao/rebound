@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BANK_DIR } from '../ledger';
 import { DATA_DIR } from '../library';
-import { BudgetError, KeyError, run, Spend, tally, type ModelApi, type ModelReply, type ModelRequest } from '../llm';
+import { BudgetError, KeyError, refusalsIn, run, Spend, tally, type ModelApi, type ModelReply, type ModelRequest } from '../llm';
 import { connect } from '../workspace';
 
 /** The most the whole of stage B may spend, in dollars, unless --budget says otherwise. */
@@ -69,15 +69,21 @@ export function seedOf(text: string, base = 20261121): number {
 /**
  * Send a trial's requests and return the replies by request id. `name` names the folder the replies are kept
  * in: give it the prompt's version, so a changed prompt starts afresh and an unchanged one is not paid for twice.
+ *
+ * `fallback` sends what the model declines to its older sibling. It is for a trial of a whole set-up, as the
+ * pipeline would run it. A trial that measures one model leaves it out, and its refusals are counted.
  */
-export async function runTrial(name: string, requests: readonly ModelRequest[], args: TrialArgs, expectedOutputTokens: number, api: ModelApi = connect()): Promise<Map<string, ModelReply>> {
+export async function runTrial(name: string, requests: readonly ModelRequest[], args: TrialArgs, expectedOutputTokens: number, api: ModelApi = connect(), fallback = false): Promise<Map<string, ModelReply>> {
   const spend = new Spend(SPEND_FILE, args.budget);
   const before = spend.total();
   console.log(`${name}: ${requests.length} requests, ${args.mode}. Spent so far: $${before.toFixed(2)} of the $${args.budget.toFixed(2)} limit.`);
-  const replies = await run(api, requests, { dir: path.join(BANK_DIR, 'runs', name), mode: args.mode, spend, expectedOutputTokens, concurrency: 6, pollMs: 30_000, log: (line) => console.log(`  ${line}`) });
+  const replies = await run(api, requests, { dir: path.join(BANK_DIR, 'runs', name), mode: args.mode, spend, expectedOutputTokens, concurrency: 6, pollMs: 30_000, fallback, log: (line) => console.log(`  ${line}`) });
   const mine = requests.map((r) => replies.get(r.id)).filter((r): r is ModelReply => !!r);
   const t = tally(mine);
   console.log(`  ${t.outcomes.ok} answered, ${t.outcomes.refused} refused, ${t.outcomes['cut-off']} cut off, ${t.outcomes.error} failed. This run cost $${(spend.total() - before).toFixed(3)}; these replies cost $${t.cost.toFixed(3)} in all.`);
+  const others = mine.filter((r) => r.declinedBy && r.outcome === 'ok').length;
+  const refusals = refusalsIn(mine);
+  if (Object.keys(refusals).length) console.log(`  Declined by the model asked: ${Object.entries(refusals).map(([category, n]) => `${n} ${category}`).join(', ')}${fallback ? `; its fallback answered ${others}` : ''}.`);
   return replies;
 }
 
@@ -95,9 +101,11 @@ export function perCall(replies: readonly ModelReply[]) {
   const t = tally(replies);
   const n = Math.max(1, t.calls);
   const round = (x: number) => Math.round(x);
+  const refusals = refusalsIn(replies);
   return {
     calls: t.calls,
     outcomes: t.outcomes,
+    ...(Object.keys(refusals).length ? { refusals } : {}),
     batch: replies.some((r) => r.batch),
     meanTokens: { input: round(t.usage.input / n), cacheRead: round(t.usage.cacheRead / n), cacheWrite: round(t.usage.cacheWrite / n), output: round(t.usage.output / n), thinking: round(t.usage.thinking / n) },
     searches: t.usage.searches,

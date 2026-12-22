@@ -15,7 +15,7 @@
 import type { Question } from '../../src/core/schema';
 import { checkQuestion, hasErrors, tidy, type CheckContext, type Finding } from './checks';
 import type { LibraryQuestion } from './library';
-import { addUsage, NO_USAGE, type ModelReply, type ModelRequest, type Usage } from './llm';
+import { addUsage, modelFamily, NO_USAGE, refusalsIn, type ModelReply, type ModelRequest, type Usage } from './llm';
 import { nearCopies, neighbours, TOP, type Query, type SearchIndex } from './search';
 import { levelExamples, stemLengths, takenAnswers } from './steps/brief';
 import { ideaQuery, IDEAS_PROMPT, ideasRequest, readIdeas } from './steps/ideas';
@@ -35,7 +35,7 @@ export interface FlowModels {
   ideaJudge: string;
   /** Rules on whether a solver's answer is the answer line's, where the answer checker cannot tell: a small model. */
   matcher: string;
-  /** Screens the finished text, solves blind and rates. Never the writer's model. */
+  /** Screens the finished text, solves blind and rates. Never a model of the writer's family. */
   checker: string;
 }
 
@@ -100,6 +100,8 @@ export interface StageCost {
   calls: number;
   usage: Usage;
   cost: number;
+  /** Requests the model declined, by category, whether or not its fallback then answered. */
+  refusals: Record<string, number>;
 }
 
 export interface FlowResult {
@@ -182,7 +184,7 @@ export function solverDoubts(slot: Pick<Slot, 'kind'>, question: QuestionText, s
 }
 
 export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx: FlowContext): Promise<FlowResult> {
-  if (models.checker === models.writer) throw new Error('The checker must not be the writer’s model: a model shares its own blind spots.');
+  if (modelFamily(models.checker) === modelFamily(models.writer)) throw new Error('The checker must not be the writer’s model, or another of its family: a model shares its own blind spots.');
   if (new Set(slots.map((s) => s.id)).size !== slots.length) throw new Error('Two slots have the same id.');
   const runs: SlotRun[] = slots.map((slot) => ({ slot, ideas: [], repaired: false, findings: [], outcome: 'ended', doubts: [] }));
   const bySlot = new Map(runs.map((r) => [r.slot.id, r]));
@@ -191,7 +193,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     if (requests.length === 0) return new Map<string, ModelReply>();
     const replies = await ctx.send(stage, model, prompt, requests, expected);
     const mine = requests.map((r) => replies.get(r.id)).filter((r): r is ModelReply => !!r);
-    costs[stage] = { model, calls: mine.length, usage: mine.reduce((u, r) => addUsage(u, r.usage), NO_USAGE), cost: mine.reduce((c, r) => c + r.cost, 0) };
+    costs[stage] = { model, calls: mine.length, usage: mine.reduce((u, r) => addUsage(u, r.usage), NO_USAGE), cost: mine.reduce((c, r) => c + r.cost, 0), refusals: refusalsIn(mine) };
     return replies;
   };
   const end = (run: SlotRun, stage: NonNullable<SlotRun['ended']>['stage'], reason: string) => {

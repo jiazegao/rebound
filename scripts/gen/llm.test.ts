@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ask, askAll, askBatch, BudgetError, claudeApi, costOf, forecast, KeyError, lastJsonObject, needsWorkspace, NO_USAGE, run, savedReplies, Spend, tally, toParams, toReply, type BatchResult, type ModelApi, type ModelRequest } from './llm';
+import { ask, askAll, askBatch, BudgetError, claudeApi, costOf, FALLBACKS, forecast, KeyError, lastJsonObject, modelFamily, needsWorkspace, NO_USAGE, PRICES, refusalsIn, run, savedReplies, Spend, tally, toParams, toReply, type BatchResult, type ModelApi, type ModelRequest } from './llm';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'rebound-llm-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -97,6 +97,25 @@ describe('what a call costs', () => {
   });
 });
 
+describe('models that are kin', () => {
+  it('are one family whatever their number, and another company’s model is a family of its own', () => {
+    expect(modelFamily('claude-sonnet-5-6')).toBe(modelFamily('claude-sonnet-5-5'));
+    expect(modelFamily('claude-opus-5-6')).toBe('claude-opus');
+    expect(modelFamily('claude-opus-5-6')).not.toBe(modelFamily('claude-sonnet-5-6'));
+    expect(modelFamily('other-model-6')).toBe('other-model-6');
+  });
+
+  it('stand in for one another within a family, at a recorded price', () => {
+    for (const [model, other] of Object.entries(FALLBACKS)) {
+      expect(modelFamily(other)).toBe(modelFamily(model));
+      expect(PRICES[model]).toBeDefined();
+      expect(PRICES[other]).toBeDefined();
+      // A fallback has none of its own, so a request is never passed on twice.
+      expect(FALLBACKS[other]).toBeUndefined();
+    }
+  });
+});
+
 describe('a request', () => {
   it('carries the instructions marked for the cache, the effort and the reply’s shape', () => {
     const p = toParams(request('q-1'));
@@ -140,6 +159,14 @@ describe('a reply', () => {
     expect(toReply(request('q-1'), message('I think it is the mitochondrion.'), false)).toMatchObject({ outcome: 'error', note: 'The reply was not the JSON asked for.' });
     // A refusal still costs what it used.
     expect(toReply(request('q-1'), message('', { stop: 'refusal', category: 'bio' }), false).cost).toBeGreaterThan(0);
+  });
+
+  it('is thrown away when the API says it broke the shape asked for, even if it can be read as JSON', () => {
+    const r = toReply(request('q-1'), message('{"reply":"MITOCHONDRION"}', { stop: 'schema_enforcement_failed' as Anthropic.Message['stop_reason'] }), false);
+    expect(r).toMatchObject({ outcome: 'error', schemaFailed: true });
+    expect(r.json).toBeUndefined();
+    // It is billed all the same.
+    expect(r.cost).toBeGreaterThan(0);
   });
 
   it('keeps the search tool’s own citations', () => {
@@ -268,6 +295,89 @@ describe('a run', () => {
     // The file is a log: the failed try stays in it, and the later answer for the same request wins.
     expect(readFileSync(path.join(runDir, 'replies.jsonl'), 'utf8').trim().split('\n')).toHaveLength(4);
     expect(tally(second.values())).toMatchObject({ calls: 3, outcomes: { ok: 3, refused: 0, 'cut-off': 0, error: 0 } });
+  });
+});
+
+describe('a run with a model that declines some requests', () => {
+  const newer = 'claude-sonnet-5-6';
+  const older = 'claude-sonnet-5-5';
+  const one = 0.007;
+  const requests = [request('a', { model: newer }), request('b', { model: newer, user: 'about a toxin' }), request('c', { model: newer })];
+  const declines = (category = 'bio') => (params: Anthropic.MessageCreateParamsNonStreaming) => (params.model === newer && String(params.messages[0]!.content).includes('toxin') ? message('', { stop: 'refusal', category }) : message('{"answer":"x"}'));
+  const options = (more: Partial<Parameters<typeof run>[2]> = {}) => ({ dir: file('run'), mode: 'live' as const, spend: new Spend(file('spend.jsonl'), 5), expectedOutputTokens: 500, concurrency: 1, pollMs: 1, ...more });
+
+  it('counts a refusal as the model’s own unless a fallback is asked for', async () => {
+    const { api, sent } = fake(declines());
+    const replies = await run(api, requests, options());
+    expect(sent.map((p) => p.model)).toEqual([newer, newer, newer]);
+    expect(replies.get('b')).toMatchObject({ outcome: 'refused', category: 'bio', model: newer });
+    expect(refusalsIn(replies.values())).toEqual({ bio: 1 });
+  });
+
+  it('puts what was declined to the older model, says so, and adds up what both cost', async () => {
+    for (const mode of ['live', 'batch'] as const) {
+      const { api, sent, batches } = fake(declines());
+      const o = options({ mode, fallback: true });
+      const replies = await run(api, requests, o);
+      expect(replies.get('b')).toMatchObject({ outcome: 'ok', model: older, json: { answer: 'x' }, declinedBy: { model: newer, category: 'bio' } });
+      expect(replies.get('a')!.declinedBy).toBeUndefined();
+      expect(refusalsIn(replies.values())).toEqual({ bio: 1 });
+      // The fallback is asked once, live, whichever way the rest went.
+      expect(sent.at(-1)!.model).toBe(older);
+      expect(sent).toHaveLength(mode === 'live' ? 4 : 1);
+      expect(batches).toHaveLength(mode === 'live' ? 0 : 1);
+      const first = mode === 'live' ? one : one / 2;
+      expect(replies.get('b')!.cost).toBeCloseTo(first + one, 10);
+      expect(tally(replies.values()).cost).toBeCloseTo(3 * first + one, 10);
+      // The record of spending has the same total: nothing is counted twice or left out.
+      expect(o.spend.total()).toBeCloseTo(3 * first + one, 10);
+      expect(new Spend(o.spend.file, 5).total()).toBeCloseTo(3 * first + one, 10);
+      // Restarted, it sends nothing.
+      await run(api, requests, o);
+      expect(sent).toHaveLength(mode === 'live' ? 4 : 1);
+    }
+  });
+
+  it('picks up a refusal left by an earlier run, and tries again when the fallback’s call failed', async () => {
+    let down = true;
+    const { api, sent } = fake((params) => (params.model === older && down ? new Error('overloaded') : declines()(params)));
+    const o = options({ fallback: true });
+    expect((await run(api, requests, o)).get('b')!.outcome).toBe('refused');
+    down = false;
+    const before = sent.length;
+    expect((await run(api, requests, o)).get('b')).toMatchObject({ outcome: 'ok', model: older });
+    // Only the fallback was asked: the newer model is not paid to decline twice.
+    expect(sent.slice(before).map((p) => p.model)).toEqual([older]);
+  });
+
+  it('asks nobody else when the prompt or the subject is what was refused, or when the fallback declines too', async () => {
+    for (const category of ['reasoning_extraction', 'general_harms']) {
+      const { api, sent } = fake(declines(category));
+      expect((await run(api, requests, options({ fallback: true }))).get('b')).toMatchObject({ outcome: 'refused', category });
+      expect(sent).toHaveLength(3);
+    }
+    const both = fake((params) => (String(params.messages[0]!.content).includes('toxin') ? message('', { stop: 'refusal', category: 'bio' }) : message('{"answer":"x"}')));
+    const o = options({ fallback: true });
+    const reply = (await run(both.api, requests, o)).get('b')!;
+    expect(reply).toMatchObject({ outcome: 'refused', model: older, declinedBy: { model: newer } });
+    expect(refusalsIn([reply])).toEqual({ bio: 1 });
+    await run(both.api, requests, o);
+    expect(both.sent).toHaveLength(4);
+  });
+
+  it('asks once more, and only once, for a reply that broke its JSON shape', async () => {
+    const broke = message('{"answer":', { stop: 'schema_enforcement_failed' as Anthropic.Message['stop_reason'] });
+    let left = 1;
+    const mended = fake((params) => (String(params.messages[0]!.content).includes('toxin') && left-- > 0 ? broke : message('{"answer":"x"}')));
+    const o = options();
+    const reply = (await run(mended.api, requests, o)).get('b')!;
+    expect(reply).toMatchObject({ outcome: 'ok', json: { answer: 'x' } });
+    expect(reply.schemaFailed).toBeUndefined();
+    expect(reply.cost).toBeCloseTo(2 * one, 10);
+    expect(o.spend.total()).toBeCloseTo(4 * one, 10);
+    const never = fake((params) => (String(params.messages[0]!.content).includes('toxin') ? broke : message('{"answer":"x"}')));
+    expect((await run(never.api, requests, options())).get('b')).toMatchObject({ outcome: 'error', schemaFailed: true });
+    expect(never.sent).toHaveLength(4);
   });
 });
 
