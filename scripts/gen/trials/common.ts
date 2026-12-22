@@ -19,6 +19,26 @@ export const STAGE_BUDGET = 40;
  */
 export const STAGE_C = { name: 'stage-c', budget: 30 } as const;
 
+/**
+ * From stage D on each run has money of its own, for making it and for putting it right after its reviews: $10 unless
+ * --budget says otherwise, as the user set it for the first one. The second pilot's was stage C's.
+ */
+export const RUN_BUDGET = 10;
+export const purseOf = (run: string): { name: string; budget: number } => (run === 'pilot' ? STAGE_C : { name: `run-${run}`, budget: RUN_BUDGET });
+
+/**
+ * What a run may spend in all: the limit just asked for (--budget), or the one it was last given, or the usual one. A new
+ * limit is written into the run's plan, so that a later command without the flag cannot spend past what was agreed.
+ */
+export function limitOf(plan: { name: string; limit?: number }, asked = ''): number {
+  if (asked) {
+    const limit = Number(asked);
+    if (!(limit >= 0)) throw new Error('--budget is a number of dollars: what the run may spend in all.');
+    plan.limit = limit;
+  }
+  return plan.limit ?? purseOf(plan.name).budget;
+}
+
 export const SPEND_FILE = path.join(BANK_DIR, 'spend.jsonl');
 export const TRIALS_DIR = path.join(DATA_DIR, 'trials');
 
@@ -47,6 +67,9 @@ export function trialArgs(defaults: { model: string; mode: 'live' | 'batch' }, a
   if (!Number.isInteger(limit) || limit < 0 || !(budget > 0)) throw new Error('--limit is a whole number and --budget a number of dollars.');
   return { model: value('model') ?? defaults.model, mode, limit, budget, ...(named ? { stage: STAGE_C.name } : {}), flags: new Set(argv.filter((a) => a.startsWith('--')).map((a) => a.slice(2))) };
 }
+
+/** What collecting lab news may cost in all, unless --budget says otherwise: 55 items came to about 13 cents. */
+export const NEWS_PURSE = { name: 'news', budget: 1 } as const;
 
 /** A repeatable source of random numbers (mulberry32): the same seed always gives the same sample. */
 export function seeded(seed: number): () => number {

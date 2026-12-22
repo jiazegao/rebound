@@ -18,7 +18,7 @@
  *
  * Filling the slots that fall out, and putting a round together, are round.ts and assemble.ts.
  */
-import type { Question } from '../../src/core/schema';
+import type { Letter, Question } from '../../src/core/schema';
 import { checkQuestion, hasErrors, tidy, type CheckContext, type Finding } from './checks';
 import type { LibraryQuestion } from './library';
 import { addUsage, modelFamily, NO_USAGE, refusalsIn, type ModelReply, type ModelRequest, type Usage } from './llm';
@@ -33,7 +33,7 @@ import type { SecondLook } from './steps/second';
 import { onOneLine } from './steps/show';
 import type { Solution } from './steps/solve';
 import type { SourceCheck } from './steps/source';
-import { changeRequest, readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
+import { changeRequest, readWritten, repairRequest, spreadKeys, withFixes, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
 import { isNumber, plain, wordCount } from './text';
 import type { CheckName, CheckResult, Idea, NewsItem, QuestionText, Slot } from './types';
 import { checkKeys, lookAgain, mended, noteCheck } from './verify';
@@ -105,6 +105,11 @@ export interface FlowContext {
   sources?: SourceLists;
   /** Whether a clean question gets the second look all the same, to measure how often the checks are wrong together. */
   spotCheck?: (slot: Slot) => boolean;
+  /**
+   * The whole round, where only some of its slots are asked for: the first pairs of a round are tried before the rest is
+   * paid for. Their ideas are then asked for in the requests the whole round would make, and it finds the replies on file.
+   */
+  round?: readonly Slot[];
   /** Ideas chosen beforehand, by slot id: such a slot starts at the writing. */
   start?: ReadonlyMap<string, Idea>;
   /**
@@ -117,6 +122,8 @@ export interface FlowContext {
    * place of writing afresh. Such a slot has its idea in `start`, and says the form the question is to have.
    */
   change?: ReadonlyMap<string, { question: QuestionText; note: string }>;
+  /** The key letters of the round's questions that stand, for the new ones to make an even spread with. Without it each key stays where the plan put it. */
+  letters?: readonly Letter[];
   /** Answers tried for a slot before and lost: its writer is told that they are used up. */
   avoid?: ReadonlyMap<string, readonly string[]>;
   /** The difficulty rating a slot's idea should have. It needs `models.ideaRater` and `anchors`. */
@@ -316,7 +323,8 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
   // An aim needs a model to rate the ideas by it, and what a rating means.
   const aimOf = (slot: Slot) => (models.ideaRater && ctx.anchors ? ctx.aim?.(slot) : undefined);
   const reach = (slot: Slot) => reachOf(slot, aimOf(slot));
-  const groups = ideaGroups(slots.filter((s) => !ctx.start?.has(s.id) && !ctx.given?.has(s.id)), reach);
+  const toAsk = slots.filter((s) => !ctx.start?.has(s.id) && !ctx.given?.has(s.id));
+  const groups = ctx.round ? ideaGroups(ctx.round, reach).filter((group) => group.some((s) => toAsk.some((x) => x.id === s.id))) : ideaGroups(toAsk, reach);
   const takenIn = (group: readonly Slot[]) => {
     const { level, topic } = group[0]!;
     const tried = group.flatMap((s) => ctx.avoid?.get(s.id) ?? []);
@@ -335,7 +343,8 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     const reply = ideaReplies.get(ideaRequests[g]!.id);
     const ideas = reply ? readIdeas(reply, group) : null;
     for (const slot of group) {
-      const run = bySlot.get(slot.id)!;
+      const run = bySlot.get(slot.id);
+      if (!run) continue;
       const mine = ideas?.get(slot.id) ?? [];
       run.ideas = mine.map((idea) => ({ idea, relation: null, match: '', reason: '' }));
       if (mine.length === 0) end(run, 'ideas', ideas ? 'The writer gave no idea for this slot.' : failed(reply));
@@ -406,7 +415,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
       if (!run.written) end(run, 'write', failed(reply));
       return;
     }
-    run.written = { ...written, draft: tidy(written.draft).draft };
+    run.written = withFixes(written);
     checkStyle(run);
   };
   const requestFor = (run: SlotRun) => {
@@ -435,7 +444,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     const length = words(run);
     const written = reply ? readWritten(reply, run.slot, newsOf(run.slot)) : null;
     if (!written) continue;
-    run.written = { ...written, draft: tidy(written.draft).draft };
+    run.written = withFixes(written);
     checkStyle(run);
     if (!hasErrors(run.findings) && !written.timeTied && words(run) < length) run.shortened = true;
     else {
@@ -447,7 +456,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
   for (const run of runs) {
     const given = ctx.given?.get(run.slot.id);
     if (!given) continue;
-    run.written = { ...given, draft: tidy(given.draft).draft };
+    run.written = withFixes(given);
     checkStyle(run);
   }
   const broken = (run: SlotRun) => run.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', ');
@@ -456,6 +465,13 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     if (run.written.timeTied) end(run, 'write', 'The writer says the answer may change with time.');
     else if (hasErrors(run.findings)) end(run, 'style', broken(run));
   }
+  // Now and not later: the paid checks are made on the choices as they will be read out. A person's words stay as they are.
+  const fresh = ctx.letters ? runs.filter((run) => run.written && !run.ended && !ctx.given?.has(run.slot.id) && !ctx.change?.has(run.slot.id)) : [];
+  spreadKeys(fresh.map((run) => run.written!), ctx.letters).forEach((written, i) => {
+    if (written === fresh[i]!.written) return;
+    fresh[i]!.written = written;
+    checkStyle(fresh[i]!);
+  });
 
   /* Step 6: screen the finished text against the library, our own questions and the drafts before it. */
   const screenText = async (drafts: SlotRun[], again = '') => {

@@ -155,6 +155,9 @@ describe('a stage’s own money', () => {
     expect(new Spend(file, 30, 'stage-c').total()).toBe(4);
     expect(new Spend(file, 100).total()).toBeCloseTo(33.76, 10);
     expect(readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l).stage)).toEqual([undefined, 'stage-c']);
+    // Money that is all gone stops what costs some, and not a call to the model on this computer.
+    expect(() => new Spend(file, 30).check(0.01, 'This call')).toThrow(/is expected to cost/);
+    expect(() => new Spend(file, 30).check(0, 'This call')).not.toThrow();
   });
 });
 

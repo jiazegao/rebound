@@ -15,7 +15,7 @@
  * again in code, blind, at step 7 (compute.ts), which is where a wrong one is caught either way.
  */
 import { LETTERS, type Letter, type Level, type Question } from '../../../src/core/schema';
-import type { Finding } from '../checks';
+import { tidy, typeset, type Finding } from '../checks';
 import type { ModelReply, ModelRequest } from '../llm';
 import { withoutGuides } from '../text';
 import type { Draft, Idea, NewsItem, QuestionText, Slot } from '../types';
@@ -184,6 +184,41 @@ export interface Written {
   problem: string;
 }
 
+/**
+ * A written question with its automatic fixes made. The fixes may move the choices to other letters, and what the writer
+ * says of each wrong choice begins with its letter: it goes with its choice, or the reviewer would read it beside another.
+ */
+export function withFixes(written: Written): Written {
+  const { draft } = tidy(written.draft);
+  const before = written.draft.question.choices;
+  const after = draft.question.choices;
+  if (!before || !after) return { ...written, draft };
+  const now = new Map(LETTERS.map((l) => [l, LETTERS.find((m) => typeset(before[l] ?? '') === after[m]) ?? l]));
+  const whyNot = written.whyNot.map((why) => why.replace(/^([WXYZ])(?=\b)/, (_, l: Letter) => now.get(l)!)).sort((a, b) => (/^[WXYZ]\b/.test(a) && /^[WXYZ]\b/.test(b) ? a.localeCompare(b) : 0));
+  return { ...written, draft, whyNot };
+}
+
+/**
+ * Drafts with their keys spread over the letters. The plan gives each multiple-choice slot a letter, but number choices
+ * stand in rising order and some orders mean something, so those keys fall where they fall: in one round four fell on Y,
+ * beside the four that were put there. The others make up for them. As few are moved as it takes for no letter to have
+ * two more than another, counting `standing`: the keys of the round's questions that are not being written. The last go
+ * first, since a round's first pairs have been tried alone, and what was paid to check them holds for the keys they had.
+ */
+export function spreadKeys(drafts: readonly Written[], standing: readonly Letter[] = []): Written[] {
+  const out = [...drafts];
+  const keyOf = (w: Written) => w.draft.question.answerLetter;
+  const moved = (w: Written, letter: Letter) => withFixes({ ...w, draft: { ...w.draft, letter } });
+  for (;;) {
+    const n = (l: Letter) => [...standing, ...out.map(keyOf)].filter((x) => x === l).length;
+    const wanted = LETTERS.flatMap((from) => LETTERS.map((to) => ({ from, to, more: n(from) - n(to) }))).filter((m) => m.more > 1).sort((a, b) => b.more - a.more);
+    // A question that cannot move comes back with its key where it was.
+    const move = wanted.map(({ from, to }) => ({ to, at: out.reduce((last, w, i) => (keyOf(w) === from && keyOf(moved(w, to)) === to ? i : last), -1) })).find((m) => m.at >= 0);
+    if (!move) return out;
+    out[move.at] = moved(out[move.at]!, move.to);
+  }
+}
+
 /** The question in a reply, shaped for the slot, or null when the reply is not one. */
 export function readWritten(reply: ModelReply, slot: Slot, news?: NewsItem): Written | null {
   if (reply.outcome !== 'ok') return null;
@@ -220,7 +255,7 @@ export function readWritten(reply: ModelReply, slot: Slot, news?: NewsItem): Wri
  * says the form the question is to have afterwards. The new words then go through the checks like any other.
  */
 export function changeRequest(id: string, slot: Slot, idea: Idea, context: WriteContext, question: QuestionText, note: string, model: string): ModelRequest {
-  const user = `${userText(slot, idea, context)}\n\n<your_question>\n${asReadWithAnswer(question)}\n</your_question>\n\n<what_the_reviewer_asks>\n${note}\n</what_the_reviewer_asks>\n\nYour question is sound: every check has passed it. A person has read it and asks for the change above. Write the question again with that change, using their words where they give them, and change nothing else: it keeps its answer and the fact it tests. The slot says the form it is to have now.`;
+  const user = `${userText(slot, idea, context)}\n\n<your_question>\n${asReadWithAnswer(question)}\n</your_question>\n\n<what_the_reviewer_asks>\n${note}\n</what_the_reviewer_asks>\n\nYour question is sound: every check has passed it. A person has read it and asks for the change above. Write the question again with that change, using their words where they give them, and change nothing else: it keeps the fact it tests, and its answer too unless they ask for another. The slot says the form it is to have now.`;
   return { id, step: 'change', model, effort: 'medium', system: writeSystem(slot.level), user, schema: WRITE_SCHEMA, maxTokens: 8000 };
 }
 

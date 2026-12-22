@@ -9,7 +9,7 @@ import type { Idea, NewsItem, Slot } from '../types';
 import { levelExamples, reachOf, slotLine, stemLengths, takenAnswers, tierBrief } from './brief';
 import { ideaQuery, IDEAS_PER_SLOT, IDEAS_PROMPT, ideasRequest, readIdeas } from './ideas';
 import { rateIdeaRequest, rateRequest } from './rate';
-import { changeRequest, readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext } from './write';
+import { changeRequest, readWritten, repairRequest, spreadKeys, withFixes, WRITE_PROMPT, writeRequest, type WriteContext } from './write';
 
 const reply = (json: unknown, more: Partial<ModelReply> = {}): ModelReply => ({ id: 'x', step: 'test', model: 'claude-opus-5-5', at: '2026-11-21T00:00:00.000Z', outcome: 'ok', text: JSON.stringify(json), json, citations: [], codeRuns: 0, usage: NO_USAGE, batch: false, cost: 0, ...more });
 
@@ -211,6 +211,41 @@ describe('writing a question', () => {
     expect(draft.question.choices!.Y).toBe('Epistasis [ep-ih-STAY-sis]');
     expect(changes.join(' ')).toContain('The key moved from W to Y');
     expect(hasErrors(checkQuestion(draft, ctx))).toBe(false);
+  });
+
+  it('keeps what is said of each wrong choice with its choice when the choices move', () => {
+    const w = readWritten(reply(written), tossup)!;
+    const fixed = withFixes(w);
+    // The slot wants the key on Y, so epistasis goes from W to Y and the others close up.
+    const { choices } = fixed.draft.question;
+    expect(choices).toEqual({ W: 'Codominance', X: 'Linkage', Y: 'Epistasis [ep-ih-STAY-sis]', Z: 'Pleiotropy' });
+    expect(fixed.whyNot).toEqual(['W: codominance gives a 1:2:1 ratio at one gene.', 'X: linkage changes the ratio toward the parental types.', 'Z: pleiotropy is one gene with several effects.']);
+    // Numbers put in rising order move too, and a note without a letter is left as it is.
+    const sums = withFixes(readWritten(reply({ ...written, choices: { W: '9', X: '3', Y: '5', Z: '7' }, letter: 'X', whyNot: ['W: too many.', 'Y: too few.', 'Seven is odd.'] }), tossup)!);
+    expect(sums.draft.question.choices).toEqual({ W: '3', X: '5', Y: '7', Z: '9' });
+    expect(sums.draft.question.answerLetter).toBe('W');
+    expect(new Set(sums.whyNot)).toEqual(new Set(['Z: too many.', 'X: too few.', 'Seven is odd.']));
+  });
+
+  it('spreads the keys, making up for the choices that have to keep their order', () => {
+    const w = (letter: 'W' | 'X' | 'Y' | 'Z', more: Record<string, unknown> = {}) => readWritten(reply({ ...written, letter, ...more }), tossup)!;
+    const numbers = (n: number) => w('Y', { choices: { W: '2', X: '4', Y: String(6 + n), Z: '40' } });
+    const keys = (ws: ReturnType<typeof spreadKeys>) => ws.map((x) => x.draft.question.answerLetter).join('');
+    // Three keys are on Y because their numbers rise, so the words that were planned for Y go elsewhere.
+    const drafts = [numbers(1), numbers(2), numbers(3), w('Y'), w('Y'), w('W'), w('X')];
+    const after = spreadKeys(drafts);
+    expect(keys(after.slice(0, 3))).toBe('YYY');
+    expect(keys(after.slice(3))).toMatch(/^[WXZ]{4}$/);
+    const right = drafts[3]!.draft.question;
+    expect(after[3]!.draft.question.choices![after[3]!.draft.question.answerLetter!]).toBe(right.choices![right.answerLetter!]);
+    // The last are moved first: what the first pairs were checked on stands.
+    expect(keys(spreadKeys([w('W'), w('X'), numbers(1), numbers(2), numbers(3), w('W'), w('X')]))).toBe('WXYYYZX');
+    // A mended question is tidied again, and stays where it was put.
+    expect(withFixes(after[3]!)).toEqual(after[3]);
+    // What stands in the round counts, an even spread is left alone, and an order that means something is kept.
+    expect(keys(spreadKeys([w('W')], ['W', 'W', 'X', 'Z']))).toBe('Y');
+    expect(keys(spreadKeys([w('W'), w('X'), w('Y')], ['Z']))).toBe('WXY');
+    expect(keys(spreadKeys([w('W', { choicesInOrder: true }), w('W', { choicesInOrder: true }), w('W', { choicesInOrder: true })]))).toBe('WWW');
   });
 
   it('reads a short answer with its ACCEPT and DO NOT ACCEPT lists', () => {

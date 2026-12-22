@@ -3,17 +3,19 @@
  *
  *   plan → news items → the flow → refills → assembly → ledger → packet and review page
  *
- *   npx tsx scripts/gen/round.ts --name hs-late-1 [--level hs] [--tier late] [--rounds 2] [--seed 301] [--budget 30]
+ *   npx tsx scripts/gen/round.ts --name hs-late-1 [--level hs] [--tier late] [--rounds 1] [--seed <n>] [--budget 10]
  *   npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6      (only the first six pairs of the first round: a paid try)
  *
  * A name is a run. Its plan is written down the first time, news items and all, and every reply is kept, so the same
  * command picks up a run that was stopped, and asks only for what is missing. A finished run is left alone: its rounds
  * may be with a reviewer, and code that has changed since could come to other questions. `--repeat` goes over it again.
+ * `--budget` is what the run may spend in all. The run remembers it, for this command and for revise.ts.
+ * Its seed comes from its name unless one is given, so that no two runs are planned with the same slots.
  *
  * **Refills.** A slot whose question fell out is tried again: first with the spare idea its writer gave, then with new
  * ideas in an easier form, then once more on another topic (an Energy slot takes another news item each time). The
- * writer is told which answers have been tried. One spare question is made for each category besides, for the
- * assembly to swap in and the reviewer to fall back on.
+ * writer is told which answers have been tried. One spare question is made besides for each category that the bank has
+ * no approved spare in, for the assembly to swap in and the reviewer to fall back on.
  *
  * **Two rounds** are made one after the other: the second is screened against the first, as every draft is against
  * the library, the bank and the drafts before it.
@@ -25,7 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CORE_SUBJECTS, LETTERS, type Letter, type Level } from '../../src/core/schema';
 import { assembleRound, doeReference, expectedRating, meanRating, type Assembled, type Candidate, type Reference, type RoundFinding } from './assemble';
-import { ownQuestions, usedNews, withRun, type Outcome } from './bank';
+import { ownQuestions, usableSpares, usedNews, withRun, type Outcome } from './bank';
 import { makeDrafts, type FlowContext, type FlowModels, type OwnQuestion, type SlotRun, type Stage, type StageCost } from './flow';
 import { BANK_DIR, LEDGER_FILE, readLedger, writeLedger } from './ledger';
 import { loadLibrary } from './library';
@@ -33,9 +35,10 @@ import { addUsage, BudgetError, isLocal, LOCAL_MODEL, run, Spend, type ModelApi,
 import { assignNews, loadNews, openNews } from './news';
 import { loadTopicCounts, planRound, TOPIC_LIMIT, topicWeights } from './plan';
 import { writeRounds } from './packet';
+import { card, listText } from './review';
 import { loadSources } from './sources';
 import { median, wordCount } from './text';
-import { seeded, seedOf, shuffled, SPEND_FILE, STAGE_C, trial } from './trials/common';
+import { limitOf, purseOf, seeded, seedOf, shuffled, SPEND_FILE, trial } from './trials/common';
 import { trialContext } from './trials/writers';
 import type { BankRecord, Form, Idea, NewsItem, Slot, Tier } from './types';
 import { everyModel } from './workspace';
@@ -110,6 +113,8 @@ export interface RunPlan {
   refills: Record<string, string>;
   /** When the run was put right after each of its reviews (revise.ts). */
   revisions?: string[];
+  /** What it may spend in all, in dollars, when a limit of its own was agreed on (`limitOf`). */
+  limit?: number;
 }
 
 /**
@@ -126,7 +131,8 @@ export function spareSlots(round: number, slots: readonly Slot[], from: readonly
   });
 }
 
-export function planRun(options: RoundOptions, news: readonly NewsItem[], used: ReadonlySet<string>, context: Pick<ReturnType<typeof trialContext>, 'checks'>, today?: string): RunPlan {
+/** `stock` are the categories the bank has an approved spare in: no new one is made for them. */
+export function planRun(options: RoundOptions, news: readonly NewsItem[], used: ReadonlySet<string>, context: Pick<ReturnType<typeof trialContext>, 'checks'>, today?: string, stock: ReadonlySet<string> = new Set()): RunPlan {
   const { name, level, tier, seed } = options;
   const topicCounts = loadTopicCounts(level);
   const byId = new Map(news.map((n) => [n.id, n]));
@@ -134,7 +140,7 @@ export function planRun(options: RoundOptions, news: readonly NewsItem[], used: 
   const rounds = Array.from({ length: options.rounds }, (_, r) => {
     const draw = (s: number) => planRound({ level, tier, seed: s, profile: context.checks.profile, topicCounts }).slots;
     const slots = draw(seed + r).map((s) => ({ ...s, id: `${r + 1}${s.id}` }));
-    const spares = spareSlots(r + 1, slots, draw(seed + 1000 + r));
+    const spares = spareSlots(r + 1, slots, draw(seed + 1000 + r)).filter((s) => !stock.has(s.subject));
     const open = () => openNews(news, gone, today);
     const given = assignNews(slots, open(), byId);
     for (const s of given) if (s.newsId) gone.add(s.newsId);
@@ -284,8 +290,11 @@ export async function fillRound(plan: RunPlan, at: number, options: RoundOptions
       sources: loadSources(),
       news: newsById,
       others: [...earlier, ...mine.map((c) => ({ id: c.id, question: c.draft.question, topic: c.slot.topic }))],
+      ...(small && pass === 1 ? { round: planned.slots } : {}),
       start,
       avoid: new Map(todo.map((id) => [id, state.get(id)!.avoid])),
+      // Not in a try of the first pairs: the whole round would spread the keys otherwise, and pay for those checks again.
+      ...(small ? {} : { letters: [...assembled.placed].flatMap(([id, c]) => (todo.includes(id) ? [] : (c.draft.question.answerLetter ?? []))) }),
       aim: (slot) => state.get(slot.id)?.aim,
       // While there are tries left. The last one takes the nearest idea there is.
       insist: (slot) => state.get(slot.id)!.newIdeas < NEW_IDEAS,
@@ -520,7 +529,7 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   const name = value('name', '');
   if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(name)) throw new Error('--name is needed: small letters, digits and dashes, such as hs-late-1. It is what the run is kept under.');
   const mode = value('mode', 'live') === 'batch' ? 'batch' : 'live';
-  const options: RoundOptions = { name, level: value('level', 'hs').toLowerCase() === 'ms' ? 'MS' : 'HS', tier: value('tier', 'late') === 'early' ? 'early' : 'late', rounds: whole('rounds', '2'), seed: whole('seed', '301'), ...(argv.includes('--pairs') ? { pairs: whole('pairs', '') } : {}) };
+  const options: RoundOptions = { name, level: value('level', 'hs').toLowerCase() === 'ms' ? 'MS' : 'HS', tier: value('tier', 'late') === 'early' ? 'early' : 'late', rounds: whole('rounds', '1'), seed: whole('seed', String(1 + (seedOf(`seed/${name}`) % 1_000_000))), ...(argv.includes('--pairs') ? { pairs: whole('pairs', '') } : {}) };
   const log = (line: string) => console.log(line);
 
   if (options.pairs === undefined && existsSync(path.join(BANK_DIR, 'rounds', name, 'summary.json')) && !argv.includes('--repeat')) {
@@ -541,19 +550,28 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
     plan = JSON.parse(readFileSync(file, 'utf8')) as RunPlan;
     if (plan.level !== options.level || plan.tier !== options.tier || plan.seed !== options.seed || plan.rounds.length !== options.rounds) throw new Error(`The run "${name}" was planned as ${plan.rounds.length} ${plan.level} ${plan.tier} round(s) from seed ${plan.seed}. Ask for the same again, or use another name.`);
   } else {
-    plan = planRun(options, news, usedNews(records), context);
+    const stock = usableSpares({ name, level: options.level, tier: options.tier }, records, context.checks);
+    plan = planRun(options, news, usedNews(records), context, undefined, new Set(stock.map((r) => r.question.subject)));
     keep(plan);
+    if (stock.length) log(`The bank has ${stock.length} approved spares, so new ones are made for ${plan.rounds[0]!.spares.length} categories only.`);
   }
   const reference = doeReference(options.level, options.tier, MODELS.checker, context.checks.profile);
-  const spend = new Spend(SPEND_FILE, Number(value('budget', String(STAGE_C.budget))), STAGE_C.name);
-  log(`${name}: ${options.pairs ? `the first ${options.pairs} pairs of a round` : `${plan.rounds.length} round(s)`}, ${options.level} ${options.tier}, ${mode}. Spent so far: $${spend.total().toFixed(2)} of the $${spend.limit.toFixed(2)} limit of ${STAGE_C.name}.`);
+  const spend = new Spend(SPEND_FILE, limitOf(plan, value('budget', '')), purseOf(name).name);
+  keep(plan);
+  log(`${name}: ${options.pairs ? `the first ${options.pairs} pairs of a round` : `${plan.rounds.length} round(s)`}, ${options.level} ${options.tier}, ${mode}. Spent on it so far: $${spend.total().toFixed(2)} of its $${spend.limit.toFixed(2)} limit.`);
   const before = spend.total();
   const made = await makeRounds(plan, options, { context, models: MODELS, news, records, reference, keep, log, send: sender(name, api, spend, mode, log) });
   const summary = summarize(made, reference);
   for (const r of summary.rounds) log(`\nRound ${r.round}: ${r.placed} of ${r.of} slots filled in ${r.passes} passes. Mean rating: toss-ups ${r.ratingByKind.tossup.ours ?? '—'} (DOE's in this mix ${r.ratingByKind.tossup.doe ?? '—'}), bonuses ${r.ratingByKind.bonus.ours ?? '—'} (${r.ratingByKind.bonus.doe ?? '—'}). Stems: ${r.stemWords.tossup} and ${r.stemWords.bonus} words.${r.findings.length ? `\n  ${r.findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ' No rule of a round is broken.'}`);
-  log(`\n${summary.kept.placed} placed and ${summary.kept.spares} spare, from ${summary.written} written. $${summary.cost.total.toFixed(2)} in all, ${((summary.cost.perKept ?? 0) * 100).toFixed(1)} cents a kept question. This call spent $${(spend.total() - before).toFixed(2)}; stage C stands at $${spend.total().toFixed(2)}.`);
+  log(`\n${summary.kept.placed} placed and ${summary.kept.spares} spare, from ${summary.written} written. $${summary.cost.total.toFixed(2)} in all, ${((summary.cost.perKept ?? 0) * 100).toFixed(1)} cents a kept question. This call spent $${(spend.total() - before).toFixed(2)}; the run stands at $${spend.total().toFixed(2)}.`);
   // A small try is measured and not kept: its slots are the first of the full run, which comes to the same questions again.
-  if (options.pairs === undefined) log(`Packets and review page: ${finish(made, records, summary, new Date().toISOString())}`);
+  // It can be read all the same, before the rest is paid for.
+  if (options.pairs !== undefined) {
+    const tried = withRun(records, made.outcomes, { run: name, writer: MODELS.writer, at: new Date().toISOString() }).filter((r) => r.made.run === name && r.place);
+    const text = path.join(BANK_DIR, 'runs', name, 'first-pairs.txt');
+    writeFileSync(text, `${tried.map((r) => listText(card(r, 'Round 1', (id) => context.byId.get(id)))).join('\n\n')}\n`);
+    log(`To read them: ${text}`);
+  } else log(`Packets and review page: ${finish(made, records, summary, new Date().toISOString())}`);
   return summary;
 }
 

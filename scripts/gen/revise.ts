@@ -2,7 +2,8 @@
  * After a review (plan step 10): puts right what a person changed or rejected, and leaves them only the new to read.
  *
  *   npx tsx scripts/gen/revise.ts --name hs-late-1 --dry           (what there is to do: free)
- *   npx tsx scripts/gen/revise.ts --name hs-late-1 [--budget 30]   (npm run gen:revise -- --name …: paid)
+ *   npx tsx scripts/gen/revise.ts --name hs-late-1 [--budget 10]   (npm run gen:revise -- --name …: paid)
+ *   … --without rb-hs-000123,rb-hs-000124                          (leave these spares in the bank, with --dry or without it)
  *
  *  1. **Changes.** A question whose new words a person typed takes them as they are. Where they left a note instead,
  *     the writer makes the change. Either way the new words go through every check, as a new question would: a check
@@ -22,11 +23,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LETTERS, type Letter } from '../../src/core/schema';
-import { doeReference, fits, swapSpares, type Candidate, type InHand, type Reference, type RoundFinding } from './assemble';
-import { ownQuestions, withMore, withNewWords, type Outcome } from './bank';
-import { checkQuestion, hasErrors } from './checks';
+import { doeReference, fits, numbersIn, swapSpares, type Candidate, type InHand, type Reference, type RoundFinding } from './assemble';
+import { ownQuestions, usableSpares, withMore, withNewWords, type Outcome } from './bank';
+import { checkQuestion } from './checks';
 import { makeDrafts, type FlowContext, type SlotRun } from './flow';
-import { BANK_DIR, LEDGER_FILE, readLedger, releaseBlockers, writeLedger } from './ledger';
+import { BANK_DIR, LEDGER_FILE, readLedger, writeLedger } from './ledger';
 import { loadLibrary } from './library';
 import { Spend, type ModelApi } from './llm';
 import { loadNews } from './news';
@@ -34,9 +35,10 @@ import { writeRounds } from './packet';
 import { editedDraft } from './review';
 import { fillRound, MODELS, ratingByKind, sender, SPOT_SHARE, stageTotals, type Pass, type RunPlan, type Tools } from './round';
 import { loadSources } from './sources';
+import { contentWords, isNumericAnswer, isWorkedOut } from './text';
 import type { Judgment } from './steps/judge';
 import type { Written } from './steps/write';
-import { seeded, seedOf, SPEND_FILE, STAGE_C, trial } from './trials/common';
+import { limitOf, purseOf, seeded, seedOf, SPEND_FILE, trial } from './trials/common';
 import { trialContext } from './trials/writers';
 import type { BankRecord, Idea, NewsItem, QuestionText, Slot } from './types';
 import { everyModel } from './workspace';
@@ -65,21 +67,6 @@ export function candidateOf(r: BankRecord, context: Pick<Tools['context'], 'byId
   };
 }
 
-/**
- * The spares that may be put in a round of the plan: approved in the words they have, sound by today's house rules, and
- * not saying their own answer, which is a warning a person may wave through and no reason to swap one in. The run's own
- * come first.
- */
-export function usableSpares(plan: Pick<RunPlan, 'name' | 'level' | 'tier'>, records: readonly BankRecord[], checks: Tools['context']['checks']): BankRecord[] {
-  const sound = (r: BankRecord) => {
-    const findings = checkQuestion({ question: r.question, level: r.level, ...(r.slot ? { form: r.slot.form } : {}), sources: r.sources, ...(r.asOf ? { asOf: r.asOf } : {}) }, checks);
-    return !hasErrors(findings) && !findings.some((f) => f.code === 'answer-in-stem');
-  };
-  return records
-    .filter((r) => r.status === 'spare' && r.slot && r.level === plan.level && r.slot.tier === plan.tier && releaseBlockers(r).length === 0 && sound(r))
-    .sort((a, b) => Number(b.made.run === plan.name) - Number(a.made.run === plan.name) || a.id.localeCompare(b.id));
-}
-
 /* ------------------------------------------------------------------ */
 /* 1. The changes                                                      */
 /* ------------------------------------------------------------------ */
@@ -95,6 +82,14 @@ function leastUsed(records: readonly BankRecord[], round: string | undefined): L
 
 const sameChoices = (a: QuestionText, b: QuestionText) => a.format === 'multiple_choice' && b.format === 'multiple_choice' && LETTERS.every((l) => a.choices?.[l] === b.choices?.[l]);
 
+/** Whether what the writer said of a question still explains it in its new words: the same numbers, and the same answer or mostly the same stem. */
+function stillExplained(before: QuestionText, after: QuestionText): boolean {
+  if (numbersIn(before.stem) !== numbersIn(after.stem)) return false;
+  if (before.answer === after.answer) return true;
+  const had = new Set(contentWords(before.stem));
+  return !isNumericAnswer(after) && contentWords(after.stem).filter((w) => had.has(w)).length >= had.size / 2;
+}
+
 /** What the flow is given for each change: the question in its new words, or the question and the note for the writer. */
 export function changeSlots(asked: readonly BankRecord[], records: readonly BankRecord[]) {
   const slots: Slot[] = [];
@@ -102,16 +97,17 @@ export function changeSlots(asked: readonly BankRecord[], records: readonly Bank
   const change = new Map<string, { question: QuestionText; note: string }>();
   const start = new Map<string, Idea>();
   for (const r of asked) {
-    const { letter, ...bare } = r.slot!;
+    const { letter: _letter, ...bare } = r.slot!;
     const { edit, note } = r.review!;
     if (edit) {
       const draft = editedDraft(r, edit);
       const { answerLetter } = draft.question;
       slots.push({ ...bare, id: r.id, form: draft.form!, ...(answerLetter ? { letter: answerLetter } : {}) });
-      given.set(r.id, { draft, why: r.reasons?.why ?? '', whyNot: sameChoices(draft.question, r.question) ? (r.reasons?.whyNot ?? []) : [], working: r.reasons?.working ?? '', timeTied: false, problem: '' });
+      const said = stillExplained(r.question, draft.question) ? r.reasons : undefined;
+      given.set(r.id, { draft, why: said?.why ?? '', whyNot: sameChoices(draft.question, r.question) ? (said?.whyNot ?? []) : [], working: said?.working ?? '', timeTied: false, problem: '' });
     } else {
       const choices = bare.form === 'multiple_choice' || (bare.form === 'short_answer' && asksForChoices(note ?? ''));
-      slots.push({ ...bare, id: r.id, form: choices ? 'multiple_choice' : bare.form, ...(choices ? { letter: letter ?? leastUsed(records, r.place?.round) } : {}) });
+      slots.push({ ...bare, id: r.id, form: choices ? 'multiple_choice' : bare.form, ...(choices ? { letter: r.question.answerLetter ?? leastUsed(records, r.place?.round) } : {}) });
       change.set(r.id, { question: r.question, note: note ?? '' });
       start.set(r.id, r.idea ?? { answer: r.question.answer, fact: r.reasons?.why ?? r.question.stem, cue: 'As the question has it.' });
     }
@@ -144,13 +140,13 @@ function lostAnswers(plan: RunPlan, round: number, records: readonly BankRecord[
 }
 
 /** A run's rounds as the ledger has them, with the approved spares put in where a place is empty or the rounds gain by it. */
-function settle(plan: RunPlan, records: readonly BankRecord[], changed: ReadonlySet<string>, tools: Pick<Tools, 'context' | 'reference'>, news: ReadonlyMap<string, NewsItem>) {
+function settle(plan: RunPlan, records: readonly BankRecord[], changed: ReadonlySet<string>, tools: Pick<Tools, 'context' | 'reference'>, news: ReadonlyMap<string, NewsItem>, without: ReadonlySet<string>) {
   const { context, reference } = tools;
   const hands = plan.rounds.map(({ round, slots }): InHand & { round: number } => {
     const here = records.filter((r) => live(r) && r.place?.round === roundId(plan, round));
     return { round, slots, placed: new Map(here.map((r) => [`${round}${r.place!.slot}`, { ...candidateOf(r, context, news, `${round}${r.place!.slot}`), ...(changed.has(r.id) ? { fixed: true as const } : {}) }])) };
   });
-  const spares = usableSpares(plan, records, context.checks).map((r) => candidateOf(r, context, news, r.id));
+  const spares = usableSpares(plan, records, context.checks).filter((r) => !without.has(r.id)).map((r) => candidateOf(r, context, news, r.id));
   for (const { slots, placed } of hands) {
     for (const slot of slots) {
       const spare = placed.has(slot.id) ? undefined : spares.find((c) => fits(c, slot));
@@ -203,8 +199,19 @@ export interface Revised {
 /** Which revision of a run comes next: the first follows its first review, and writes review-2.html. */
 export const nextRevision = (plan: Pick<RunPlan, 'revisions'>) => 2 + (plan.revisions?.length ?? 0);
 
-/** Put a reviewed run right: its changes, then its places round by round. The ledger comes back changed, and nothing is saved. */
-export async function revise(plan: RunPlan, tools: Tools, at = new Date().toISOString()): Promise<Revised> {
+/**
+ * Moves in words, with how hard each question is rated, since a spare can be as easy, or as hard, as the one a person
+ * rejected, and with who approved it: they have seen its answer, and may be the one who wants to play this round.
+ */
+function tell(moves: readonly Move[], records: readonly BankRecord[]): string {
+  const rated = (id: string) => (records.find((r) => r.id === id)?.checks.difficulty?.details as { score?: number } | undefined)?.score;
+  const approver = (id: string) => records.find((r) => r.id === id && r.review?.decision === 'approved')?.review?.by;
+  const named = (id: string, more: Array<string | undefined>) => `${id} (${[rated(id) ? `rated ${rated(id)}` : 'not rated', ...more].filter(Boolean).join(', ')})`;
+  return moves.map((m) => `${m.slot} takes ${named(m.in, [m.written ? 'new' : undefined, approver(m.in) ? `approved by ${approver(m.in)}` : undefined])}${m.out ? ` for ${named(m.out, [])}` : ''}`).join('; ');
+}
+
+/** Put a reviewed run right: its changes, then its places round by round. The ledger comes back changed, and nothing is saved. `without` are spares to leave alone. */
+export async function revise(plan: RunPlan, tools: Tools, at = new Date().toISOString(), without: ReadonlySet<string> = new Set()): Promise<Revised> {
   const { context, models, reference, log } = tools;
   const news = new Map(tools.news.map((n) => [n.id, n]));
   const revision = nextRevision(plan);
@@ -250,7 +257,7 @@ export async function revise(plan: RunPlan, tools: Tools, at = new Date().toISOS
   }
 
   // The approved spares first, over all the rounds at once; then a question is written for each place still empty.
-  const hands = settle(plan, records, new Set(asked.map((r) => r.id)), tools, news);
+  const hands = settle(plan, records, new Set(asked.map((r) => r.id)), tools, news, without);
   const before = records;
   const movesOf = hands.map((h) => {
     const settled = withPlaces(records, roundId(plan, h.round), h.placed, before);
@@ -280,34 +287,48 @@ export async function revise(plan: RunPlan, tools: Tools, at = new Date().toISOS
       moves.push(...settled.moves.map((m) => ({ ...m, written: true })));
     }
     report.rounds.push({ round, moves, written, empty: slots.filter((s) => !placed.has(s.id)).map((s) => s.id.replace(/^\d+/, '')), findings: findings.map((f) => `${f.level}: ${f.message}`), ratingByKind: ratingByKind([...placed.values()], reference) });
-    log(`Round ${round}: ${moves.length ? moves.map((m) => `${m.slot} takes ${m.in}${m.written ? ' (new)' : ''}${m.out ? ` for ${m.out}` : ''}`).join(', ') : 'no place changes hands'}. ${placed.size} of ${slots.length} places filled.`);
+    log(`Round ${round}: ${moves.length ? tell(moves, records) : 'no place changes hands'}. ${placed.size} of ${slots.length} places filled.`);
   }
   const stages = stageTotals(costs);
   report.cost = { total: Math.round(10_000 * Object.values(stages).reduce((a, s) => a + s.cost, 0)) / 10_000, stages };
   return { records, report };
 }
 
+/**
+ * What a question costs on average, in dollars: a changed one that is worked out in code, a changed one whose fact is
+ * looked up, and a new one. By the pilot's revisions and the first high school late round; a second look now and then is in them.
+ */
+const PRICES = { sum: 0.09, fact: 0.14, written: 0.25 };
+
 /** What a revision would do, as far as that can be said for nothing. */
-export function outlook(plan: RunPlan, records: readonly BankRecord[], tools: Pick<Tools, 'context' | 'news' | 'reference'>): string[] {
+export function outlook(plan: RunPlan, records: readonly BankRecord[], tools: Pick<Tools, 'context' | 'news' | 'reference'>, without: ReadonlySet<string> = new Set()): string[] {
   const { context, reference } = tools;
   const news = new Map(tools.news.map((n) => [n.id, n]));
   const asked = changesAsked(plan, records);
   const typed = asked.filter((r) => r.review!.edit);
   const out = [`${asked.length} questions to change: ${typed.length} in a person's words, ${asked.length - typed.length} by the writer from a note.`];
+  const stopped = new Set<string>();
   for (const r of typed) {
     const errors = checkQuestion(editedDraft(r, r.review!.edit!), context.checks).filter((f) => f.level === 'error');
-    if (errors.length) out.push(`  ${r.id} would break a house rule: ${errors.map((f) => f.message).join(' ')}`);
+    if (!errors.length) continue;
+    stopped.add(r.id);
+    out.push(`  ${r.id} would break a house rule, and goes back to the person before anything is paid for it: ${errors.map((f) => f.message).join(' ')}`);
   }
-  out.push(`${usableSpares(plan, records, context.checks).length} approved spares to draw on.`);
+  out.push(`${usableSpares(plan, records, context.checks).filter((r) => !without.has(r.id)).length} approved spares to draw on.`);
+  // The rounds are judged with the new words that are known in place.
+  const reworded = new Map(typed.map((r) => [r.id, editedDraft(r, r.review!.edit!).question]));
+  const then = records.map((r) => (reworded.has(r.id) ? { ...r, question: reworded.get(r.id)! } : r));
   let empty = 0;
-  for (const { round, slots, placed, findings } of settle(plan, records, new Set(asked.map((r) => r.id)), { context, reference }, news)) {
+  for (const { round, slots, placed, findings } of settle(plan, then, new Set(asked.map((r) => r.id)), { context, reference }, news, without)) {
     const { moves } = withPlaces(records, roundId(plan, round), placed);
     const open = slots.filter((s) => !placed.has(s.id)).length;
     empty += open;
     const rated = ratingByKind([...placed.values()], reference);
-    out.push(`Round ${round}: ${moves.length ? moves.map((m) => `${m.slot} takes ${m.in}${m.out ? ` for ${m.out}` : ''}`).join(', ') : 'no swap'}. ${open} places left to write for. Toss-ups ${rated.tossup.ours ?? '—'} (DOE ${rated.tossup.doe ?? '—'}), bonuses ${rated.bonus.ours ?? '—'} (${rated.bonus.doe ?? '—'}).${findings.length ? `\n  ${findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ''}`);
+    out.push(`Round ${round}: ${moves.length ? tell(moves, records) : 'no swap'}. ${open} places left to write for. Toss-ups ${rated.tossup.ours ?? '—'} (DOE ${rated.tossup.doe ?? '—'}), bonuses ${rated.bonus.ours ?? '—'} (${rated.bonus.doe ?? '—'}).${findings.length ? `\n  ${findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ''}`);
   }
-  out.push(`About $${(0.16 * asked.length + 0.18 * empty).toFixed(2)}, at the second pilot's prices.`);
+  const paid = asked.filter((r) => !stopped.has(r.id));
+  const sums = paid.filter((r) => isWorkedOut(reworded.get(r.id) ?? r.question, r.slot!.skill) && !r.slot!.newsId).length;
+  out.push(`About $${(PRICES.sum * sums + PRICES.fact * (paid.length - sums) + PRICES.written * empty).toFixed(2)}, going by the rounds so far.`);
   return out;
 }
 
@@ -321,29 +342,34 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   if (!name || !existsSync(file)) throw new Error('--name says which run to put right. It has to have been made (round.ts) and reviewed (review.ts).');
   const plan = JSON.parse(readFileSync(file, 'utf8')) as RunPlan;
   const records = readLedger(LEDGER_FILE);
-  if (!records.some((r) => r.made.run === name && r.review)) throw new Error(`Nobody's decisions on "${name}" have been read in yet: npm run gen:review -- --read <the file the review page saved>.`);
   const context = trialContext(loadLibrary(), plan.level);
   const news = loadNews();
   const reference: Reference | null = doeReference(plan.level, plan.tier, MODELS.checker, context.checks.profile);
   const log = (line: string) => console.log(line);
+  const without = new Set(argv.flatMap((a, i) => (a === '--without' ? (argv[i + 1] ?? '').split(',') : [])).map((id) => id.trim()).filter(Boolean));
+  for (const id of without) if (!records.some((r) => r.id === id && r.status === 'spare')) throw new Error(`--without names spares to leave in the bank, and ${id} is not one.`);
+  const spend = new Spend(SPEND_FILE, limitOf(plan, value('budget')), purseOf(name).name);
   if (argv.includes('--dry')) {
-    for (const line of outlook(plan, records, { context, news, reference })) log(line);
+    for (const line of outlook(plan, records, { context, news, reference }, without)) log(line);
+    log(`The run has $${spend.room().toFixed(2)} left of its $${spend.limit.toFixed(2)}.`);
     return null;
   }
 
   const rounds = plan.rounds.map(({ round, slots }) => ({ id: roundId(plan, round), slots }));
   const gaps = rounds.flatMap(({ id, slots }) => slots.filter((s) => !records.some((r) => live(r) && r.place?.round === id && r.place.slot === s.id.replace(/^\d+/, '')))).length;
+  if (!records.some((r) => r.made.run === name)) throw new Error(`The run "${name}" is not finished: npx tsx scripts/gen/round.ts --name ${name} goes on from where it stopped.`);
   if (gaps === 0 && changesAsked(plan, records).length === 0) {
+    if (!records.some((r) => r.made.run === name && r.review)) throw new Error(`Nobody's decisions on "${name}" have been read in yet: npm run gen:review -- --read <the file the review page saved>.`);
     log(`Nothing in "${name}" is waiting for a change, and every place is filled.`);
     return null;
   }
 
   const save = (p: RunPlan) => writeFileSync(file, `${JSON.stringify(p, null, 1)}\n`);
-  const spend = new Spend(SPEND_FILE, Number(value('budget', String(STAGE_C.budget))), STAGE_C.name);
+  save(plan);
   const before = spend.total();
-  log(`${name}: revision ${nextRevision(plan)}. Spent so far: $${before.toFixed(2)} of the $${spend.limit.toFixed(2)} limit of ${STAGE_C.name}.`);
+  log(`${name}: revision ${nextRevision(plan)}. Spent on the run so far: $${before.toFixed(2)} of its $${spend.limit.toFixed(2)} limit.`);
   const at = new Date().toISOString();
-  const { records: after, report } = await revise(plan, { context, models: MODELS, news, records, reference, keep: save, log, send: sender(name, api, spend, 'live', log) }, at);
+  const { records: after, report } = await revise(plan, { context, models: MODELS, news, records, reference, keep: save, log, send: sender(name, api, spend, 'live', log) }, at, without);
   writeLedger(after);
   const done: RunPlan = { ...plan, revisions: [...(plan.revisions ?? []), at] };
   save(done);
@@ -352,7 +378,7 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   const page = writeRounds(dir, done, after);
   writeFileSync(path.join(dir, `revision-${report.revision}.json`), `${JSON.stringify(report, null, 1)}\n`);
   for (const r of report.rounds) log(`Round ${r.round}: toss-ups ${r.ratingByKind.tossup.ours ?? '—'} (DOE's in this mix ${r.ratingByKind.tossup.doe ?? '—'}), bonuses ${r.ratingByKind.bonus.ours ?? '—'} (${r.ratingByKind.bonus.doe ?? '—'}).${r.findings.length ? `\n  ${r.findings.join('\n  ')}` : ''}`);
-  log(`This revision spent $${(spend.total() - before).toFixed(2)}; stage C stands at $${spend.total().toFixed(2)}.`);
+  log(`This revision spent $${(spend.total() - before).toFixed(2)}; the run stands at $${spend.total().toFixed(2)}.`);
   log(page ? `To read again: ${path.join(dir, page)}` : 'Nothing is left to read: every question that stands is approved.');
   return report;
 }

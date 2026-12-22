@@ -185,11 +185,11 @@ describe('giving items to slots', () => {
   });
 
   it('says so when the store runs out, and counts slots that are filled already', () => {
-    expect(() => assignNews([slot('t04', 'energy.solar'), slot('b04', 'energy.solar')], [items[0]!], byId)).toThrow(/no unused news item left for the Energy slot b04/);
+    expect(() => assignNews([slot('t04', 'energy.solar'), slot('b04', 'energy.solar')], [items[0]!], byId)).toThrow(/No unused news item fits the Energy slot b04/);
     const kept = [{ ...slot('t04', 'energy.solar'), newsId: 'a' }, { ...slot('b04', 'energy.solar'), newsId: 'b' }];
     // Two solar questions and two from One are in the round: the next is neither.
     expect(assignNews([slot('t10', 'energy.solar')], [items[2]!, items[3]!], byId, kept)[0]).toMatchObject({ newsId: 'd', topic: 'energy.doe-labs' });
-    expect(() => assignNews([slot('t10', 'energy.solar')], [items[2]!], byId, kept)).toThrow(/no unused news item/);
+    expect(() => assignNews([slot('t10', 'energy.solar')], [items[2]!], byId, kept)).toThrow(/No unused news item/);
   });
 
   it('leaves out what has been used and what is too old, and lists the newest first', () => {

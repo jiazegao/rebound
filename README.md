@@ -236,6 +236,7 @@ scripts/visual/      builds the public-domain photo set for the Visual lab
 scripts/gen/         the question pipeline: DOE's style in numbers, house-style checks, library search for
                      duplicates, the national lab table, source lists, the question ledger, the round plan, and
                      the steps a model does with the trials that measure them (see its README.md)
+.claude/skills/      instructions for Claude Code: make-round takes a practice round from the pipeline to the team
 e2e/                 browser tests (the smoke test, the team-server test with several accounts, matches read aloud,
                      middle school), the accounts helper they share, a stand-in for the recorded voice, and a small
                      fixture question set

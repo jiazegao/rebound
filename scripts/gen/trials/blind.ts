@@ -226,7 +226,7 @@ export async function audit(name: string, auditor: string, args: TrialArgs, api?
     calls: perCall(requests.map((r) => replies.get(r.id)).filter((r): r is ModelReply => !!r)),
   };
   keep(name, `audit-${auditor}`, some.map((r) => ({ id: r.id, judgment: judged.get(r.id) })));
-  console.log(`\nAudit of ${name} by ${auditor}: ${JSON.stringify(relations)}; ${repeats.length} repeats, ${summary.ofThemNeverShownToTheScreen} of them never shown to the pipeline's own judge.`);
+  console.log(`\nAudit of ${name} by ${auditor}: ${JSON.stringify(relations)}; ${repeats.length} repeats, ${summary.ofThemNeverShownToTheScreen} of them never shown to the pipeline's own judge.${repeats.map((r) => `\n  ${r.id}${r.place ? ` (${r.place.slot})` : ''}: ${judged.get(r.id)!.relation}, ${judged.get(r.id)!.match}`).join('')}`);
   if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`audit.${name}.${auditor}${confirm ? '.confirm' : ''}`, summary))}`);
   return { summary, repeats: repeats.map((r) => ({ record: r, judgment: judged.get(r.id)! })) };
 }

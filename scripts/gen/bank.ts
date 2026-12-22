@@ -7,11 +7,13 @@
  * given the first time. Once a person has reviewed any of a run's questions, the run can no longer be written over:
  * what a review leaves to do is added to it (revise.ts), with `withMore` and `withNewWords`.
  */
+import { checkQuestion, hasErrors, type CheckContext } from './checks';
 import type { OwnQuestion, SlotRun } from './flow';
 import { questionHash } from './hash';
-import { newRecord } from './ledger';
+import { newRecord, releaseBlockers } from './ledger';
 import { WRITE_PROMPT } from './steps/write';
-import type { BankRecord, SourceRef, Status } from './types';
+import type { Level } from '../../src/core/schema';
+import type { BankRecord, SourceRef, Status, Tier } from './types';
 
 /** What became of one written question of a run. */
 export interface Outcome {
@@ -26,6 +28,21 @@ const KEPT: ReadonlySet<Status> = new Set<Status>(['spare', 'placed', 'approved'
 /** The questions we have, for a flow to screen its drafts against. `except` names a run that is being repeated: it must not meet its own questions. */
 export function ownQuestions(records: readonly BankRecord[], except?: string): OwnQuestion[] {
   return records.filter((r) => KEPT.has(r.status) && r.made.run !== except).map((r) => ({ id: r.id, question: r.question, ...(r.slot ? { topic: r.slot.topic } : {}) }));
+}
+
+/**
+ * The spares that may be put in a round of a run: approved in the words they have, sound by today's house rules, and
+ * not saying their own answer, which is a warning a person may wave through and no reason to swap one in. The run's own
+ * come first. A category that has one here needs no new spare made for it (round.ts).
+ */
+export function usableSpares(run: { name: string; level: Level; tier: Tier }, records: readonly BankRecord[], checks: CheckContext): BankRecord[] {
+  const sound = (r: BankRecord) => {
+    const findings = checkQuestion({ question: r.question, level: r.level, ...(r.slot ? { form: r.slot.form } : {}), sources: r.sources, ...(r.asOf ? { asOf: r.asOf } : {}) }, checks);
+    return !hasErrors(findings) && !findings.some((f) => f.code === 'answer-in-stem');
+  };
+  return records
+    .filter((r) => r.status === 'spare' && r.slot && r.level === run.level && r.slot.tier === run.tier && releaseBlockers(r).length === 0 && sound(r))
+    .sort((a, b) => Number(b.made.run === run.name) - Number(a.made.run === run.name) || a.id.localeCompare(b.id));
 }
 
 /** The news items questions have been written from, whatever became of them. */

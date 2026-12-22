@@ -23,6 +23,7 @@
     "gen:key": "tsx scripts/gen/key.ts",
     "gen:plan": "tsx scripts/gen/plan.ts",
     "gen:news": "tsx scripts/gen/news.ts",
+    "gen:status": "tsx scripts/gen/status.ts",
     "gen:round": "tsx scripts/gen/round.ts",
     "gen:review": "tsx scripts/gen/review.ts",
     "gen:revise": "tsx scripts/gen/revise.ts",

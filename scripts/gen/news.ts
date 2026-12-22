@@ -360,7 +360,7 @@ export function assignNews(slots: readonly Slot[], open: readonly NewsItem[], by
   for (const slot of waiting) {
     if (taken.has(slot.id)) continue;
     const item = best(free);
-    if (!item) throw new Error(`There is no unused news item left for the Energy slot ${slot.id}: collect more (npm run gen:news).`);
+    if (!item) throw new Error(`No unused news item fits the Energy slot ${slot.id} (a round takes at most ${LAB_LIMIT} from a lab and ${TOPIC_LIMIT} on an area of science): collect more (npm run gen:news).`);
     take(slot, item);
   }
   return slots.map((s) => {

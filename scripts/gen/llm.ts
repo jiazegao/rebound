@@ -421,9 +421,9 @@ export class Spend {
     return Math.max(0, this.limit - this.spent);
   }
 
-  /** Stop unless `expected` more dollars fit under the limit. */
+  /** Stop unless `expected` more dollars fit under the limit. What costs nothing always does, the model on this computer among it. */
   check(expected: number, what: string): void {
-    if (this.spent + expected > this.limit) {
+    if (expected > 0 && this.spent + expected > this.limit) {
       throw new BudgetError(`${what} is expected to cost about $${expected.toFixed(2)}, but only $${this.room().toFixed(2)} is left of the $${this.limit.toFixed(2)} limit ($${this.spent.toFixed(2)} spent).`);
     }
   }

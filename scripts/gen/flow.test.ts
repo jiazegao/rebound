@@ -381,6 +381,20 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     expect(runs[0]!).toMatchObject({ outcome: 'passed', ideas: [], chosen: { answer: 'A spare' } });
   }, 60_000);
 
+  it('asks for the ideas of a few slots of a round as the whole round would, so that it need not ask again', async () => {
+    const pair = [slot('t01'), slot('b01'), slot('t07')];
+    const some = sender({});
+    const { runs } = await makeDrafts(pair.slice(0, 2), all, { ...whole, send: some.send, round: pair });
+    const every = sender({});
+    await makeDrafts(pair, all, { ...whole, send: every.send });
+    // t01 and t07 share a topic, so the whole round asks for them together.
+    const byId = (rs: ModelRequest[]) => rs.map((r) => [r.id, r.user]).sort();
+    expect(some.asked.ideas!.map((r) => r.id).sort()).toEqual(['ideas-b01', 'ideas-t01-t07']);
+    expect(byId(some.asked.ideas!)).toEqual(byId(every.asked.ideas!));
+    expect(runs.map((r) => [r.slot.id, r.outcome])).toEqual([['t01', 'passed'], ['b01', 'passed']]);
+    expect(some.asked.write!.map((r) => r.id)).toEqual(['write-t01', 'write-b01']);
+  }, 60_000);
+
   it('has the ideas of a slot with an aim rated by the model on this computer, and writes the nearest', async () => {
     const { send, asked } = sender({ idea: () => 'new', ideaRating: (_s, n) => [4, 5, 2][n - 1]! });
     const aim = (s: Slot) => (s.kind === 'tossup' ? 2 : undefined);

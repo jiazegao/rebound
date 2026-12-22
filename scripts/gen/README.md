@@ -27,6 +27,7 @@ command that makes whole rounds of them, up to the page a person reviews them on
 | Rounds | `round.ts`, `assemble.ts` | One command from a plan to finished rounds: fills lost slots again, and puts a round together under the rules for a whole round |
 | Packet and review | `packet.ts`, `review.ts` | A round as NSB-JSON, and the page a person signs it off on and can reword it on |
 | After a review | `revise.ts` | Puts in what the person changed, fills the places of what they rejected, and has only the new read again |
+| Where things stand | `status.ts` | Whether a round can be made now, and what each run waits for. Free, and prints no question |
 | Trials | `trials/` → `data/trials/` | Each model step run on a fixed test set and scored. They cost money, so they are run by hand |
 
 ## Commands
@@ -41,11 +42,14 @@ npm run gen:profile                         # rebuild data/style-profile.json af
 
 npm run gen:plan -- --level hs --tier late --seed 3   # a round's slots (free)
 
+npm run gen:status                          # can a round be made now, and what does each run wait for? (free)
 npm run gen:news                            # collect research from the labs' news pages (a cent or two)
 npm run gen:news -- --count                 # how many items are open, by area of science and by lab (free)
-npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6   # the first six pairs of a round, to see what a question costs (paid)
-npx tsx scripts/gen/round.ts --name hs-late-1             # two whole rounds (paid)
-npm run gen:review -- --read decisions-hs-late-1.json     # put a person's decisions in the ledger (free)
+npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6   # a round's first six pairs, to see that all is well (paid, and kept for the whole round)
+npx tsx scripts/gen/round.ts --name hs-late-1             # the whole round, within its own $10 (paid)
+npm run gen:review -- --list hs-late-1                    # print its questions for whoever reads them before the reviewer (free)
+npm run gen:review -- --notes private-data/gen/rounds/hs-late-1/notes-1.json --by Claude   # have faults put right, or questions replaced, before the reviewer reads it (free; gen:revise pays)
+npm run gen:review -- --read private-data/gen/rounds/hs-late-1/decisions-1.json            # put a person's decisions in the ledger (free)
 npm run gen:revise -- --name hs-late-1 --dry              # what those decisions leave to do, and what it would cost (free)
 npm run gen:revise -- --name hs-late-1                    # do it: check the changes, fill the gaps, write the next page (paid)
 
@@ -199,7 +203,9 @@ nothing else, so the solver cannot be shown the answer by accident.
 - **Nothing is sent past the limit.** A trial stops when the recorded spending reaches its limit: $40 for
   the whole of stage B unless `--budget` says otherwise. A batch is not sent unless its forecast fits. The
   limit set on the Claude Console account is the backstop. Stage C has money of its own: with `--stage c` a trial's
-  calls are marked as that stage's, and only those count toward its limit, $30. `round.ts` always counts there.
+  calls are marked as that stage's, and only those count toward its limit, $30. From stage D on each run has its own $10,
+  for making it and for putting it right after its reviews (`purseOf` in `trials/common.ts`). Another limit is given with
+  `--budget`, and the run remembers it (`limitOf`). Calls to the model on this computer cost nothing and no limit stops them.
 - **A saved reply counts only for the words it was given to.** Replies are kept by request id, and when a run is
   repeated an id can come to ask something else. Each reply carries a hash of what was asked, and is asked for again
   when that has changed.
@@ -237,8 +243,9 @@ rounds is thrown back.
 Of the slots that are not calculations, half ask for application in a late round and 30% in an early one;
 the rest ask for recall. That split is our own starting point, not DOE's. Topics are drawn in proportion to
 how often DOE asks them at the level, half as much again for topics it asks only 30 to 99 times, and no topic
-fills more than two slots of a round. Multiple-choice slots are given their key letters in turn, so the keys
-are spread evenly whatever is written.
+fills more than two slots of a round. Multiple-choice slots are given their key letters in turn. Number choices
+have to stand in rising order, though, so their keys fall where they fall: once a pass is written, and before anything
+is paid to check it, the other questions' choices are moved to make up for them (`spreadKeys` in `steps/write.ts`).
 
 ## News items
 
@@ -367,7 +374,8 @@ up a run that was stopped and pays only for what is missing.
 
 **Refills.** A slot whose question fell out is tried again with the spare idea its writer gave, then with new ideas in
 an easier form, then once more on another topic. An Energy slot takes another news item each time. The writer is told
-which answers were tried. Each round also gets a spare question for every category, toss-ups and bonuses by turns.
+which answers were tried. Each round also gets a spare question for every category that the bank has no approved spare
+in, toss-ups and bonuses by turns. Spares cost as much as any question, and a person has to read them too.
 
 **Assembly** (`assemble.ts`) puts each slot's question in its place and swaps in spares while that breaks fewer rules:
 
@@ -419,10 +427,21 @@ as "make it multiple choice". One that a check has stopped cannot be approved, a
 - **Places.** The place of a rejected question takes an approved spare that fits, or else a new question is written for it
   (an Energy place takes another news item). The other approved spares are weighed against all the run's rounds at once,
   and swapped in where the rounds then break fewer rules. A question someone has just asked to have changed stays put.
+  `--dry` names each move for nothing, with how hard both questions are rated, and `--without` leaves a spare in the bank:
+  one that is as easy as the question it would replace is no help to someone who found that one too easy.
 - **A further page**, `review-2.html` and then `review-3.html` in its place, holds only what no person has decided: a few
   questions, not 46.
 
 It can be stopped and started again like a run. When the next page changes or rejects something more, it runs again.
+
+Someone else can read a round before its reviewer does (`gen:review --list`), and have faults put right or questions
+replaced: a file of notes (`--notes`, whose form `review.ts` shows), then `revise.ts`. The notes are taken together or not at
+all, and what a person has approved is not touched this way. Until a person has decided something, the page to open is
+still `review.html`, unless approved spares took places: they are not read twice, so `review-2.html` holds the others.
+
+The whole of it, from the limit to the packet, is a skill for Claude Code: `.claude/skills/make-round`, called with
+`/make-round`. It holds what the code cannot check: what to ask first, what to look for when reading a round, how to keep the
+questions secret, and what to do when a run stops.
 
 **The label** on every question says who did what: "written and fact-checked by AI, with its wording reviewed by a person"
 (`CREDIT` in `packet.ts`). The person who reviewed the first rounds took the facts on trust, so it does not say that a
@@ -858,6 +877,36 @@ The reviewer then approved all eight, in a minute and a half. At their wish thre
 ones from the trial above, each after every check of a new question. With them the two rounds' toss-ups average 2.57 and
 2.61, and neither round breaks a rule.
 
+### The first team round, 22 December 2026
+
+One high school late round (`hs-late-1`), made by `round.ts` with a purse of its own, $10, and the first six pairs alone
+before the rest. It is the first made with the easier toss-ups, whose instructions were tuned on the pilot's slots, so it
+was also their test.
+
+| Step | What came of it |
+|---|---|
+| Ideas | 197 proposed; 74 (38%) repeated a library question or one of ours |
+| Slots tried, refills included | 61, for 47 to fill: 5 lost at the idea screen |
+| Written | 56. None broke a house rule, and 6 ran long and were shortened |
+| Text screen | 9 dropped as repeats |
+| The key's checks | 3 doubted: 1 upheld by the second look, 2 mended |
+| Spot checks of clean questions | 8, and nothing found |
+| Kept | 47: 46 placed and 1 spare, at 16.8 cents each |
+
+**The easier toss-ups held.** They average 2.17 where DOE's have 2.39 in the same mix, and the bonuses 2.70 to 2.62: both
+within the quarter point, the toss-ups now on the easy side. One rule was broken in the end. Eight of the 15 answer letters
+were Y, four of them in questions with number choices, which nothing made up for. `spreadKeys` does since.
+
+**Read by Claude before its reviewer.** No wrong key. But 14 of the 47 were worth a note: two choices that were one idea, a
+choice that was no candidate, a stem whose words pointed at its answer, a premise looser than its fact, a sum one number
+away from an official one, a toss-up that takes 25 seconds. Ten were changed, and passed every check again. Four were
+rejected, and approved spares from the pilot took the places of three without a cent. It came to $1.25, and brought the toss-ups to
+2.26, the bonuses to 2.74 and the answer letters into line. The round stands at $9.70, so a dollar or so for repairs has
+to be planned into the ten.
+
+**The audit**, free and ten minutes long: Qwen 4 called two of the 42 new questions "same" as a library question and one
+"reversed". Read beside those three, none asks the same fact by the same cue, as the run's own screen had said of each.
+
 ## Tests
 
 `npm test` runs them with the rest. The ones that read the library are skipped when `public/data/doe` has not
@@ -865,6 +914,7 @@ been built.
 
 ## What comes next
 
+- **The review of `hs-late-1`**, by a person.
 - **Playing the pilot's two rounds.** All 92 questions are approved and nothing stands in the way of their release. Both
   packets go through the site's upload code (`src/lib/upload.ts`) whole, with every question's bank id. But the upload puts
   what is typed as "Source and credit" in the place of each question's own label, so the label has to be typed in there.
@@ -875,5 +925,5 @@ been built.
   list them, and the blind test found two more: `doe-hs-11-r16-t06` and `doe-hs-15-r11-b07`), each want a person's eye.
   None is an erratum before that.
 
-After that the plan goes on to the first team rounds, one a week (stage D), a pass over DOE's own questions (E) and a
+After that the plan goes on with a team round a week (stage D), and then a pass over DOE's own questions (E) and a
 review of the season (F).

@@ -3,6 +3,19 @@
  *
  *   npx tsx scripts/gen/review.ts --write hs-late-1                    (write a finished run's packets and page again)
  *   npx tsx scripts/gen/review.ts --read decisions-hs-late-1.json      (npm run gen:review -- --read …)
+ *   npx tsx scripts/gen/review.ts --list hs-late-1 [--all]             (print the questions nobody has decided on, or all)
+ *   npx tsx scripts/gen/review.ts --notes notes.json --by "Claude"     (note what to change or replace, before the review)
+ *
+ * --list and --notes are for whoever reads a round before the person does. The notes are a list, and are taken together
+ * or not at all. What a person has approved is not touched this way, unless --by names that person: it is how a decision
+ * they give in a chat, and not on the page, gets into the ledger.
+ *
+ *   [{ "id": "rb-hs-000123", "do": "reject", "why": "The same sum as a week ago." },                    (another question takes its place)
+ *    { "id": "rb-hs-000124", "do": "change", "why": "Make it multiple choice: few know the name." },    (the writer makes the change)
+ *    { "id": "rb-hs-000125", "do": "change", "why": "Two choices are one idea.", "words": { "choices": { "Z": "Saturn" } } }]
+ *
+ * "words" are any of format, stem, answer, accept, reject, choices and answerLetter. What is left out stays as it is. A
+ * note can be taken back before revise.ts has acted on it: { "id": "…", "do": "keep", "why": "Not worth its price." }.
  *
  * The page is one file that works without a network. It shows a question at a time as it will be read, keeps the answer
  * back until it is asked for, and then shows why the answer is right, the pages it rests on, what every check found and
@@ -64,8 +77,8 @@ export interface Card {
   sources: Array<{ title: string; url: string; quote: string }>;
   checks: Line[];
   before: { stem: string; answer: string; reason: string } | null;
-  /** The words a reviewer had changed, and what they asked for. */
-  changed: { stem: string; answer: string; note: string } | null;
+  /** The words it had before someone asked for a change, who that was, and what they asked for. */
+  changed: { stem: string; answer: string; note: string; by: string } | null;
   closest: Array<{ id: string; question: string; compare: string }>;
 }
 
@@ -136,12 +149,29 @@ export function card(r: BankRecord, group: string, lookup: Lookup, rules?: Check
     sources: r.sources.map((s) => ({ title: s.published ? `${s.title} (${s.published})` : s.title, url: s.url, quote: s.quote ?? '' })),
     checks: checkLines(r, rules),
     before: r.before ? { stem: r.before.question.stem, answer: answerLine(r.before.question), reason: r.before.reason } : null,
-    changed: last ? { stem: last.question.stem, answer: answerLine(last.question), note: last.review?.note ?? '' } : null,
+    changed: last ? { stem: last.question.stem, answer: answerLine(last.question), note: last.review?.note ?? '', by: last.review?.by ?? 'a reviewer' } : null,
     closest: (judgment?.closest ?? []).flatMap((c) => {
       const found = c.id ? lookup(c.id) : undefined;
       return found ? [{ id: c.id, question: `${found.stem} — ${answerLine(found)}`, compare: c.compare }] : [];
     }),
   };
+}
+
+/** A card in plain text, for a terminal: what the page shows, less what the checks found in order. */
+export function listText(c: Card): string {
+  const line = (mark: string, text: string) => `  ${mark} ${text}`;
+  return [
+    `${c.place} · ${c.id} · ${c.about}`,
+    `  ${c.stem}`,
+    ...c.choices.map((x) => `    ${x}`),
+    `  ANSWER: ${c.answer}`,
+    ...(c.why.length ? [`  Why: ${c.why.join(' ')}`] : []),
+    ...c.checks.filter((k) => k.mark !== 'ok').map((k) => line(k.mark === 'doubt' ? '!' : '-', `${k.what}: ${k.text}`)),
+    ...c.checks.filter((k) => k.mark === 'ok' && k.what.startsWith('Second look')).map((k) => line('=', `${k.what}: ${k.text}`)),
+    ...(c.before ? [line('~', `Mended by the checks. Before: ${c.before.stem} (${c.before.reason})`)] : []),
+    ...(c.changed ? [line('~', `Changed, as ${c.changed.by} asked. Before: ${c.changed.stem}${c.changed.note ? ` (${c.changed.note})` : ''}`)] : []),
+    ...(c.blocked.length ? [line('X', `Cannot be approved: ${c.blocked.join(' ')}`)] : []),
+  ].join('\n');
 }
 
 /* ------------------------------------------------------------------ */
@@ -299,7 +329,7 @@ const SCRIPT = `
       [
         section('Sources', c.sources.map(function (s) { return el('li', {}, [/^https?:/.test(s.url) ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.title || s.url }) : el('span', { text: s.title }), s.quote ? el('div', {}, [el('q', { text: s.quote })]) : null]); })),
         section('What the checks found', c.checks.map(function (k) { return el('li', { 'class': k.mark }, [el('b', { text: k.what }), el('span', { text: ': ' + k.text })]); })),
-        c.changed ? section('It was changed after a review', [el('li', {}, [el('b', { text: 'Before' }), el('span', { text: ': ' + c.changed.stem + ' — ' + c.changed.answer })]), c.changed.note ? el('li', {}, [el('b', { text: 'What the reviewer asked for' }), el('span', { text: ': ' + c.changed.note })]) : null]) : null,
+        c.changed ? section('It was changed, as ' + c.changed.by + ' asked', [el('li', {}, [el('b', { text: 'Before' }), el('span', { text: ': ' + c.changed.stem + ' — ' + c.changed.answer })]), c.changed.note ? el('li', {}, [el('b', { text: 'What they asked for' }), el('span', { text: ': ' + c.changed.note })]) : null]) : null,
         c.before ? section('It was mended', [el('li', {}, [el('b', { text: 'Before' }), el('span', { text: ': ' + c.before.stem + ' — ' + c.before.answer })]), el('li', {}, [el('b', { text: 'Why' }), el('span', { text: ': ' + c.before.reason })])]) : null,
         section('The closest DOE questions', c.closest.map(function (k) { return el('li', {}, [el('span', { text: k.question }), el('div', { 'class': 'note', text: k.id + ': ' + k.compare })]); }))
       ].forEach(function (s) { if (s) box.appendChild(s); });
@@ -501,6 +531,76 @@ export function withDecisions(records: readonly BankRecord[], file: DecisionFile
   return { records: records.map((r) => byId.get(r.id)!), refused };
 }
 
+/** What is wanted of one question by someone who reads a round before its reviewer does. */
+export interface Note {
+  id: string;
+  /** "keep" takes back a note that revise.ts has not acted on yet. */
+  do: 'change' | 'reject' | 'keep';
+  why: string;
+  /** With "change": the parts that get new words, as they are to stand. Without it the writer makes the change, from `why`. */
+  words?: Partial<QuestionEdit>;
+}
+
+const PARTS: ReadonlyArray<keyof QuestionEdit> = ['format', 'stem', 'answer', 'accept', 'reject', 'choices', 'answerLetter'];
+
+/**
+ * The ledger with changes asked for, or questions rejected, anywhere but on the page: by whoever reads a round before its
+ * reviewer does, or by the reviewer in a chat. All of the notes are taken or none, and one that cannot be used is said.
+ * New words that break a house rule are no use to anyone. The words a person has approved are theirs: only a note of
+ * their own touches them.
+ */
+export function decideBefore(records: readonly BankRecord[], notes: readonly Note[], by: string, rules: CheckContext, at = new Date().toISOString()): BankRecord[] {
+  if (!by.trim()) throw new Error('--by says who asks.');
+  if (!Array.isArray(notes) || notes.length === 0) throw new Error('The notes are a list of { "id", "do": "change", "reject" or "keep", "why", and "words" if the new words are known }.');
+  const wrong: string[] = [];
+  const kept = new Set<string>();
+  /** Whether a note on it can be taken back: it is this person's, and nothing stands in the place it had. */
+  const standing = (r: BankRecord) => (r.review?.decision === 'change' || r.review?.decision === 'rejected') && r.review.by === by.trim() && !records.some((x) => x.id !== r.id && x.status !== 'rejected' && r.place && x.place?.round === r.place.round && x.place.slot === r.place.slot);
+  const decisions = notes.flatMap((n): Decision[] => {
+    const r = records.find((x) => x.id === n.id);
+    const strange = Object.keys(n.words ?? {}).filter((k) => !PARTS.includes(k as keyof QuestionEdit));
+    const why = !r
+      ? 'it is not in the ledger'
+      : r.review?.decision === 'approved' && r.review.by !== by.trim()
+        ? `${r.review.by} has approved it in these words. Ask them first: they can change or reject it on the review page`
+        : notes.filter((m) => m.id === n.id).length > 1
+          ? 'it has more than one note'
+          : !['change', 'reject', 'keep'].includes(n.do)
+            ? '"do" is "change", "reject" or "keep"'
+            : n.do === 'keep' && r && !standing(r)
+              ? 'it has no note of yours to take back, or its place has been filled since'
+              : !n.why?.trim()
+                ? '"why" is empty'
+                : strange.length
+                  ? `"words" may hold ${PARTS.join(', ')}, and not ${strange.join(', ')}`
+                  : null;
+    if (why || !r) {
+      wrong.push(`${n.id}: ${why}.`);
+      return [];
+    }
+    if (n.do === 'keep') {
+      kept.add(r.id);
+      return [];
+    }
+    const now = wordsOf(r.question);
+    const edit = n.do === 'change' && n.words ? { ...now, ...n.words, ...(n.words.choices ? { choices: { ...now.choices, ...n.words.choices } as NonNullable<QuestionEdit['choices']> } : {}) } : undefined;
+    return [{ id: n.id, rev: r.rev, hash: questionHash(r.question), decision: n.do === 'reject' ? 'rejected' : 'change', seconds: 0, note: n.why.trim(), ...(edit ? { edit } : {}) }];
+  });
+  const { records: after, refused } = withDecisions(records, { review: '', by, savedAt: at, decisions });
+  for (const r of refused) wrong.push(`${r.id}: ${r.why}.`);
+  for (const d of decisions) {
+    const r = after.find((x) => x.id === d.id)!;
+    const errors = r.review?.edit ? checkQuestion(editedDraft(r, r.review.edit), rules).filter((f) => f.level === 'error') : [];
+    if (errors.length) wrong.push(`${d.id}: the new words break a house rule. ${errors.map((f) => f.message).join(' ')}`);
+  }
+  if (wrong.length) throw new Error(`Nothing was noted, because of:\n  ${wrong.join('\n  ')}`);
+  return after.map((r) => {
+    if (!kept.has(r.id)) return r;
+    const { review: _review, ended: _ended, ...rest } = r;
+    return { ...rest, status: r.place ? 'placed' : 'spare' };
+  });
+}
+
 /** What a review came to: how many of each decision, and the time it took. */
 export function reviewCounts(file: DecisionFile) {
   const n = (kind: Decision['decision']) => file.decisions.filter((d) => d.decision === kind).length;
@@ -520,26 +620,47 @@ async function main(): Promise<void> {
     // Loaded here: packet.ts takes the page from this file.
     const { writeRounds } = await import('./packet');
     const dir = path.join(BANK_DIR, 'rounds', again);
-    writeRounds(dir, JSON.parse(readFileSync(plan, 'utf8')), readLedger(LEDGER_FILE));
-    console.log(`Packets and review page: ${dir}`);
+    const page = writeRounds(dir, JSON.parse(readFileSync(plan, 'utf8')), readLedger(LEDGER_FILE));
+    console.log(`Packets: ${dir}\n${page ? `To read: ${path.join(dir, page)}` : 'Every question is decided.'}`);
+    return;
+  }
+  // What the free checks say of new words, before anything is paid for.
+  const rules = { profile: loadProfile(), labs: loadLabs() };
+  const broken = (r: BankRecord) => {
+    const errors = r.review?.edit ? checkQuestion(editedDraft(r, r.review.edit), rules).filter((f) => f.level === 'error') : [];
+    if (errors.length) console.log(`  The new words of ${r.id} break a house rule: ${errors.map((f) => f.message).join(' ')}`);
+  };
+  const listed = value('list');
+  if (listed) {
+    const file = path.join(BANK_DIR, 'runs', listed, 'plan.json');
+    if (!existsSync(file)) throw new Error(`There is no run "${listed}".`);
+    const [{ runGroups, undecided }, { loadLibrary }] = await Promise.all([import('./packet'), import('./library')]);
+    const library = new Map(loadLibrary().map((x) => [x.question.id, x.question]));
+    const all = runGroups(JSON.parse(readFileSync(file, 'utf8')), readLedger(LEDGER_FILE));
+    const cards = (process.argv.includes('--all') ? all : undecided(all)).flatMap((x) => x.records.map((r) => card(r, x.label === 'Spares' ? 'Spare' : x.label, (id) => library.get(id), rules)));
+    console.log(`${cards.length} questions. They are unreleased: keep them out of chats, commits and pull requests.\n\n${cards.map(listText).join('\n\n')}`);
+    return;
+  }
+  const noted = value('notes');
+  if (noted) {
+    const notes = JSON.parse(readFileSync(noted, 'utf8')) as Note[];
+    const after = decideBefore(readLedger(LEDGER_FILE), notes, value('by') ?? '', rules);
+    writeLedger(after);
+    const n = (what: Note['do']) => notes.filter((x) => x.do === what).length;
+    console.log(`Noted: ${n('change')} to change, ${n('reject')} rejected${n('keep') ? `, ${n('keep')} notes taken back` : ''}. Next: npm run gen:revise -- --name ${after.find((r) => r.id === notes[0]!.id)!.made.run} --dry, and then without --dry (makes the changes, fills the places and checks what is new; paid)`);
     return;
   }
   const from = value('read');
-  if (!from || !existsSync(from)) throw new Error('Usage: npx tsx scripts/gen/review.ts --read <the decisions file the review page saved>, or --write <a run>');
+  if (!from || !existsSync(from)) throw new Error('Usage: npx tsx scripts/gen/review.ts --read <the decisions file the review page saved>, --list <a run>, --notes <a file of what to change or reject>, or --write <a run>');
   const file = JSON.parse(readFileSync(from, 'utf8')) as DecisionFile;
   const { records, refused } = withDecisions(readLedger(LEDGER_FILE), file);
   writeLedger(records);
   const c = reviewCounts(file);
   console.log(`${c.questions} decisions by ${file.by}: ${c.approved} approved, ${c.change} need a change, ${c.rejected} rejected, ${c.unsure} unsure. ${c.minutes} minutes, ${c.medianSeconds} seconds for the middle question.`);
   for (const r of refused) console.log(`  Not used: ${r.id}, because ${r.why}.`);
-  // What the free checks say of the new words, before anything is paid for.
-  const rules = { profile: loadProfile(), labs: loadLabs() };
   const used = new Set(file.decisions.map((d) => d.id));
   const waiting = records.filter((r) => used.has(r.id) && r.review?.decision === 'change');
-  for (const r of waiting) {
-    const errors = r.review!.edit ? checkQuestion(editedDraft(r, r.review!.edit), rules).filter((f) => f.level === 'error') : [];
-    if (errors.length) console.log(`  The new words of ${r.id} break a house rule: ${errors.map((f) => f.message).join(' ')}`);
-  }
+  for (const r of waiting) broken(r);
   if (waiting.length + c.rejected) console.log(`Next: npm run gen:revise -- --name ${file.review.replace(/-review-\d+$/, '')}   (checks the changes and fills the places of what was rejected; paid)`);
 }
 

@@ -50,6 +50,13 @@ describe('the plan of a run', () => {
     expect(planRun(options, items, new Set(['item-00']), context, '2026-12-22')).toEqual(plan);
   });
 
+  it('makes no spare for a category that has an approved one in the bank', () => {
+    const stocked = planRun(options, items, new Set(['item-00']), context, '2026-12-22', new Set(['biology', 'energy']));
+    expect(stocked.rounds.map((r) => r.spares.map((s) => s.subject))).toEqual([['chemistry', 'earth_space', 'math', 'physics'], ['chemistry', 'earth_space', 'math', 'physics']]);
+    // The rounds themselves are planned as they would have been.
+    expect(stocked.rounds[0]!.slots.map((s) => [s.id, s.topic, s.form])).toEqual(plan.rounds[0]!.slots.map((s) => [s.id, s.topic, s.form]));
+  });
+
   it('gives every Energy slot an item of its own, and no used one', () => {
     expect(energy).toHaveLength(14);
     expect(new Set(energy.map((s) => s.newsId)).size).toBe(14);
@@ -117,7 +124,7 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
     const again = proposing ? false : ((judgingAnIdea ? ideasAsked : drafted).get(slot) ?? 0) > 1;
     return (again ? good : bad)(user, system, params);
   });
-  const args = (name: string, ...more: string[]) => ['--name', name, '--seed', '301', ...more];
+  const args = (name: string, ...more: string[]) => ['--name', name, '--rounds', '2', '--seed', '301', ...more];
   type Kept = { summary: Awaited<ReturnType<typeof main>>; records: ReturnType<typeof readLedger> };
   let first: Kept;
 
@@ -206,8 +213,21 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
     expect(small.rounds.map((r) => [r.placed, r.of])).toEqual([[4, 4]]);
     expect(readFileSync(path.join(bank, 'bank', 'ledger.jsonl'), 'utf8')).toBe(before);
     expect(existsSync(path.join(bank, 'rounds', 'test-2'))).toBe(false);
+    // Its questions can be read all the same.
+    const text = readFileSync(path.join(bank, 'runs', 'test-2', 'first-pairs.txt'), 'utf8');
+    expect(text.match(/^Round 1 · (Toss-up|Bonus) \d+ · rb-hs-/gm)).toHaveLength(4);
+    expect(text).toContain('ANSWER: ');
     await expect(main(args('test-3', '--pairs', '2', '--budget', '0.01'), api)).rejects.toThrow(/limit/);
   }, 120_000);
+
+  it('makes one round, with a plan of its own, when only a name is given', async () => {
+    for (const name of ['week-1', 'week-2']) await main(['--name', name, '--pairs', '1', '--budget', '30'], api);
+    const planOf = (name: string) => JSON.parse(readFileSync(path.join(bank, 'runs', name, 'plan.json'), 'utf8')) as { seed: number; rounds: Array<{ slots: Slot[] }> };
+    const [one, two] = [planOf('week-1'), planOf('week-2')];
+    expect([one.rounds.length, two.rounds.length]).toEqual([1, 1]);
+    expect(one.seed).not.toBe(two.seed);
+    expect(one.rounds[0]!.slots.map((s) => `${s.topic}/${s.form}`)).not.toEqual(two.rounds[0]!.slots.map((s) => `${s.topic}/${s.form}`));
+  }, 60_000);
 
   it('screens a later run against what this one kept, and gives it none of its news', async () => {
     const own = ownQuestions(readLedger());

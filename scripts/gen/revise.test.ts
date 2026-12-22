@@ -14,7 +14,7 @@ const { BANK_DIR, NOT_APPROVED, readLedger, releaseBlockers, writeLedger } = awa
 if (BANK_DIR !== bank) throw new Error('The bank folder was fixed before this test redirected it: a static import here loads ledger.ts.');
 
 const { main: makeRun } = await import('./round');
-const { asksForChoices, main: revise, withPlaces } = await import('./revise');
+const { asksForChoices, changeSlots, main: revise, withPlaces } = await import('./revise');
 const { withDecisions, wordsOf } = await import('./review');
 const { loadNews, NEWS_AREAS, saveNews, topicOfArea } = await import('./news');
 const { loadLabs } = await import('./labs');
@@ -31,6 +31,27 @@ describe('a note that asks for choices', () => {
   it('is told from other notes', () => {
     for (const note of ['Make this multiple choice', 'better as Multiple-Choice?', 'MCQ please']) expect(asksForChoices(note), note).toBe(true);
     for (const note of ['Give more context.', 'What choice is meant?', 'Split into multiple sentences']) expect(asksForChoices(note), note).toBe(false);
+  });
+});
+
+describe('what the flow is given for a change', () => {
+  const asked = (question: Partial<BankRecord['question']>, edit?: Partial<QuestionEdit>) => {
+    const q = { kind: 'tossup', subject: 'math', format: 'short_answer', stem: 'A square has sides of length 3. What is its area?', answer: '9', accept: [], reject: [], ...question } as BankRecord['question'];
+    const r = { id: 'a', level: 'HS', slot: { id: '1t01', level: 'HS', tier: 'late', kind: 'tossup', subject: 'math', form: q.format, skill: 'computation', topic: 'math.geometry', letter: 'W' }, question: q, sources: [], reasons: { why: 'Square it.', whyNot: [], working: '3 squared is 9.' }, review: { decision: 'change', by: 'A reader', at: '', note: 'x', ...(edit ? { edit: { ...wordsOf(q), ...edit } } : {}) } } as unknown as BankRecord;
+    return changeSlots([r], [r]);
+  };
+  const said = (edit: Partial<QuestionEdit>) => asked({}, edit).given.get('a')!.working;
+  it('keeps the writer’s explanation only while it explains the new words', () => {
+    expect(said({ stem: 'What is the area of a square with sides of length 3?' })).toBe('3 squared is 9.');
+    expect(said({ stem: 'A square has sides of length 6. What is its area?', answer: '36' })).toBe('');
+    expect(said({ stem: 'A square has sides of length 3. What is its perimeter?', answer: '12' })).toBe('');
+    // The answer in other words is the same answer.
+    const { given } = asked({ stem: 'A curling stone slides from rough ice onto smooth ice. What happens to the friction on it?', answer: 'IT FALLS' }, { stem: 'A curling stone slides from rough ice onto smooth ice. Does the friction on it rise, fall or stay the same?', answer: 'FALL' });
+    expect(given.get('a')!.why).toBe('Square it.');
+  });
+  it('has the writer leave the key on the letter it is on now, whatever the plan said', () => {
+    const { slots } = asked({ format: 'multiple_choice', choices: { W: '9', X: '18', Y: '27', Z: '81' }, answerLetter: 'Y' });
+    expect(slots[0]).toMatchObject({ form: 'multiple_choice', letter: 'Y' });
   });
 });
 
@@ -96,8 +117,20 @@ describe.skipIf(!libraryBuilt())('a run put right after its review, without the 
     expect(await revise(['--name', 'rev', '--dry'], api)).toBeNull();
     const said = printed.join('\n');
     expect(said).toContain('3 questions to change: 2 in a person\'s words, 1 by the writer from a note.');
-    expect(said).toContain(`${chosen.broken.id} would break a house rule: The question’s own words say its answer.`);
+    expect(said).toContain(`${chosen.broken.id} would break a house rule, and goes back to the person before anything is paid for it: The question’s own words say its answer.`);
     expect(said).toMatch(/Round 1: .*1 places left to write for/);
+    // Nothing is paid for the words that break a rule: a changed fact and a note come to 28 cents, and a new question to 25.
+    expect(said).toContain('About $0.53');
+    // A spare can be left in the bank, and then a question has to be written for the place it would have taken.
+    expect(said).toMatch(new RegExp(`${chosen.lost.place!.slot} takes ${spare.id} \\(rated \\d, approved by A reader\\)`));
+    printed.length = 0;
+    // The flag can be given more than once.
+    await revise(['--name', 'rev', '--dry', '--without', spare.id, '--without', spare.id], api);
+    expect(printed.join('\n')).toMatch(/Round 1: .*2 places left to write for/);
+    expect(printed.join('\n')).not.toContain(`takes ${spare.id}`);
+    await expect(revise(['--name', 'rev', '--dry', '--without', chosen.typed.id], api)).rejects.toThrow(/is not one/);
+    // The run was made with --budget 30, and remembers it.
+    expect(said).toMatch(/About \$0\.\d\d, going by the rounds so far\.\nThe run has \$\d+\.\d\d left of its \$30\.00\./);
     expect(api.calls).toBe(calls);
     expect(readLedger()).toEqual(reviewed);
     await expect(revise(['--name', 'nobody'], api)).rejects.toThrow(/which run to put right/);

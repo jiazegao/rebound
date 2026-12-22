@@ -88,27 +88,38 @@ export function roundPacket(records: readonly BankRecord[], round: string, label
   return toQuestionSetDoc(roundSet(records, round, label), exportedAt ? { exportedAt } : {});
 }
 
+/** A run's questions as a page has them: its rounds in reading order, then the spares, for a person to fall back on. */
+export function runGroups(plan: Pick<RunPlan, 'name' | 'rounds'>, records: readonly BankRecord[]): Array<{ label: string; records: BankRecord[] }> {
+  return [...plan.rounds.map(({ round }) => ({ label: `Round ${round}`, records: roundRecords(records, `${plan.name}-${round}`) })), { label: 'Spares', records: records.filter((r) => r.status === 'spare' && r.made.run === plan.name) }];
+}
+
+/** Those a person has still to read. One that waits for a change waits for revise.ts, not for the person. */
+export const undecided = <T extends { records: readonly BankRecord[] }>(groups: readonly T[]) => groups.map((g) => ({ ...g, records: g.records.filter((r) => !r.review || r.review.decision === 'unsure') }));
+
 /**
- * Write a run's packets and its review page into a folder, from the whole ledger. Spares go on the page after the
- * rounds, for a person to fall back on. Each time the run has been put right after a review, a further page holds only
- * what no person has decided yet: review-2.html, then review-3.html in its place, so that there is only ever one to
- * open. Returns its name, or null when there is none.
+ * Write a run's packets and its review page into a folder, from the whole ledger. Each time the run has been put right
+ * after a review, a further page holds only what no person has decided yet: review-2.html, then review-3.html in its
+ * place, so that there is only ever one to open. Returns the page a person should open, or null when nothing is left to
+ * read. That is the whole page for as long as nobody has decided anything, whatever has been changed before they do.
  */
 export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds' | 'revisions'>, records: readonly BankRecord[]): string | null {
   mkdirSync(dir, { recursive: true });
   const rounds = plan.rounds.map(({ round }) => ({ id: `${plan.name}-${round}`, label: `Round ${round}` }));
-  for (const { id, label } of rounds) writeFileSync(path.join(dir, `${id}.nsb.json`), `${JSON.stringify(roundPacket(records, id, `${plan.name}, ${label.toLowerCase()}`), null, 1)}\n`);
+  for (const { id, label } of rounds) writeFileSync(path.join(dir, `${id}.nsb.json`), `${JSON.stringify(roundPacket(records, id, rounds.length === 1 ? plan.name : `${plan.name}, ${label.toLowerCase()}`), null, 1)}\n`);
   const library = new Map(loadLibrary().map((x) => [x.question.id, x.question]));
-  const groups = [...rounds.map(({ id, label }) => ({ label, records: roundRecords(records, id) })), { label: 'Spares', records: records.filter((r) => r.status === 'spare' && r.made.run === plan.name) }];
+  const groups = runGroups(plan, records);
   const page = (name: string, some: typeof groups, title?: string) => reviewPage(name, some, (id) => library.get(id), { profile: loadProfile(), labs: loadLabs() }, title);
   writeFileSync(path.join(dir, 'review.html'), page(plan.name, groups));
   const n = 1 + (plan.revisions?.length ?? 0);
-  // One that waits for a change waits for revise.ts, not for the person.
-  const open = groups.map((g) => ({ ...g, records: g.records.filter((r) => !r.review || r.review.decision === 'unsure') }));
-  const count = open.reduce((a, g) => a + g.records.length, 0);
+  const open = undecided(groups);
+  const size = (some: typeof groups) => some.reduce((a, g) => a + g.records.length, 0);
+  const count = size(open);
   for (const old of readdirSync(dir).filter((f) => /^review-\d+\.html$/.test(f))) rmSync(path.join(dir, old));
-  if (n === 1 || count === 0) return null;
+  if (count === 0) return null;
+  if (n === 1 || count === size(groups)) return 'review.html';
   const name = `${plan.name}-review-${n}`;
-  writeFileSync(path.join(dir, `review-${n}.html`), page(name, open, `${plan.name}: ${count} question${count === 1 ? '' : 's'} to read again`));
+  // A first review has one of these pages too, when approved spares from another run stand in the round.
+  const begun = groups.some((g) => g.records.some((r) => r.review && r.made.run === plan.name));
+  writeFileSync(path.join(dir, `review-${n}.html`), page(name, open, `${plan.name}: ${count} question${count === 1 ? '' : 's'} to read${begun ? ' again' : ''}`));
   return `review-${n}.html`;
 }

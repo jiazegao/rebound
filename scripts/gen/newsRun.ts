@@ -11,7 +11,7 @@ import { BANK_DIR, readLedger } from './ledger';
 import type { ModelApi, ModelReply } from './llm';
 import { collectArticles, loadNews, NEWS_AREAS, newsId, openNews, saveNews, topicOfArea, type Article, type CollectOptions } from './news';
 import { newsPrompt, newsRequest, readNews } from './steps/news';
-import { runTrial, STAGE_C, trialArgs, type TrialArgs } from './trials/common';
+import { NEWS_PURSE, runTrial, trialArgs, type TrialArgs } from './trials/common';
 import type { NewsItem } from './types';
 
 export const NEWS_READER = 'claude-haiku-5-5';
@@ -65,9 +65,10 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       return;
     }
     const i = argv.indexOf('--per-lab');
-    const args = trialArgs({ model: NEWS_READER, mode: 'live' }, ['--stage', 'c', ...argv]);
+    const asked = trialArgs({ model: NEWS_READER, mode: 'live' }, argv);
+    const args: TrialArgs = { ...asked, stage: NEWS_PURSE.name, budget: argv.includes('--budget') ? asked.budget : NEWS_PURSE.budget };
     const { added, open } = await collectNews(args, i >= 0 ? { perLab: Number(argv[i + 1]) } : {});
-    console.log(`\n${added} new items. Open items, by area and lab (limit $${STAGE_C.budget} for the stage):`);
+    console.log(`\n${added} new items. Open items, by area and lab:`);
     console.log(JSON.stringify(newsCounts(open), null, 1));
   } catch (err) {
     console.error(err instanceof Error ? `Stopped: ${err.message}` : err);
