@@ -865,7 +865,10 @@ been built.
 
 ## What comes next
 
-- **The three toss-ups that came in last** want a person's look, on the page `revise.ts` wrote. The other 89 are approved.
+- **Playing the pilot's two rounds.** All 92 questions are approved and nothing stands in the way of their release. Both
+  packets go through the site's upload code (`src/lib/upload.ts`) whole, with every question's bank id. But the upload puts
+  what is typed as "Source and credit" in the place of each question's own label, so the label has to be typed in there.
+  Whoever reviewed a round has seen its answers, and reads it out instead of playing.
 - **A person who checks facts.** The reviewer read for the wording. A coach or teacher who will not play the rounds could
   check the facts of the riskier questions, and the label could then say so.
 - **The second reading of the judge's test set**, and **the DOE keys that solvers dispute** (`doe-solve` and `doe-screen`
