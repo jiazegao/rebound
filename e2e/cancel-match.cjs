@@ -72,6 +72,11 @@ async function main() {
     };
     /** The Open games row of a room on Play online (the page must be open there). */
     const row = (page, id) => page.locator('tr', { has: page.locator(`a[href$="/room/${id}"]`) });
+    /**
+     * How long to wait for a match to be listed. A page already on Play online shows a new one at its next refresh, up
+     * to 15 seconds later (src/pages/Online.tsx), so this is longer than that.
+     */
+    const LISTED_MS = 25_000;
     const openGames = async (page) => {
       await page.goto(`${BASE}#/online`);
       await page.getByRole('heading', { name: 'Open games' }).waitFor({ timeout: 15000 });
@@ -110,13 +115,13 @@ async function main() {
     await step('only the host sees Cancel in Open games, and cancelling there tells the player waiting in it', async () => {
       const second = await openMatch();
       await openGames(player);
-      await row(player, second).waitFor({ timeout: 15000 });
+      await row(player, second).waitFor({ timeout: LISTED_MS });
       if (await row(player, second).getByRole('button', { name: 'Cancel' }).count()) throw new Error('a teammate can cancel the host’s match');
       await row(player, second).getByRole('link', { name: 'Join' }).click();
       await player.getByRole('button', { name: 'Join Team B' }).click();
       await openGames(host);
       const mine = row(host, second);
-      await mine.waitFor({ timeout: 15000 });
+      await mine.waitFor({ timeout: LISTED_MS });
       await shot(host, 'cancel-4-open-games');
       await mine.getByRole('button', { name: 'Cancel' }).click();
       await mine.waitFor({ state: 'detached', timeout: 10000 });
@@ -134,7 +139,7 @@ async function main() {
       if (await host.getByRole('button', { name: 'Cancel the match' }).count()) throw new Error('Cancel the match shows once the match has started');
       await openGames(host);
       const started = row(host, third);
-      await started.waitFor({ timeout: 15000 });
+      await started.waitFor({ timeout: LISTED_MS });
       await started.getByText('playing').waitFor();
       if (await started.getByRole('button', { name: 'Cancel' }).count()) throw new Error('a started match can be cancelled from the list');
     });
@@ -144,7 +149,7 @@ async function main() {
       await host.setViewportSize({ width: 390, height: 800 });
       await openGames(host);
       const listed = row(host, fourth);
-      await listed.waitFor({ timeout: 15000 });
+      await listed.waitFor({ timeout: LISTED_MS });
       const wide = await host.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (wide) throw new Error('the page scrolls sideways at 390 px');
       const box = await host.locator('.table-wrap').first().boundingBox();

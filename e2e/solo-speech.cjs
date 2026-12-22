@@ -6,8 +6,8 @@
  * Rebound's recorded voice is a stand-in (e2e/voice.cjs): the site's index of recordings and silent MP3s from the voice
  * Workers' addresses, served to the page with no network. A stand-in for the audio element's play() and pause()
  * records what it is told. Nothing of a question shows while it is read, the buzzers open when the reading ends, a
- * buzz during the reading is an interrupt and stops the recording, the question's text shows with its answer, and a
- * question with no recording shows as text and says why.
+ * buzz during the reading is an interrupt and stops the recording, the question's text shows with its answer, a
+ * question with no recording shows as text and says why, and a device whose sound is slow to start hears every word.
  *
  * Uses the small fixture question set, like the other tests.
  */
@@ -192,6 +192,28 @@ async function main() {
       await page.goto(`${BASE}#/try`);
       await page.getByRole('heading', { name: 'Solo practice', level: 1 }).waitFor({ timeout: 15000 });
       if (!(await page.getByRole('radio', { name: /Read aloud/ }).isChecked())) throw new Error('Read aloud is not chosen any more');
+    });
+
+    await step('a device whose sound is slow to start hears every word, and the buzzers wait for the last one', async () => {
+      // Signed out, as anyone can play.
+      const slowCtx = await browser.newContext({ serviceWorkers: 'block' });
+      await slowCtx.addInitScript(V.slowSound, { start: 600, move: 400 });
+      await V.useStandInVoice(slowCtx, voice);
+      const slow = await slowCtx.newPage();
+      A.watchErrors(slow, 'slow device', errors);
+      await fixtures(slow);
+      await slow.goto(`${BASE}#/try`);
+      await slow.getByRole('radio', { name: /Read aloud/ }).check();
+      await slow.locator('#set').selectOption('doe-hs-99');
+      await slow.locator('#round').selectOption('doe-hs-99-r01');
+      await slow.locator('#wpm').fill('240');
+      await slow.getByRole('button', { name: 'Start' }).click();
+      await slow.getByText('Listening to the question…').waitFor({ timeout: 15000 });
+      await slow.getByText('Time to buzz').waitFor({ timeout: 30000 });
+      const sound = await slow.evaluate(() => window.__sound);
+      if (sound.jumps !== 0) throw new Error(`the recording jumped ${sound.jumps} times while it was read`);
+      if (sound.ended !== 1) throw new Error('the buzzers opened before the recording had been read to its end');
+      await slowCtx.close();
     });
   } finally {
     // Close the pages first: a page whose account is gone would see its next request refused.

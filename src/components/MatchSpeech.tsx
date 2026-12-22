@@ -61,13 +61,11 @@ export function useMatchSpeech(enabled: boolean, view: RoomView | null, client: 
   // One audio element for the page, kept in step with the server.
   useEffect(() => {
     if (!canPlay) return;
-    const r = new RecordedReader(
-      new Audio(),
-      fetchRecording,
-      () => client.serverNow(),
-      () => setBlocked(true),
-      (url) => setFailed((f) => new Set(f).add(url)),
-    );
+    const r = new RecordedReader(new Audio(), fetchRecording, {
+      serverNow: () => client.serverNow(),
+      onBlocked: () => setBlocked(true),
+      onFailed: (url) => setFailed((f) => new Set(f).add(url)),
+    });
     player.current = r;
     return () => {
       r.stop();
@@ -81,7 +79,8 @@ export function useMatchSpeech(enabled: boolean, view: RoomView | null, client: 
     if (ahead) player.current?.prefetch(ahead.split(' '));
   }, [ahead, canPlay]);
 
-  // Follow the reading: a new question starts afresh; once its answer shows (it is over) the recording stops.
+  // Follow the reading: a new question starts afresh; once its answer shows (it is over) the recording stops. A
+  // question's label comes a moment before its reading: that wakes a sound output that has gone to sleep.
   const key = questionKey(view);
   const audio = view?.reading?.audio;
   const url = audio && index ? recordingUrl(index, audio) : null;
@@ -89,7 +88,8 @@ export function useMatchSpeech(enabled: boolean, view: RoomView | null, client: 
   useEffect(() => {
     if (!view) return;
     if (key !== shown.current) {
-      player.current?.stop();
+      if (view.questionId && !view.text && !view.answer) player.current?.wake();
+      else player.current?.stop();
       shown.current = key;
     }
     const over = !!view.answer || !view.text;
@@ -131,7 +131,7 @@ export function useMatchSpeech(enabled: boolean, view: RoomView | null, client: 
       const p = player.current;
       if (!p || !index) return;
       p.prime();
-      void p.playOnce(recordingUrl(index, index.sample), voice?.rate ?? 1).catch(() => {});
+      void p.say(recordingUrl(index, index.sample), voice?.rate ?? 1);
     },
     prime: () => {
       if (primed.current) return;

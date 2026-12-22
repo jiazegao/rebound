@@ -1,17 +1,28 @@
+import { SubTeamToggle } from '../components/SubTeamToggle';
 import { Intro, Notice, PageHeader } from '../components/ui';
 import { CORE_SUBJECTS, SUBJECT_LABELS } from '../core/schema';
 import { downloadFile, percent, toCsv } from '../lib/format';
 import { href } from '../lib/router';
-import { fewAnswers, median, netPerInterrupt, playerLines, weeklyTrend } from '../lib/stats';
+import { fewAnswers, median, netPerInterrupt, playerLines, sidesPlayed, weeklyTrend } from '../lib/stats';
 import { useData } from '../lib/store';
+import { useSubTeam } from '../lib/subTeam';
+import { onSubTeam } from '../lib/team';
 import { useTeamData } from '../lib/teammates';
 
 export function StatsPage() {
   // Everyone on the team sees everyone's stats: the team's games plus each member's practice answers.
   const { data, loading, error } = useTeamData();
-  const lines = playerLines(data).filter((l) => l.tossupAttempts + l.soloAnswered + l.games > 0 || data.players.some((p) => p.id === l.playerId && p.active));
+  // One sub-team's members, or undefined for everyone (then players who have left the team are listed too).
+  const { subTeam } = useSubTeam();
+  const members = subTeam === null ? undefined : new Set(onSubTeam(data.players, subTeam).map((p) => p.id));
+  const lines = playerLines(data).filter(
+    (l) =>
+      (!members || members.has(l.playerId)) &&
+      (l.tossupAttempts + l.soloAnswered + l.games > 0 || data.players.some((p) => p.id === l.playerId && p.active)),
+  );
   const name = (id: string) => data.players.find((p) => p.id === id)?.name ?? 'Former player';
-  const finished = data.games.filter((g) => g.status === 'finished').length;
+  const finished = data.games.filter((g) => g.status === 'finished' && (!members || sidesPlayed(g, members).length > 0)).length;
+  const games = `${finished} finished game${finished === 1 ? '' : 's'}`;
 
   const exportCsv = () => {
     const rows = [
@@ -58,7 +69,8 @@ export function StatsPage() {
         ...CORE_SUBJECTS.flatMap((s) => [l.bySubject[s]?.attempts ?? 0, l.bySubject[s]?.correct ?? 0]),
       ]),
     ];
-    downloadFile(`rebound-stats-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), 'text/csv');
+    const which = subTeam === null ? '' : `sub-team-${subTeam.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')}-`;
+    downloadFile(`rebound-stats-${which}${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows), 'text/csv');
   };
 
   return (
@@ -75,10 +87,11 @@ export function StatsPage() {
             </p>
           }
         >
-          From {finished} finished game{finished === 1 ? '' : 's'}, plus each player's solo practice.
+          {subTeam === null ? `From ${games}, plus each player's solo practice.` : `From ${games} with sub-team ${subTeam}'s players, plus their solo practice.`}
         </Intro>
         {loading && <p className="small muted">Loading teammates' practice…</p>}
         {error && <p className="small" style={{ color: 'var(--bad)' }}>Some teammates' practice could not be loaded: {error}</p>}
+        <SubTeamToggle />
         <button className="btn" onClick={exportCsv} disabled={lines.length === 0}>
           Download (CSV)
         </button>
@@ -176,16 +189,16 @@ export function StatsPage() {
             Each cell shows accuracy and, in brackets, how many toss-ups the player buzzed on in that subject (grey: fewer than 10).
           </p>
 
-          <WeekByWeek />
+          <WeekByWeek subTeam={subTeam} members={members} />
         </>
       )}
     </div>
   );
 }
 
-function WeekByWeek() {
+function WeekByWeek({ subTeam, members }: { subTeam: string | null; members?: ReadonlySet<string> }) {
   const data = useData();
-  const weeks = weeklyTrend(data);
+  const weeks = weeklyTrend(data, members);
   if (weeks.length === 0) return null;
   return (
     <>
@@ -196,10 +209,10 @@ function WeekByWeek() {
             <tr>
               <th>Week of</th>
               <th className="num">Games</th>
-              <th className="num" title="Toss-ups someone answered correctly, out of those read">Toss-ups answered</th>
+              <th className="num" title={`Toss-ups ${members ? 'their side' : 'someone'} answered correctly, out of those read`}>Toss-ups answered</th>
               <th className="num">Bonus conversion</th>
               <th className="num">Wrong interrupts</th>
-              <th className="num" title="Both sides together">Points per game</th>
+              <th className="num" title={members ? "Their side's points" : 'Both sides together'}>Points per game</th>
             </tr>
           </thead>
           <tbody>
@@ -220,7 +233,10 @@ function WeekByWeek() {
           </tbody>
         </table>
       </div>
-      <p className="small muted">Newest first. More toss-ups answered and fewer wrong interrupts over the weeks are the trends to look for.</p>
+      <p className="small muted">
+        {subTeam !== null && <>Only games with sub-team {subTeam}'s players, counting the side they were on (both, if they were split up). </>}
+        Newest first. More toss-ups answered and fewer wrong interrupts over the weeks are the trends to look for.
+      </p>
     </>
   );
 }

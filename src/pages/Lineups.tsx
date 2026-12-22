@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SubTeamToggle } from '../components/SubTeamToggle';
 import { Intro, Notice, PageHeader, SubjectTag } from '../components/ui';
 import { useTip } from '../components/VizTip';
 import { bestAlternate, estimateLineup, OPPONENTS, ROUND_TOSSUPS, BONUS_POINTS, TOSSUP_POINTS, suggestLineups, type LineupEstimate, type PlayerProfile } from '../core/lineup';
@@ -9,7 +10,8 @@ import { useSession } from '../lib/cloud';
 import { catalogById, useCatalog } from '../lib/library';
 import { href } from '../lib/router';
 import { deleteLineup, saveLineup, setEventLineup } from '../lib/store';
-import { profileFor, teamPlayers, useTeamModels } from '../lib/team';
+import { useSubTeam } from '../lib/subTeam';
+import { onSubTeam, profileFor, teamPlayers, useTeamModels } from '../lib/team';
 import { useTeamData } from '../lib/teammates';
 
 type OpponentKey = keyof typeof OPPONENTS;
@@ -126,10 +128,19 @@ export function LineupsPage() {
   const [lineupName, setLineupName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const suggestions = useMemo(() => (profiles.length >= 1 ? suggestLineups(profiles, OPPONENTS[opponent], 4, 5) : []), [profiles, opponent]);
+  // Lineups are made from one sub-team's players, or from everyone's. Anyone already picked stays in the builder's
+  // list whatever sub-team they are on (a saved lineup can mix them).
+  const { subTeam } = useSubTeam();
+  const pool = useMemo(() => {
+    const ids = new Set(onSubTeam(players, subTeam).map((p) => p.id));
+    return profiles.filter((p) => ids.has(p.playerId));
+  }, [players, profiles, subTeam]);
+  const listed = players.filter((p) => pool.some((x) => x.playerId === p.id) || starters.includes(p.id) || alternates.includes(p.id));
+
+  const suggestions = useMemo(() => (pool.length >= 1 ? suggestLineups(pool, OPPONENTS[opponent], 4, 5) : []), [pool, opponent]);
   const chosen = starters.map((id) => byId.get(id)).filter((p): p is PlayerProfile => !!p);
   const estimate = chosen.length > 0 ? estimateLineup(chosen, OPPONENTS[opponent]) : null;
-  const bench = profiles.filter((p) => !starters.includes(p.playerId));
+  const bench = pool.filter((p) => !starters.includes(p.playerId));
   const alt = chosen.length === 4 ? bestAlternate(chosen, bench, OPPONENTS[opponent]) : null;
   const event = data.team?.nextEvent;
   const eventDays = daysUntil(event?.date, Date.now());
@@ -171,6 +182,7 @@ export function LineupsPage() {
         </Notice>
       ) : (
         <>
+          <SubTeamToggle />
           <div className="row" role="group" aria-label="Opponent" style={{ marginBottom: '1rem' }}>
             <span className="small muted">Against:</span>
             {(Object.keys(OPPONENTS) as OpponentKey[]).map((k) => (
@@ -193,11 +205,14 @@ export function LineupsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {players.map((p) => {
+                    {listed.map((p) => {
                       const role = starters.includes(p.id) ? 'starter' : alternates.includes(p.id) ? 'alternate' : 'none';
                       return (
                         <tr key={p.id}>
-                          <td>{p.name}</td>
+                          <td>
+                            {p.name}
+                            {subTeam !== null && p.squad !== subTeam && <span className="muted small"> ({p.squad ? `sub-team ${p.squad}` : 'no sub-team'})</span>}
+                          </td>
                           <td>
                             <div className="row" style={{ gap: '0.25rem' }}>
                               {p.primarySubject && <SubjectTag subject={p.primarySubject} />}
@@ -266,7 +281,13 @@ export function LineupsPage() {
           </div>
 
           <h2>Suggested lineups</h2>
-          <p className="small muted">Every group of four on the roster, best first.</p>
+          <p className="small muted">
+            {subTeam === null
+              ? 'Every group of four on the roster, best first.'
+              : pool.length < 4
+                ? `Sub-team ${subTeam} has fewer than four players, so this is all of them.`
+                : `Every group of four on sub-team ${subTeam}, best first.`}
+          </p>
           <ol className="plan">
             {suggestions.map((s, i) => (
               <li key={s.playerIds.join()} className="plan-item card">

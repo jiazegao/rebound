@@ -1,6 +1,7 @@
 /**
  * Team-level views of the learner model: each player's lineup profile, the team's best player in
- * every topic, and who takes over each subject when a player graduates.
+ * every topic, and who takes over each subject when a player graduates. Each can be one sub-team's
+ * or everyone's.
  */
 import { useMemo } from 'react';
 import { cautiousChance, type PlayerProfile } from '../core/lineup';
@@ -28,6 +29,34 @@ export function useTeamModels(data: AppData, catalog: Map<string, CatalogRow> | 
     return new Map(teamPlayers(data).map((p) => [p.id, playerModel(playerObservations(data, p.id, catalog), now)]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, data.attempts, data.answers, data.players]);
+}
+
+/* ---------------- sub-teams ---------------- */
+
+/** The sub-teams these players are on, in order. */
+export function subTeamsOf(players: Player[]): string[] {
+  const names = new Set(players.flatMap((p) => (p.squad ? [p.squad] : [])));
+  return [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+/** The players on one sub-team; all of them for null ("All Members"). */
+export function onSubTeam(players: Player[], subTeam: string | null): Player[] {
+  return subTeam === null ? players : players.filter((p) => p.squad === subTeam);
+}
+
+/**
+ * The sub-team a page shows, or null for everyone: what the player picked (null is "All Members", undefined is
+ * nothing yet), otherwise their own. A sub-team nobody plays for (any more) is never shown: everyone is.
+ */
+export function shownSubTeam(picked: string | null | undefined, own: string | undefined, subTeams: string[]): string | null {
+  const wanted = picked === undefined ? own : picked;
+  return wanted && subTeams.includes(wanted) ? wanted : null;
+}
+
+/** Some players' models, taken from everyone's (useTeamModels), so looking at one sub-team computes nothing again. */
+export function modelsOf(models: Map<string, PlayerModel>, players: Player[]): Map<string, PlayerModel> {
+  const ids = new Set(players.map((p) => p.id));
+  return new Map([...models].filter(([id]) => ids.has(id)));
 }
 
 function median(values: number[]): number | null {

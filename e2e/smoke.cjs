@@ -8,7 +8,8 @@
  *   a reload and a second device, the next competition, lineups, packets, the Finals visual round, the Visual lab,
  *   tiebreakers, concept cards (a teammate reviews), reading paths, Write (the subject owner approves),
  *   assignments, Today's plan, timed review, Library topics, My progress, solo reading and the answer timer, the
- *   Account page, the phone layout, teammates' stats, and what the service worker keeps for offline use.
+ *   Account page, the phone layout, teammates' stats, sub-teams (one switch for the Team, Stats and Lineups pages),
+ *   and what the service worker keeps for offline use.
  *
  * The pages use a small fixture question set (e2e/fixture-*.json); the offline check uses the real library.
  * It needs the server, with its development email outbox (server/.dev.vars), and the site built without
@@ -968,6 +969,103 @@ async function main() {
       if (hidden.length) throw new Error(`Ann can read Ben's ${hidden.join(', ')}`);
       if (!visible.some((r) => r.c === 'attempts' && r.body)) throw new Error("Ben's practice answers are not visible to his team");
       await shot('18-teammate-stats');
+    });
+
+    /** The sub-team switch: its buttons as they are labelled, the one that is on marked with a star. */
+    const subTeams = async (p = ann) =>
+      (await p.getByRole('group', { name: 'Sub-team' }).getByRole('button').evaluateAll((all) => all.map((b) => `${b.innerText}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`))).join(', ');
+    const expectSubTeams = (expected, p = ann) =>
+      eventually(async () => {
+        const got = await subTeams(p);
+        if (got !== expected) throw new Error(`the sub-team switch shows "${got}", expected "${expected}"`);
+      });
+    const pickSubTeam = (name, p = ann) => p.getByRole('group', { name: 'Sub-team' }).getByRole('button', { name, exact: true }).click();
+    /** Who covers a subject on the Team page: [primary, secondary, next season]. */
+    const covers = async (subject, p = ann) => (await p.getByRole('row', { name: new RegExp(`^${subject}`) }).first().locator('td').allInnerTexts()).slice(1);
+    const rowNames = (table) => table.locator('tbody tr').evaluateAll((rows) => rows.map((r) => r.cells[0].innerText.trim()).join(', '));
+
+    await step('sub-teams on the Team page: with none there is no switch; Ann gives them out, and sees her own first', async () => {
+      await ann.goto(`${BASE}#/team`);
+      await see('Give players a sub-team in the table above');
+      if (await ann.getByRole('group', { name: 'Sub-team' }).count()) throw new Error('there is a switch before anyone is on a sub-team');
+      for (const [name, label] of [
+        ['Ann', 'A'],
+        ['Abe', 'A'],
+        ['Bea', 'B'],
+      ]) {
+        const select = ann.getByLabel(`Sub-team for ${name}`, { exact: true });
+        await select.selectOption(label);
+        await ann.waitForFunction(([n, v]) => { const s = document.querySelector(`select[aria-label="Sub-team for ${n}"]`); return s && !s.disabled && s.value === v; }, [name, label], { timeout: 8000 });
+      }
+      // Ann is on A, so the page shows A until she picks; Ben is on no sub-team.
+      await expectSubTeams('All Members, A*, B');
+      await see("Sub-team A's best in every topic");
+      await see('1 player isn’t on a sub-team, so they count only under All Members.');
+      if ((await covers('Biology'))[0] !== 'Ann') throw new Error(`on A, Ann covers biology: ${await covers('Biology')}`);
+      if ((await covers('Math'))[0] !== 'Nobody yet') throw new Error(`on A, nobody covers math: ${await covers('Math')}`);
+      if (/Bea|Ben/.test((await covers('Math'))[2])) throw new Error(`who takes over math on A must be on A: ${await covers('Math')}`);
+      await pickSubTeam('Sub-team B');
+      await see("Sub-team B's best in every topic");
+      if ((await covers('Math'))[0] !== 'Bea' || (await covers('Biology'))[0] !== 'Nobody yet') throw new Error(`B: math ${await covers('Math')}, biology ${await covers('Biology')}`);
+      await shot('20-sub-team-b');
+    });
+
+    await step('the switch is shared: B on the Team page is B on Stats, where every table and the download follow it', async () => {
+      await ann.getByRole('link', { name: 'Stats', exact: true }).click();
+      await see('Toss-up accuracy by subject');
+      await expectSubTeams('All Members, A, B*');
+      await see("From 1 finished game with sub-team B's players, plus their solo practice.");
+      for (const i of [0, 1]) if ((await rowNames(ann.getByRole('table').nth(i))) !== 'Bea') throw new Error(`table ${i + 1} should list only Bea: ${await rowNames(ann.getByRole('table').nth(i))}`);
+      /** Week by week, after the week itself: games, toss-ups answered, bonus conversion, wrong interrupts, points per game. */
+      const week = async () => (await ann.getByRole('table').nth(2).locator('tbody tr').first().locator('td').allInnerTexts()).slice(1).join(' | ');
+      // Bea's side got one of the four toss-ups and missed its bonus, after her wrong interrupt; Ann's side got the rest.
+      const expected = { 'Sub-team B': '1 | 25% (1 / 4) | 0% (0 / 1) | 1 | 4', 'Sub-team A': '1 | 25% (1 / 4) | 100% (1 / 1) | 0 | 18', 'All Members': '1 | 50% (2 / 4) | 50% (1 / 2) | 1 | 22' };
+      const download = async () => {
+        const [file] = await Promise.all([ann.waitForEvent('download'), ann.getByRole('button', { name: 'Download (CSV)' }).click()]);
+        const players = fs.readFileSync(await file.path(), 'utf8').trim().split('\n').slice(1).map((l) => l.split(',')[0]);
+        return `${file.suggestedFilename().replace(/\d{4}-\d{2}-\d{2}/, 'DATE')}: ${players.sort().join(', ')}`;
+      };
+      if ((await download()) !== 'rebound-stats-sub-team-b-DATE.csv: Bea') throw new Error(`the download for B: ${await download()}`);
+      for (const [name, line] of Object.entries(expected)) {
+        await pickSubTeam(name);
+        if ((await week()) !== line) throw new Error(`${name}, week by week: ${await week()}, expected ${line}`);
+      }
+      if ((await rowNames(ann.getByRole('table').first())).split(', ').sort().join() !== 'Abe,Ann,Bea,Ben') throw new Error('All Members should list all four players');
+      if ((await download()) !== 'rebound-stats-DATE.csv: Abe, Ann, Bea, Ben') throw new Error(`the download for All Members: ${await download()}`);
+    });
+
+    await step('Lineups follow the switch too; a saved lineup keeps its players whatever sub-team they are on', async () => {
+      await pickSubTeam('Sub-team A');
+      await ann.goto(`${BASE}#/lineups`);
+      await see('Suggested lineups');
+      await expectSubTeams('All Members, A*, B');
+      const builder = ann.locator('section[aria-labelledby="builder-heading"]').getByRole('table');
+      if ((await rowNames(builder)) !== 'Abe, Ann') throw new Error(`the builder should list A's players: ${await rowNames(builder)}`);
+      const suggested = await ann.locator('.plan-item h3').allInnerTexts();
+      if (suggested.join() !== '1. Abe, Ann') throw new Error(`suggested from A: ${suggested.join(' / ')}`);
+      await see('Sub-team A has fewer than four players, so this is all of them.');
+      const saved = ann.getByRole('row', { name: /^Regional A/ });
+      const points = await saved.locator('td').nth(3).innerText();
+      await saved.getByRole('button', { name: 'Edit' }).click();
+      await eventually(async () => {
+        const names = await rowNames(builder);
+        if (names !== 'Abe, Ann, Bea (sub-team B), Ben (no sub-team)') throw new Error(`the saved lineup's players in the builder: ${names}`);
+      });
+      if ((await ann.locator('.hero-figure').innerText()) !== points) throw new Error('the estimate is not the saved lineup’s');
+      await shot('21-sub-team-lineups');
+      await pickSubTeam('All Members');
+      if ((await saved.locator('td').nth(3).innerText()) !== points) throw new Error('a saved lineup’s points changed with the sub-team shown');
+      if ((await rowNames(builder)) !== 'Abe, Ann, Bea, Ben') throw new Error(`All Members in the builder: ${await rowNames(builder)}`);
+      // The choice lasts until the page is opened afresh, and nothing about it is kept on the device.
+      await ann.goto(`${BASE}#/team`);
+      await expectSubTeams('All Members*, A, B');
+      await see("The team's best in every topic");
+      await ann.reload();
+      await expectSubTeams('All Members, A*, B');
+      // Ben is on no sub-team: he starts with everyone.
+      await pages.Ben.goto(`${BASE}#/team`);
+      await pages.Ben.reload();
+      await expectSubTeams('All Members*, A, B', pages.Ben);
     });
 
     for (const p of Object.values(pages)) await p.context().close();

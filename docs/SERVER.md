@@ -334,7 +334,11 @@ decided.
     reading with a recording lasts as long as it at that speed, and `reading.audio` gives `{ key, v, rate }`; every
     device fetches `https://<voice Worker>/<key>.mp3?v=<v>` and plays it in step with the server's clock
     (`src/lib/recorded.ts`): from the start of the reading, stopped for an interrupt, on from there or again for a
-    re-read.
+    re-read. A device hears of a reading a moment after it starts, and some take half a second more to get their sound
+    going. It plays from the first word all the same, 12% faster until it has caught up. It is moved only when it is
+    two seconds behind (it joined late, or slept), because a move restarts the sound, and a slow device would be behind
+    again at once. While a question's label shows before its reading, the device plays silence: a sound output that has
+    gone to sleep (a laptop, wireless headphones) wakes on that and not on the first words.
   - **Text instead**: a question without a recording (a team's own packet, say) is revealed as text at the reading
     speed for everyone. A device that cannot fetch or play the recordings says so (`voice`), shows the text revealed
     in step instead, and the member list marks that player `readsText`.
@@ -358,10 +362,12 @@ Solo practice can read its questions aloud instead of showing them ("How questio
 the device; `src/components/SoloSpeech.tsx`): the question's text appears with its answer, the buzzers open when the
 reading ends, and a buzz during it is an interrupt that stops the recording. The server takes no part: the page finds
 each question's recording in the index (`public/data/voice/`), fetches it from its voice Worker a little ahead (the
-one being read, its bonus and the next two toss-ups), and plays it at the reading speed's playback rate on the
-device's own clock; the reading lasts as long as the recording. Signing in is not needed. A question without a
-recording (a team's own packet), or one that cannot be fetched in time (offline), shows as text, and the page says
-why.
+one being read, its bonus and the next two toss-ups), and plays it at the reading speed's playback rate from its first
+word to its last, after a second of silence that wakes the device's sound. The page waits for the voice: the reading
+is over when the recording has ended on this device, however slow its sound is to start. If something pauses the voice
+(the browser, a call, headphones pulled out), the question waits for a tap. Signing in is not needed. A question
+without a recording (a team's own packet), or one that cannot be fetched in time (offline) or will not play, shows as
+text, and the page says why.
 
 ## AI help (optional)
 
