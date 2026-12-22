@@ -5,7 +5,11 @@
  *
  * The house style in the prompt is DOE's as measured from its 2019–22 sets (profile.ts) and is the same list
  * the code checks at step 5 enforce, so a question that follows the prompt passes them. A question that
- * fails them goes back once, with the messages (`repairRequest`).
+ * fails them goes back once, with the messages (`repairRequest`). How a question is phrased follows the first person
+ * who reviewed a run (22 December 2026) besides: the setting first and then a whole question, one thought to a sentence,
+ * enough context to follow by ear, and no constant a player should know. DOE's recent sets do the same: of its 15 high
+ * school stems of 2019–22 that name the speed of light or gravity's pull, none gives the usual value. A change that a
+ * reviewer asks for in a note is made here too (`changeRequest`), so that no checker checks words of its own.
  *
  * The writer has no code tool: its calls can then go in a half-price batch, and every numeric key is worked
  * again in code, blind, at step 7 (compute.ts), which is where a wrong one is caught either way.
@@ -15,7 +19,7 @@ import type { Finding } from '../checks';
 import type { ModelReply, ModelRequest } from '../llm';
 import { withoutGuides } from '../text';
 import type { Draft, Idea, NewsItem, QuestionText, Slot } from '../types';
-import { SKILL_MEANING, slotLine, tierBrief } from './brief';
+import { levelText, reachOf, SKILL_MEANING, slotLine, type Reach } from './brief';
 import { examplesText, newsText } from './ideas';
 import type { Listed } from './judge';
 import { asReadWithAnswer, LEVEL_NAME, promptVersion } from './show';
@@ -31,6 +35,8 @@ export interface WriteContext {
   lengths: { usual: number; most: number };
   /** An Energy slot: the lab news item the question opens with. */
   news?: NewsItem;
+  /** How far the question is to reach; by default as a bonus does, or as a plain toss-up. */
+  reach?: Reach;
 }
 
 export const writeSystem = (level: Level) => `You write practice questions for the National Science Bowl, a buzzer competition in science and mathematics that the U.S. Department of Energy runs for ${LEVEL_NAME[level]} teams. You are given one slot of a round and the idea chosen for it, and you write the question out in full, in the competition's house style.
@@ -43,7 +49,10 @@ A moderator reads the question aloud once, quickly. Players never see it. A toss
 These rules describe the Department of Energy's own recent questions. Code checks most of them after you write.
 
 The stem
-- Plain and compact. Most questions are one sentence, a direct question beginning "What…" or "Which of the following…". Add a second sentence only when the question needs a setting. No scene-setting for its own sake.
+- Plain and compact, in whole sentences. Most questions are one sentence, a direct question beginning "What…" or "Which of the following…". When a question needs a setting, give it first, in a sentence or two of its own, and then ask: "A ball rolls off a table. What force bends its path toward the floor?" No scene-setting for its own sake.
+- The last sentence is the question, complete in itself, and says in plain words what kind of thing is wanted: "What type of bond is this?", "This is an example of what process?". Nothing that narrows the answer hangs before or after it ("Using a term from optics, …").
+- One thought to a sentence. Never hang the question on a statement with "while", "whereas", "and" or "with": not "Mitosis makes two cells, while what process makes four?" but "Mitosis makes two cells. What process makes four?"
+- A player hears it once, so give the context it takes to follow: name a thing before you call it "it", and say outright what is changed, what is held fixed and what is compared. Never clip a sentence to save words.
 - You are told the usual length for this kind of question and the longest it may be. Count the words.
 - Impersonal: no "we", "you" or "my".
 - Everything needed to answer is in the stem, and nothing depends on seeing it: no tables, no "shown below", no formatting.
@@ -70,7 +79,7 @@ Short answer
 Numerical answers
 - Exact and in simplest form: whole numbers as whole numbers, fractions in lowest terms, radicals simplified, multiples of pi left as pi, no scientific notation unless the stem asks for it, no repeating decimals.
 - Name the unit in the stem ("In joules, what is…"), so that the answer is a bare number. If the answer must be rounded, the stem says how ("to the nearest whole number", "to two significant figures").
-- Unless the stem gives other values, g is 9.8 meters per second squared, the speed of light is 3 × 10^8 meters per second and the speed of sound is 340 meters per second. Friction and air resistance are ignored unless stated.
+- Unless the stem gives other values, g is 9.8 meters per second squared, the speed of light is 3 × 10^8 meters per second and the speed of sound is 340 meters per second. Players know these values, so do not state them. Friction and air resistance are ignored unless stated.
 - The arithmetic must be possible by hand in the time. Choose numbers that come out exactly. Every value given must be physically possible, and consistent with the others.
 
 "Identify all"
@@ -136,18 +145,20 @@ function ideaText(idea: Idea): string {
 
 /**
  * What the writer is told about length. Told only the usual length and the longest, it ran a quarter over DOE's
- * median (November 2026): it took the usual length for a floor. So it is given a length to stay within, a little
- * under DOE's median, and is told what to leave out.
+ * median (November 2026): it took the usual length for a floor. Told to stay a tenth under the median, it came to DOE's
+ * length and clipped some sentences to do it (the second pilot). So it is given the median itself to stay within, is
+ * told what to leave out, and is told that whole sentences come first.
  */
 export function lengthLine({ usual, most }: WriteContext['lengths']): string {
-  return `Stem length: ${Math.round(0.9 * usual)} words or fewer if the question can be asked in that. Half of the official questions of this kind have ${usual} words or fewer, and none of yours may have more than ${most}. Leave out any setting, definition or second sentence a player does not need, and count the words. Write whole, natural sentences all the same: never drop an article or a verb to save a word.`;
+  return `Stem length: ${Math.round(usual)} words or fewer if the question can be asked in that, as half of the official questions of this kind are. None of yours may have more than ${most}. Leave out any setting or definition a player does not need, and count the words. Whole, natural sentences come first all the same: a few more words are better than a phrase a player has to work out by ear.`;
 }
 
 function userText(slot: Slot, idea: Idea, context: WriteContext): string {
+  const reach = context.reach ?? reachOf(slot);
   const form = slot.form === 'multiple_choice' ? ` Put the right choice on ${slot.letter ?? 'any letter'}, unless the choices are numbers.` : '';
   return [
-    `<level>\n${tierBrief(slot.level, slot.tier)}\n</level>`,
-    `<slot>\n${slotLine(slot)}\nSkill: ${SKILL_MEANING[slot.skill]}.${form}\n${lengthLine(context.lengths)}\n</slot>`,
+    `<level>\n${levelText(slot, reach)}\n</level>`,
+    `<slot>\n${slotLine(slot)}\nSkill: ${SKILL_MEANING[reach][slot.skill]}.${form}\n${lengthLine(context.lengths)}\n</slot>`,
     `<idea>\n${ideaText(idea)}\n</idea>`,
     ...(context.news ? [`<news_item>\n${newsText(context.news)}\n</news_item>`] : []),
     `<official_questions_at_this_level>\n${examplesText(context.examples)}\n</official_questions_at_this_level>`,
@@ -202,6 +213,15 @@ export function readWritten(reply: ModelReply, slot: Slot, news?: NewsItem): Wri
     ...(news ? { sources: [{ title: news.title, url: news.url, published: news.date }], asOf: news.date } : {}),
   };
   return { draft, why: text(r.why), whyNot: list(r.whyNot), working: text(r.working), timeTied: r.timeTied === true, problem: text(r.problem) };
+}
+
+/**
+ * A change a reviewer asked for in a note, on a question that passed every check: the writer makes it, and the slot
+ * says the form the question is to have afterwards. The new words then go through the checks like any other.
+ */
+export function changeRequest(id: string, slot: Slot, idea: Idea, context: WriteContext, question: QuestionText, note: string, model: string): ModelRequest {
+  const user = `${userText(slot, idea, context)}\n\n<your_question>\n${asReadWithAnswer(question)}\n</your_question>\n\n<what_the_reviewer_asks>\n${note}\n</what_the_reviewer_asks>\n\nYour question is sound: every check has passed it. A person has read it and asks for the change above. Write the question again with that change, using their words where they give them, and change nothing else: it keeps its answer and the fact it tests. The slot says the form it is to have now.`;
+  return { id, step: 'change', model, effort: 'medium', system: writeSystem(slot.level), user, schema: WRITE_SCHEMA, maxTokens: 8000 };
 }
 
 /**

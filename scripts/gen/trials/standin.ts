@@ -91,6 +91,8 @@ export interface Script {
   solverAlso?: ReadonlySet<string>;
   /** The difficulty score the rater gives, to every question or by slot. */
   rating?: number | ((slot: string) => number);
+  /** The score it gives a slot's n-th idea; 3 by default. */
+  ideaRating?: (slot: string, n: number) => number;
   /** The second solver's own mistakes and doubts; `slow` are slots it thinks need far too long. */
   second?: { wrong?: ReadonlySet<string>; flags?: ReadonlySet<string>; slow?: ReadonlySet<string> };
   /** Slots the first solver, too, thinks need far too long. */
@@ -209,6 +211,8 @@ export function scripted(script: Script = {}): (user: string, system: string, pa
       const fix = { stem: ruling === 'ambiguous' && !(script.noFix ?? none).has(slot) ? stem.replace(/ of slot /, ' (mended) of slot ') : '', accept: [], reject: [] };
       return new Said(`A ruling. ${JSON.stringify({ ruling, answer: 'By rule', reason: 'By rule.', fix })}`, [page], 1);
     }
+    const planned = /^Answer: Answer (\d) of slot (\S+)$/m.exec(user);
+    if (system.includes('You rate how hard a question is') && user.includes('planned and not written yet')) return { score: planned && script.ideaRating ? script.ideaRating(planned[2]!, Number(planned[1])) : 3, reason: 'By rule.' };
     if (system.includes('You rate how hard a question is')) return { score: typeof script.rating === 'function' ? script.rating(slotIn(user)) : (script.rating ?? 4), reason: 'By rule.' };
     throw new Error(`The scripted pipeline does not know this step: ${system.slice(0, 60)}`);
   };

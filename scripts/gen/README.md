@@ -25,7 +25,8 @@ command that makes whole rounds of them, up to the page a person reviews them on
 | Model steps | `steps/` | The prompt, reply format and reading of each step a model does (the table below) |
 | The flow | `flow.ts`, `verify.ts` | Takes slots through ideas, the idea screen, writing, the house-style checks, the text screen, the checks of the key and the rating |
 | Rounds | `round.ts`, `assemble.ts` | One command from a plan to finished rounds: fills lost slots again, and puts a round together under the rules for a whole round |
-| Packet and review | `packet.ts`, `review.ts` | A round as NSB-JSON, and the page a person signs it off on |
+| Packet and review | `packet.ts`, `review.ts` | A round as NSB-JSON, and the page a person signs it off on and can reword it on |
+| After a review | `revise.ts` | Puts in what the person changed, fills the places of what they rejected, and has only the new read again |
 | Trials | `trials/` → `data/trials/` | Each model step run on a fixed test set and scored. They cost money, so they are run by hand |
 
 ## Commands
@@ -45,6 +46,8 @@ npm run gen:news -- --count                 # how many items are open, by area o
 npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6   # the first six pairs of a round, to see what a question costs (paid)
 npx tsx scripts/gen/round.ts --name hs-late-1             # two whole rounds (paid)
 npm run gen:review -- --read decisions-hs-late-1.json     # put a person's decisions in the ledger (free)
+npm run gen:revise -- --name hs-late-1 --dry              # what those decisions leave to do, and what it would cost (free)
+npm run gen:revise -- --name hs-late-1                    # do it: check the changes, fill the gaps, write the next page (paid)
 
 npm run gen:key                             # is the Claude API key there, and does it work? (one tiny paid call)
 npm run gen:trial:judge -- --limit 20       # the duplicate judge on the pilot's labelled drafts (paid)
@@ -57,6 +60,7 @@ npm run gen:trial:checks -- --source        # facts checked against the allowed 
 npm run gen:trial:checks -- --second        # the second look on wrong and right keys (paid)
 npm run gen:trial:writers -- --limit 8      # two writers on the same slots, by questions per dollar (paid)
 
+npx tsx scripts/gen/trials/tossups.ts --name pilot --stage c --limit 12   # how hard are the toss-ups today's instructions make? (paid)
 npx tsx scripts/gen/trials/blind.ts --name hs-late-1 --test    # a run's questions among DOE's, answered blind (paid)
 npx tsx scripts/gen/trials/blind.ts --name hs-late-1 --audit   # are they new? judged by a model that did not screen them
 
@@ -327,6 +331,13 @@ Some of this was decided when the steps were written, and the rest when they met
 - **The recomputation must run code.** Told to "use" the code tool, the model worked the simpler questions in
   its head, and said so. The prompt now requires a run, and each reply records whether there was one.
 - **The rater checks a round, not a question.** See its result below.
+- **There are two sets of instructions for ideas**, plain and deep ("Making rounds"). The deep ones are still those the
+  trials measured (version `47f24528`).
+- **How a question is phrased follows its first reviewer.** The setting first and then a whole question; one thought to a
+  sentence, never a question hung on a statement with "while"; enough context to follow by ear; and no constant a player
+  knows, which DOE's questions do not state either. The length to stay within is DOE's median since then, not a tenth
+  under it, and a draft is asked for again only past one and a half times the median: the tighter limits had clipped some
+  sentences.
 
 ## The flow
 
@@ -359,15 +370,32 @@ which answers were tried. Each round also gets a spare question for every catego
 
 **Assembly** (`assemble.ts`) puts each slot's question in its place and swaps in spares while that breaks fewer rules:
 
-- no two questions of the run's rounds share an answer or its key term (numbers may come twice);
+- no two questions of the run's rounds share an answer or its key term (a number may come twice, and so may a direction
+  such as "increases"). No gain elsewhere makes up for breaking this one;
 - at least four topics in a category and at most two questions on each, an Energy question's topic being its area;
 - at most half the calculations reuse a DOE question's method, and none has its numbers;
-- the mean rating within a quarter point of what the same rater gave DOE's questions, weighted by category, since DOE's
-  late Energy questions are rated half a point above the rest; and at least three questions rated 4 or more;
+- the mean rating of the toss-ups, and that of the bonuses, each within a quarter point of what the same rater gave
+  DOE's of the kind, weighted by category; and at least three questions rated 4 or more. DOE's figures are all the
+  questions the rater has scored: its trial's, and the controls of each blind test since (`doeReference`);
 - the median toss-up and the median bonus within a fifth of DOE's length;
 - everything `checkRound` asks.
 
-A slot whose question still breaks a rule is filled again while it has tries left; what remains is reported.
+A slot whose question still breaks a rule is filled again while it has tries left. What remains is reported.
+
+**How hard a toss-up is** is settled when its idea is chosen, since it comes from the idea and not from the wording.
+Each toss-up of a round has an aim: three in five are to be rated 2, one in four 3, and the rest 4, as DOE's own are
+(`AIMS` in `round.ts`). The aim does two things.
+
+- It picks the writer's instructions for ideas (`Reach` in `steps/brief.ts`). The *deep* ones, for bonuses and the
+  harder toss-ups, are those both pilots used: go beneath the fact that has been used, to a consequence, an exception, a
+  second step. The *plain* ones are for the other toss-ups: one fact, or one step, from what the course spends its time
+  on, looked for beside the used fact and not beneath it. A familiar answer is welcome when the fact behind it is new,
+  and a name students would only recognise is left to the multiple-choice slots. They ask for five ideas, not three,
+  since about half of them repeat the library.
+- It picks the idea. The model on this computer rates those the screen left, for nothing, and the nearest is written.
+
+When a round's toss-ups or bonuses are still too hard or too easy on average, as many of them as it takes are written
+again with new ideas, aimed the other way. Bonuses matched DOE's without an aim, and get one only then.
 
 **The packet** is NSB-JSON, with each question's bank id, sources and reviewer under `x-rebound`. Until a person has
 approved every question in it, the round says that it is waiting for review.
@@ -376,6 +404,26 @@ approved every question in it, the round says that it is waiting for review.
 until it is asked for, then shows why it is right, its sources, what every check found, and the closest DOE questions.
 It times each question. `gen:review --read` puts the decisions in the ledger: an approval holds only for the words that
 were approved.
+
+A question that needs a change can be reworded on the page (E opens the editor), or the change asked for in a note, such
+as "make it multiple choice". One that a check has stopped cannot be approved, and the page says why.
+
+**After a review** `revise.ts` does what is left to do:
+
+- **Changes.** Typed words are taken as they are, and the writer carries out a note, so that no checker checks words of
+  its own. The new words then go through every check, since a check counts only for the words it ran on. The question
+  keeps its id, goes up a revision and keeps its old words on record. What does not pass is not thrown away: it goes back
+  to the person with the reason. `--read` says at once, for nothing, when typed words break a house rule.
+- **Places.** The place of a rejected question takes an approved spare that fits, or else a new question is written for it
+  (an Energy place takes another news item). The other approved spares are weighed against all the run's rounds at once,
+  and swapped in where the rounds then break fewer rules. A question someone has just asked to have changed stays put.
+- **A further page**, `review-2.html` and so on, holds only what no person has decided: a few questions, not 46.
+
+It can be stopped and started again like a run. When the next page changes or rejects something more, it runs again.
+
+**The label** on every question says who did what: "written and fact-checked by AI, with its wording reviewed by a person"
+(`CREDIT` in `packet.ts`). The person who reviewed the first rounds took the facts on trust, so it does not say that a
+person checked them.
 
 ## Trials
 
@@ -394,6 +442,7 @@ Use `--limit` first: a small run shows what a call really costs, and writes no s
 | `trials/checks.ts --second` | The same wrong and disputed keys with what a solver said; right keys with a solver who was wrong; spot checks | Whether the second look overturns a wrong key and upholds a right one |
 | `trials/writers.ts` | 60 slots of planned late rounds, Energy left out, filled by Opus 5.5 and by Sonnet 5.5 | Questions that come through per dollar, for each writer's whole set-up |
 | `trials/blind.ts` | A run's rounds among as many DOE questions of rounds 11 and later, matched by category and kind | That they are as sound, as hard and as new as they have to be |
+| `trials/tossups.ts` | The toss-up slots of a run's plan, filled again with today's instructions as far as the rating | That toss-ups are as hard as DOE's: the mean within a quarter point, and at most 7 of 46 rated 4 or 5 |
 | `trials/match.ts` | 150 ACCEPT entries and 150 DO NOT ACCEPT entries from DOE's answer lines, each put to the matcher with its own list hidden | That it refuses the near misses DOE refuses |
 
 The writer comparison checks each writer's drafts with a different model, since a checker is never the
@@ -752,7 +801,15 @@ too hard can hide behind bonuses that are not.
 **Read by Claude, all 92.** No wrong key and no second right answer. Three questions gave their answer away in their own
 words, which no model minded; `checks.ts` now has a rule for it. A few were clipped by the request for a shorter version,
 whose wording has been changed, and one Energy question contradicted itself on a detail. These were left as they were
-and flagged for the reviewer. What a person makes of the rounds, and how long that takes, is still to come.
+and flagged for the reviewer.
+
+**Read by a person, all 92 and the 11 spares** (22 December 2026). 96 were approved as they stood, 7 were to be changed and
+none was rejected. It took 58 minutes, 18 seconds for the middle question: 52 seconds a question in the first round and 21
+in the second. The reviewer took the facts on trust and read for the wording. What they changed is now asked of the
+writer ("Where the steps differ from the plan"): a clipped phrase given its context, a question hung on "while" made a
+sentence of its own, a constant left out, the kind of answer asked for in plain words. For one toss-up with a little-known
+name they asked for multiple choice. Two they approved give their answers away by the rule that `checks.ts` has had since.
+One was reworded, and the other, a fact usually asked for in just that way, was left.
 
 ## Tests
 
@@ -761,11 +818,9 @@ been built.
 
 ## What comes next
 
-- **A person's review of the pilot's 92 questions**, on the page `round.ts` wrote. It gives the last figures the pilot
-  was meant to find: how many a person rejects, and the minutes a question takes.
-- **Easier toss-ups.** The next rounds should hold toss-ups and bonuses to DOE's ratings separately, and against all the
-  DOE questions the rater has scored, not 84 of them.
-- **Replacing what a reviewer rejects**: `review.ts` takes the decisions in, and nothing yet fills the gaps they leave.
+- **The questions that changed after the pilot's review** want one more look, on the page `revise.ts` wrote.
+- **A person who checks facts.** The reviewer read for the wording. A coach or teacher who will not play the rounds could
+  check the facts of the riskier questions, and the label could then say so.
 - **The second reading of the judge's test set**, and **the DOE keys that solvers dispute** (`doe-solve` and `doe-screen`
   list them, and the blind test found two more: `doe-hs-11-r16-t06` and `doe-hs-15-r11-b07`), each want a person's eye.
   None is an erratum before that.

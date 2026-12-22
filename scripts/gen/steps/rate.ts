@@ -4,12 +4,15 @@
  * about equal, and rounds 11–17 get harder. So the anchors are a few of DOE's early-round and late-round
  * questions in the same category.
  *
+ * An idea can be rated too, before it is written out (`rateIdeaRequest`): how hard a question is comes from its idea.
+ *
  * Models judge difficulty poorly, most of all for hard questions, so this check is trusted only as far as it
  * can tell DOE's own early rounds from its late ones (trials/doe.ts measures that).
  */
 import { SUBJECT_LABELS, type Level, type Question } from '../../../src/core/schema';
 import type { ModelReply, ModelRequest } from '../llm';
-import type { QuestionText } from '../types';
+import type { Idea, QuestionText, Slot } from '../types';
+import { slotLine } from './brief';
 import { asReadWithAnswer, LEVEL_NAME, promptVersion } from './show';
 
 type Shown = Pick<Question, 'kind' | 'subject' | 'format' | 'stem' | 'answer' | 'accept' | 'reject'> & Partial<Pick<Question, 'choices' | 'answerLetter'>>;
@@ -59,6 +62,23 @@ export const RATE_SCHEMA = {
 
 export function rateRequest(id: string, question: Shown | QuestionText, level: Level, anchors: Anchors, model: string): ModelRequest {
   return { id, step: 'rate', model, effort: 'low', system: rateSystem(level, question.subject, anchors), user: asReadWithAnswer(question), schema: RATE_SCHEMA, maxTokens: 2000 };
+}
+
+/**
+ * The same for the idea of a question that is not written yet. Qwen 4's ratings of the second pilot's 103 ideas went
+ * with Opus 5.6's of the finished questions (r 0.56). Of the 13 toss-up ideas it rated 1 or 2, none became a question
+ * rated 4 or 5; of the 39 others, 13 did.
+ */
+export function rateIdeaRequest(id: string, slot: Slot, idea: Idea, anchors: Anchors, model: string): ModelRequest {
+  const user = [
+    `${slot.kind === 'tossup' ? 'TOSS-UP' : 'BONUS'}, planned and not written yet`,
+    slotLine(slot).replace(/^[^:]+: /, ''),
+    `Answer: ${idea.answer}`,
+    `Fact tested: ${idea.fact}`,
+    `How the question will point to it: ${idea.cue}`,
+    ...(idea.method ? [`Method and numbers: ${idea.method}`] : []),
+  ].join('\n');
+  return { id, step: 'idea-rate', model, effort: 'low', system: rateSystem(slot.level, slot.subject, anchors), user, schema: RATE_SCHEMA, maxTokens: 2000 };
 }
 
 export function readRating(reply: ModelReply): { score: number; reason: string } | null {

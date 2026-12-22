@@ -4,7 +4,8 @@
  * then part of what new drafts are screened against.
  *
  * A run can be repeated: its replies are on file, and it comes to the same questions. Each then keeps the id it was
- * given the first time. Once a person has reviewed any of a run's questions, the run can no longer be written over.
+ * given the first time. Once a person has reviewed any of a run's questions, the run can no longer be written over:
+ * what a review leaves to do is added to it (revise.ts), with `withMore` and `withNewWords`.
  */
 import type { OwnQuestion, SlotRun } from './flow';
 import { questionHash } from './hash';
@@ -39,6 +40,17 @@ export function sourcesOf(run: SlotRun): SourceRef[] {
   return [...new Map(all.map((s) => [`${s.url}\n${s.quote ?? ''}`, s])).values()];
 }
 
+/** What the flow found out about a question, as its record keeps it. */
+function found(run: SlotRun): Pick<BankRecord, 'checks' | 'reasons' | 'remarks' | 'before'> {
+  const written = run.written!;
+  return {
+    checks: run.checks,
+    reasons: { why: written.why, whyNot: written.whyNot, working: written.working, problem: written.problem },
+    ...(run.remarks.length ? { remarks: run.remarks } : {}),
+    ...(run.before ? { before: { question: run.before.question, doubts: run.before.doubts, fix: run.before.ruling.fix, reason: run.before.ruling.reason, checks: run.before.checks } } : {}),
+  };
+}
+
 function toRecord(records: readonly BankRecord[], o: Outcome, made: { run: string; writer: string; at: string }): BankRecord {
   const { run } = o;
   const written = run.written!;
@@ -55,11 +67,36 @@ function toRecord(records: readonly BankRecord[], o: Outcome, made: { run: strin
     ...record,
     status: o.status,
     ...(o.status === 'rejected' ? { ended: { step: run.ended?.stage ?? 'assembly', reason: run.ended?.reason ?? 'Not needed.' } } : {}),
-    checks: run.checks,
-    reasons: { why: written.why, whyNot: written.whyNot, working: written.working, problem: written.problem },
-    ...(run.remarks.length ? { remarks: run.remarks } : {}),
-    ...(run.before ? { before: { question: run.before.question, doubts: run.before.doubts, fix: run.before.ruling.fix, reason: run.before.ruling.reason, checks: run.before.checks } } : {}),
+    ...found(run),
     ...(o.place ? { place: o.place } : {}),
+  };
+}
+
+/** The ledger with more questions of a run that has been reviewed: what it had stays as it is, and each new one takes a new id. */
+export function withMore(records: readonly BankRecord[], outcomes: readonly Outcome[], made: { run: string; writer: string; at: string }): BankRecord[] {
+  const out = [...records];
+  for (const o of outcomes) if (o.run.written) out.push(toRecord(out, o, made));
+  return out;
+}
+
+/**
+ * A question with the words a review asked for, as the flow left them: the same id, one revision up, its old words and
+ * the review kept, and every check made on the new words. It waits for a person again. When a check did not pass, the
+ * record says which and why.
+ */
+export function withNewWords(r: BankRecord, run: SlotRun): BankRecord {
+  const { review, ended: _ended, before: _before, remarks: _remarks, ...rest } = r;
+  const broken = run.findings.filter((f) => f.level === 'error').map((f) => f.message).join(' ');
+  return {
+    ...rest,
+    rev: r.rev + 1,
+    status: r.place ? 'placed' : 'spare',
+    slot: { ...run.slot, id: r.slot?.id ?? run.slot.id },
+    question: run.written!.draft.question,
+    sources: sourcesOf(run),
+    ...found(run),
+    ...(run.ended ? { ended: { step: run.ended.stage, reason: run.ended.stage === 'style' && broken ? broken : run.ended.reason } } : {}),
+    earlier: [...(r.earlier ?? []), { rev: r.rev, question: r.question, ...(review ? { review } : {}) }],
   };
 }
 

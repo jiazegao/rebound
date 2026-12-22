@@ -17,6 +17,8 @@
  *
  * **Two rounds** are made one after the other: the second is screened against the first, as every draft is against
  * the library, the bank and the drafts before it.
+ *
+ * What a reviewer changes or rejects is put right by revise.ts, which fills a round again with `fillRound`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,7 +35,7 @@ import { loadTopicCounts, planRound, TOPIC_LIMIT, topicWeights } from './plan';
 import { writeRounds } from './packet';
 import { loadSources } from './sources';
 import { median, wordCount } from './text';
-import { seeded, seedOf, SPEND_FILE, STAGE_C, trial } from './trials/common';
+import { seeded, seedOf, shuffled, SPEND_FILE, STAGE_C, trial } from './trials/common';
 import { trialContext } from './trials/writers';
 import type { BankRecord, Form, Idea, NewsItem, Slot, Tier } from './types';
 import { everyModel } from './workspace';
@@ -48,6 +50,7 @@ export const MODELS: FlowModels = {
   ideaJudge: 'claude-haiku-5-5',
   matcher: 'claude-haiku-5-5',
   checker: 'claude-opus-5-6',
+  ideaRater: LOCAL_MODEL,
   full: { secondSolver: LOCAL_MODEL, recompute: 'claude-opus-5-6', source: 'claude-sonnet-5-6', secondLook: 'claude-opus-5-6' },
 };
 
@@ -57,6 +60,26 @@ export const SPOT_SHARE = 0.1;
 export const NEW_IDEAS = 2;
 /** A round is never gone over more often than this, whatever is still missing. */
 const MOST_PASSES = 7;
+
+/**
+ * How hard the toss-ups' ideas should be, as shares of a round: this many rated 2, this many rated 3, and the rest
+ * rated 4. Those rated 2 are plain ones, and the others deep (steps/brief.ts, `Reach`). They follow DOE's own toss-ups as Opus 5.6 rates them: of 88 from late rounds 64% are rated 1 or 2 and 22%
+ * are rated 3, and of 42 from early rounds 79% and 19%. The early shares have not been tried yet.
+ */
+export const AIMS: Record<Tier, { easy: number; middle: number }> = { late: { easy: 0.6, middle: 0.25 }, early: { easy: 0.8, middle: 0.2 } };
+/** The aim of a toss-up that is a spare or is asked for again, and of any question that has to be easier than the one it replaces. */
+export const EASY = 2;
+/** The aim of one that has to be harder. */
+export const HARD = 4;
+
+/** The rating each toss-up's idea is chosen for (flow.ts, `aim`): a round's shares, dealt out with a seed. Bonuses have matched DOE's without one. */
+export function aimsFor(slots: readonly Slot[], seed: string): Map<string, number> {
+  const tossups = shuffled(slots.filter((s) => s.kind === 'tossup'), seeded(seedOf(seed)));
+  const share = AIMS[slots[0]?.tier ?? 'late'];
+  const easy = Math.round(share.easy * tossups.length);
+  const middle = Math.round(share.middle * tossups.length);
+  return new Map(tossups.map((s, i) => [s.id, i < easy ? EASY : i < easy + middle ? 3 : 4]));
+}
 
 export interface RoundOptions {
   name: string;
@@ -81,6 +104,8 @@ export interface RunPlan {
   rounds: Array<{ round: number; slots: Slot[]; spares: Slot[] }>;
   /** Items given to refilled Energy slots, by pass and slot, so that a repeated run gives them again. */
   refills: Record<string, string>;
+  /** When the run was put right after each of its reviews (revise.ts). */
+  revisions?: string[];
 }
 
 /**
@@ -186,26 +211,48 @@ interface SlotState {
   newIdeas: number;
   /** Answers tried and lost, which the writer is told to leave alone. */
   avoid: string[];
+  /** How hard a toss-up's idea should be. */
+  aim?: number;
+  /** Asked for again because the round's mean rating is off: the aim its new ideas are given, a bonus's too. */
+  wanted?: number;
   topics: Set<string>;
 }
 
-/** Fill one round: every slot, the refills, and the assembly. `leftOver` are spare questions of the run's earlier rounds. */
-async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools: Tools, earlier: readonly OwnQuestion[], leftOver: readonly Candidate[], runOf: Map<Candidate, SlotRun>): Promise<MadeRound> {
+/** A round that is filled again after a review (revise.ts): what is left of it, and what has been tried. */
+export interface Standing {
+  /** The questions that keep their places, each named by the slot it is in. */
+  kept: readonly Candidate[];
+  /** Keeps this filling's replies apart from those the run was made with. */
+  tag: string;
+  /** Answers that are used up, by slot: those of the questions the slot has lost. */
+  avoid: ReadonlyMap<string, readonly string[]>;
+}
+
+/**
+ * Fill one round: every slot, the refills, and the assembly. `leftOver` are spare questions of the run's earlier rounds.
+ *
+ * With `standing` the round has been made before, and only what it is missing is written, after the spares have filled
+ * what they can. No new spares are made then, and a rule of the round that is still broken is reported and not refilled:
+ * a person has read the questions that stand, and each new one is another to read.
+ */
+export async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools: Tools, earlier: readonly OwnQuestion[], leftOver: readonly Candidate[], runOf: Map<Candidate, SlotRun>, standing?: Standing): Promise<MadeRound> {
   const { context, models, reference, log } = tools;
   const planned = plan.rounds[at]!;
   const small = options.pairs !== undefined;
   const slots = small ? planned.slots.slice(0, 2 * options.pairs!) : planned.slots;
   const newsById = new Map(tools.news.map((n) => [n.id, n]));
   const topicCounts = loadTopicCounts(plan.level);
-  const state = new Map<string, SlotState>([...slots, ...(small ? [] : planned.spares)].map((slot) => [slot.id, { slot, newIdeas: 0, avoid: [], topics: new Set([slot.topic]) }]));
-  const mine: Candidate[] = [];
+  const aims = aimsFor(planned.slots, `${plan.name}/r${planned.round}/aims`);
+  const state = new Map<string, SlotState>([...slots, ...(small || standing ? [] : planned.spares)].map((slot) => standing?.kept.find((c) => c.slot.id === slot.id)?.slot ?? slot).map((slot) => [slot.id, { slot, newIdeas: 0, avoid: [...(standing?.avoid.get(slot.id) ?? [])], topics: new Set([slot.topic]), ...(slot.kind === 'tossup' ? { aim: aims.get(slot.id) ?? EASY } : {}) }]));
+  const tag = standing ? `${standing.tag}-` : '';
+  const mine: Candidate[] = [...(standing?.kept ?? [])];
   const runs: SlotRun[] = [];
   const passes: Pass[] = [];
 
   const candidate = (r: SlotRun): Candidate => {
     const { judgment, slot } = r;
     const match = judgment?.relation === 'template' ? context.byId.get(judgment.match) : undefined;
-    const c: Candidate = { id: `${slot.id}-p${passes.length + 1}`, slot, draft: r.written!.draft, rating: r.rating ?? null, area: (slot.newsId && newsById.get(slot.newsId)?.area) || slot.topic, ...(match ? { template: { id: judgment!.match, stem: match.stem } } : {}) };
+    const c: Candidate = { id: `${slot.id}-${tag}p${passes.length + 1}`, slot, draft: r.written!.draft, rating: r.rating ?? null, area: (slot.newsId && newsById.get(slot.newsId)?.area) || slot.topic, ...(match ? { template: { id: judgment!.match, stem: match.stem } } : {}) };
     runOf.set(c, r);
     return c;
   };
@@ -213,8 +260,8 @@ async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools
   const elsewhere = earlier.filter((o) => !leftOver.some((c) => c.id === o.id)).map((o) => o.question);
   const assemble = (withSpares: boolean) => assembleRound(slots, [...mine.filter((c) => withSpares || slots.some((s) => s.id === c.slot.id)), ...(withSpares ? leftOver : [])], elsewhere, context.checks, reference);
 
-  let todo = [...state.keys()];
   let assembled = assemble(true);
+  let todo = standing ? assembled.empty.map((s) => s.id) : [...state.keys()];
   for (let pass = 1; pass <= MOST_PASSES && todo.length; pass++) {
     const start = new Map<string, Idea>();
     for (const id of todo) {
@@ -223,6 +270,8 @@ async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools
         start.set(id, s.spareIdea);
         delete s.spareIdea;
       } else if (pass > 1) refill(s, pass);
+      // The item the slot was planned with went into the question it has lost.
+      else if (standing) freshItem(s, pass);
     }
     const asked = todo.map((id) => state.get(id)!.slot);
     log(`Round ${planned.round}, pass ${pass}: ${asked.length} slots${start.size ? `, ${start.size} from a spare idea` : ''}.`);
@@ -233,9 +282,10 @@ async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools
       others: [...earlier, ...mine.map((c) => ({ id: c.id, question: c.draft.question, topic: c.slot.topic }))],
       start,
       avoid: new Map(todo.map((id) => [id, state.get(id)!.avoid])),
+      aim: (slot) => state.get(slot.id)?.aim,
       spotCheck: (slot) => seeded(seedOf(`${plan.name}/${slot.id}/spot`))() < SPOT_SHARE,
-      salt: `${plan.name}/r${planned.round}/p${pass}`,
-      send: (stage, model, prompt, requests, expected) => tools.send(`r${planned.round}-p${pass}`, stage, model, prompt, requests, expected),
+      salt: `${plan.name}/${tag}r${planned.round}/p${pass}`,
+      send: (stage, model, prompt, requests, expected) => tools.send(`${tag}r${planned.round}-p${pass}`, stage, model, prompt, requests, expected),
     };
     const result = await makeDrafts(asked, models, flow);
     for (const r of result.runs) {
@@ -251,12 +301,22 @@ async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools
 
     const more = (id: string) => !!state.get(id)?.spareIdea || (state.get(id)?.newIdeas ?? NEW_IDEAS) < NEW_IDEAS;
     // First every slot without a question of its own; then, once the spares have done what they can, a slot whose question breaks a rule of the round.
-    todo = assemble(false).empty.map((s) => s.id).filter(more);
+    todo = assemble(!!standing).empty.map((s) => s.id).filter(more);
     // At least one spare is kept for each category, so a spare that came to nothing is tried again when its category has no other.
-    if (!small) for (const s of planned.spares) if (![...mine, ...leftOver].some((c) => c.slot.subject === s.subject && !slots.some((x) => x.id === c.slot.id)) && more(s.id)) todo.push(s.id);
+    if (!small && !standing) for (const s of planned.spares) if (![...mine, ...leftOver].some((c) => c.slot.subject === s.subject && !slots.some((x) => x.id === c.slot.id)) && more(s.id)) todo.push(s.id);
     assembled = assemble(true);
-    if (todo.length === 0) {
-      const broken = assembled.findings.filter((f) => f.level === 'error' && f.slots).map((f) => f.slots!.find(more)).filter((id): id is string => !!id);
+    if (todo.length === 0 && !standing) {
+      const broken = assembled.findings.filter((f) => f.level === 'error' && f.slots).flatMap((f) => {
+        if (!f.wanted) return f.slots!.filter(more).slice(0, 1);
+        // Harder or easier questions come of new ideas: the spare one was chosen for the aim that has just missed.
+        const ids = f.slots!.filter((id) => state.get(id)!.newIdeas < NEW_IDEAS).slice(0, f.needed);
+        for (const id of ids) {
+          const s = state.get(id)!;
+          delete s.spareIdea;
+          s.wanted = f.wanted === 'harder' ? HARD : EASY;
+        }
+        return ids;
+      });
       todo = [...new Set(broken)];
       if (todo.length) log(`  Still against the round's rules: ${assembled.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', ')}.`);
     }
@@ -270,21 +330,27 @@ async function fillRound(plan: RunPlan, at: number, options: RoundOptions, tools
     const letters = new Map<Letter, number>();
     for (const x of round) if (x.letter) letters.set(x.letter, (letters.get(x.letter) ?? 0) + 1);
     const { letter: _letter, ...bare } = s.slot;
-    let slot: Slot = { ...bare, ...easierForm(s.slot, letters) };
-    if (slot.subject === 'energy') {
-      const { newsId: _newsId, ...without } = slot;
-      const key = `r${planned.round}-p${pass}/${slot.id}`;
-      const kept = round.filter((x) => x.subject === 'energy' && x.id !== slot.id);
-      const taken = new Set([...usedNews(tools.records, plan.name), ...plan.rounds.flatMap((r) => [...r.slots, ...r.spares]).flatMap((x) => (x.newsId ? [x.newsId] : [])), ...Object.values(plan.refills)]);
-      const again = plan.refills[key] ? newsById.get(plan.refills[key]!) : undefined;
-      slot = again ? { ...without, newsId: again.id, topic: again.topic ?? slot.topic } : assignNews([without], openNews(tools.news, taken, tools.today), newsById, kept)[0]!;
-      if (!again) {
-        plan.refills[key] = slot.newsId!;
-        tools.keep(plan);
-      }
-    } else if (s.newIdeas > 1) slot.topic = anotherTopic(slot, round, s.topics, topicCounts);
-    s.topics.add(slot.topic);
-    s.slot = slot;
+    s.slot = { ...bare, ...easierForm(s.slot, letters) };
+    if (s.wanted !== undefined || s.slot.kind === 'tossup') s.aim = s.wanted ?? EASY;
+    if (s.slot.subject === 'energy') freshItem(s, pass);
+    else if (s.newIdeas > 1) s.slot = { ...s.slot, topic: anotherTopic(s.slot, round, s.topics, topicCounts) };
+    s.topics.add(s.slot.topic);
+  }
+
+  /** Give an Energy slot a news item that no question has had, and write down which, so that a repeated run gives it again. */
+  function freshItem(s: SlotState, pass: number): void {
+    if (s.slot.subject !== 'energy') return;
+    const { newsId: _newsId, ...without } = s.slot;
+    const key = `${tag}r${planned.round}-p${pass}/${s.slot.id}`;
+    const kept = slots.map((x) => state.get(x.id)!.slot).filter((x) => x.subject === 'energy' && x.id !== s.slot.id);
+    const taken = new Set([...usedNews(tools.records, plan.name), ...plan.rounds.flatMap((r) => [...r.slots, ...r.spares]).flatMap((x) => (x.newsId ? [x.newsId] : [])), ...Object.values(plan.refills)]);
+    const again = plan.refills[key] ? newsById.get(plan.refills[key]!) : undefined;
+    s.slot = again ? { ...without, newsId: again.id, topic: again.topic ?? s.slot.topic } : assignNews([without], openNews(tools.news, taken, tools.today), newsById, kept)[0]!;
+    if (!again) {
+      plan.refills[key] = s.slot.newsId!;
+      tools.keep(plan);
+    }
+    s.topics.add(s.slot.topic);
   }
 }
 
@@ -344,13 +410,11 @@ export function doubtsBy(runs: readonly SlotRun[]) {
   return out;
 }
 
-/** What a run did, in counts and dollars: nothing in it says what a question is about. */
-export function summarize(made: MadeRun, reference: Reference | null) {
-  const placed = made.rounds.flatMap((r) => [...r.assembled.placed.values()]);
-  const passes = made.rounds.flatMap((r) => r.passes.map((p) => ({ round: r.round, ...p })));
+/** What each stage came to over several passes: calls, tokens and dollars. */
+export function stageTotals(costs: ReadonlyArray<Pass['costs']>) {
   const stages: Record<string, { model: string; calls: number; inputTokens: number; outputTokens: number; searches: number; cost: number; refusals?: Record<string, number> }> = {};
-  for (const p of passes) {
-    for (const [stage, c] of Object.entries(p.costs)) {
+  for (const pass of costs) {
+    for (const [stage, c] of Object.entries(pass)) {
       const s = (stages[stage] ??= { model: c.model, calls: 0, inputTokens: 0, outputTokens: 0, searches: 0, cost: 0 });
       const usage = addUsage(c.usage, { input: 0, output: 0, thinking: 0, cacheRead: 0, cacheWrite: 0, searches: 0 });
       s.calls += c.calls;
@@ -361,6 +425,23 @@ export function summarize(made: MadeRun, reference: Reference | null) {
       for (const [category, n] of Object.entries(c.refusals)) s.refusals = { ...(s.refusals ?? {}), [category]: (s.refusals?.[category] ?? 0) + n };
     }
   }
+  return stages;
+}
+
+/** The mean rating of some questions beside DOE's in the same mix, for toss-ups and for bonuses. */
+export function ratingByKind(placed: readonly Candidate[], reference: Reference | null) {
+  const two = (x: number | null) => (x === null ? null : Math.round(100 * x) / 100);
+  const of = (kind: 'tossup' | 'bonus') => {
+    const mine = placed.filter((c) => c.slot.kind === kind);
+    return { ours: two(meanRating(mine)), doe: reference && mine.length ? two(expectedRating(mine, reference)) : null, hard: mine.filter((c) => (c.rating ?? 0) >= 4).length };
+  };
+  return { tossup: of('tossup'), bonus: of('bonus') };
+}
+
+/** What a run did, in counts and dollars: nothing in it says what a question is about. */
+export function summarize(made: MadeRun, reference: Reference | null) {
+  const placed = made.rounds.flatMap((r) => [...r.assembled.placed.values()]);
+  const stages = stageTotals(made.rounds.flatMap((r) => r.passes.map((p) => p.costs)));
   const cost = Object.values(stages).reduce((a, s) => a + s.cost, 0);
   const runs = made.rounds.flatMap((r) => r.runs);
   const written = runs.filter((r) => r.written);
@@ -376,11 +457,7 @@ export function summarize(made: MadeRun, reference: Reference | null) {
       const cs = [...r.assembled.placed.values()];
       const mean = meanRating(cs);
       const words = (kind: 'tossup' | 'bonus') => median(cs.filter((c) => c.slot.kind === kind).map((c) => wordCount(c.draft.question.stem)));
-      const rated = (kind: 'tossup' | 'bonus') => {
-        const m = meanRating(cs.filter((c) => c.slot.kind === kind));
-        return m === null ? null : Math.round(100 * m) / 100;
-      };
-      return { round: r.round, placed: cs.length, of: r.slots.length, passes: r.passes.length, findings: r.assembled.findings.map(({ level, code, message }: RoundFinding) => ({ level, code, message })), meanRating: mean === null ? null : Math.round(100 * mean) / 100, ratingByKind: { tossup: rated('tossup'), bonus: rated('bonus') }, doeMean: reference ? Math.round(100 * expectedRating(cs, reference)) / 100 : null, stemWords: { tossup: words('tossup'), bonus: words('bonus') } };
+      return { round: r.round, placed: cs.length, of: r.slots.length, passes: r.passes.length, findings: r.assembled.findings.map(({ level, code, message }: RoundFinding) => ({ level, code, message })), meanRating: mean === null ? null : Math.round(100 * mean) / 100, ratingByKind: ratingByKind(cs, reference), doeMean: reference ? Math.round(100 * expectedRating(cs, reference)) / 100 : null, stemWords: { tossup: words('tossup'), bonus: words('bonus') } };
     }),
     ideas: { proposed: runs.reduce((a, r) => a + r.ideas.length, 0), repeats: runs.reduce((a, r) => a + r.ideas.filter((i) => i.relation === 'same' || i.relation === 'reversed').length, 0) },
     tries: runs.length,
@@ -403,7 +480,7 @@ function finish(made: MadeRun, records: readonly BankRecord[], summary: unknown,
   writeLedger(ledger);
   const dir = path.join(BANK_DIR, 'rounds', made.plan.name);
   mkdirSync(dir, { recursive: true });
-  writeRounds(dir, made.plan, ledger.filter((r) => r.made.run === made.plan.name));
+  writeRounds(dir, made.plan, ledger);
   writeFileSync(path.join(dir, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
   return dir;
 }
@@ -443,8 +520,10 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   if (options.pairs === undefined && existsSync(path.join(BANK_DIR, 'rounds', name, 'summary.json')) && !argv.includes('--repeat')) {
     throw new Error(`The run "${name}" is finished: its rounds are in ${path.join(BANK_DIR, 'rounds', name)}. Use another name for new rounds, or --repeat to go over this one again, which is free unless the code has changed and may then change its questions.`);
   }
-  const context = trialContext(loadLibrary(), options.level);
   const records = readLedger(LEDGER_FILE);
+  // Said before anything is asked: withRun would refuse it too, after the money is spent.
+  if (options.pairs === undefined && records.some((r) => r.made.run === name && r.review)) throw new Error(`The run "${name}" has been reviewed, so it is not gone over again. npm run gen:revise -- --name ${name} puts right what the reviewer changed or rejected.`);
+  const context = trialContext(loadLibrary(), options.level);
   const news = loadNews();
   const file = path.join(BANK_DIR, 'runs', name, 'plan.json');
   const keep = (plan: RunPlan) => {
@@ -465,7 +544,7 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   const before = spend.total();
   const made = await makeRounds(plan, options, { context, models: MODELS, news, records, reference, keep, log, send: sender(name, api, spend, mode, log) });
   const summary = summarize(made, reference);
-  for (const r of summary.rounds) log(`\nRound ${r.round}: ${r.placed} of ${r.of} slots filled in ${r.passes} passes. Mean rating ${r.meanRating ?? '—'} (toss-ups ${r.ratingByKind.tossup ?? '—'}, bonuses ${r.ratingByKind.bonus ?? '—'}; DOE's in this mix ${r.doeMean ?? '—'}). Stems: ${r.stemWords.tossup} and ${r.stemWords.bonus} words.${r.findings.length ? `\n  ${r.findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ' No rule of a round is broken.'}`);
+  for (const r of summary.rounds) log(`\nRound ${r.round}: ${r.placed} of ${r.of} slots filled in ${r.passes} passes. Mean rating: toss-ups ${r.ratingByKind.tossup.ours ?? '—'} (DOE's in this mix ${r.ratingByKind.tossup.doe ?? '—'}), bonuses ${r.ratingByKind.bonus.ours ?? '—'} (${r.ratingByKind.bonus.doe ?? '—'}). Stems: ${r.stemWords.tossup} and ${r.stemWords.bonus} words.${r.findings.length ? `\n  ${r.findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ' No rule of a round is broken.'}`);
   log(`\n${summary.kept.placed} placed and ${summary.kept.spares} spare, from ${summary.written} written. $${summary.cost.total.toFixed(2)} in all, ${((summary.cost.perKept ?? 0) * 100).toFixed(1)} cents a kept question. This call spent $${(spend.total() - before).toFixed(2)}; stage C stands at $${spend.total().toFixed(2)}.`);
   // A small try is measured and not kept: its slots are the first of the full run, which comes to the same questions again.
   if (options.pairs === undefined) log(`Packets and review page: ${finish(made, records, summary, new Date().toISOString())}`);

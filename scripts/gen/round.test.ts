@@ -171,7 +171,7 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
       expect(doc.set.title).toMatch(/^Rebound practice round in NSB format, .*waiting for review/);
       const q = doc.set.rounds[0]!.pairs[3]!.tossup as unknown as { 'x-rebound': { id: string; status: string; sources: unknown[] }; source: { credit: string } };
       expect(q['x-rebound']).toMatchObject({ id: expect.stringMatching(/^rb-hs-\d{6}$/), status: 'waiting for a person' });
-      expect(q.source.credit).toMatch(/NOT yet checked by a person\. Not an official/);
+      expect(q.source.credit).toMatch(/written and fact-checked by AI, and NOT yet reviewed by a person\. Not an official/);
     }
   });
 
@@ -231,15 +231,16 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
     expect(all.records.filter((r) => r.status === 'approved')).toHaveLength(46);
     const packet = roundPacket(all.records, 'test-1-1', 'round 1');
     expect(packet.set.title).not.toMatch(/waiting/);
-    expect(packet.set.credit).toMatch(/checked by a person/);
+    // The person read them for their wording, and the label claims no more than that.
+    expect(packet.set.credit).toMatch(/fact-checked by AI, with its wording reviewed by a person/);
     expect(JSON.stringify(packet)).toContain('"reviewer":"A reader"');
     // A change that is asked for holds the question back, a rejection takes it out, and other words are refused.
-    const some = withDecisions(records, { ...file, decisions: [decide(round[0]!, 'change', 'Say which acid.'), decide(round[1]!, 'rejected', 'Too obscure.'), { ...decide(round[2]!, 'approved'), hash: 'other words' }, { ...decide(round[3]!, 'approved'), id: 'rb-hs-999999' }] });
+    const some = withDecisions(records, { ...file, decisions: [decide(round[0]!, 'change', 'Say which acid.'), decide(round[1]!, 'rejected', 'Too obscure.'), { ...decide(round[2]!, 'approved'), hash: 'other words' }, { ...decide(round[3]!, 'approved'), id: 'rb-hs-999999' }, decide(round[4]!, 'change')] });
     const by = new Map(some.records.map((r) => [r.id, r]));
-    expect(by.get(round[0]!.id)).toMatchObject({ status: 'placed', review: { decision: 'unsure', note: 'Change asked for: Say which acid.' } });
+    expect(by.get(round[0]!.id)).toMatchObject({ status: 'placed', review: { decision: 'change', note: 'Say which acid.' } });
     expect(releaseBlockers(by.get(round[0]!.id)!)).toEqual(['No person has approved it.']);
     expect(by.get(round[1]!.id)).toMatchObject({ status: 'rejected', ended: { step: 'review', reason: 'Too obscure.' } });
-    expect(some.refused).toEqual([{ id: round[2]!.id, why: 'its words have changed since' }, { id: 'rb-hs-999999', why: 'it is not in the ledger' }]);
+    expect(some.refused).toEqual([{ id: round[2]!.id, why: 'its words have changed since' }, { id: 'rb-hs-999999', why: 'it is not in the ledger' }, { id: round[4]!.id, why: 'it does not say what should change' }]);
     expect(roundPacket(some.records, 'test-1-1', 'round 1').set.title).toMatch(/waiting/);
     expect(reviewCounts({ ...file, decisions: file.decisions.slice(0, 10) })).toEqual({ questions: 10, approved: 10, change: 0, rejected: 0, unsure: 0, minutes: 10, medianSeconds: 60 });
     expect(() => withDecisions(records, { ...file, by: ' ' })).toThrow(/who made them/);

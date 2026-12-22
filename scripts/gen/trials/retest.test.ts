@@ -138,7 +138,7 @@ describe.skipIf(!libraryBuilt())('the re-test without the API', () => {
 
   it('checks beforehand one request of every step, and says which a model will not take', async () => {
     const steps = (await oneOfEach(library, sample, 'claude-sonnet-5-6')).map((x) => x.step);
-    expect(steps).toEqual(['ideas', 'idea-screen', 'write', 'repair', 'text-screen', 'solve', 'match', 'rate', 'compute', 'source', 'second look, search', 'second look, code']);
+    expect(steps).toEqual(['ideas', 'ideas', 'idea-screen', 'write', 'repair', 'text-screen', 'solve', 'match', 'rate', 'compute', 'source', 'second look, search', 'second look, code']);
     const lines: string[] = [];
     const fine = await preflight(library, sample, async (params) => {
       expect(params).not.toHaveProperty('max_tokens');
@@ -148,6 +148,6 @@ describe.skipIf(!libraryBuilt())('the re-test without the API', () => {
     expect(fine).toBe(false);
     // The source check and the second look with search, for each of the two set-ups.
     expect(lines.filter((l) => l.includes('REFUSED'))).toHaveLength(4);
-    expect(lines.filter((l) => l.includes('taken'))).toHaveLength(20);
+    expect(lines.filter((l) => l.includes('taken'))).toHaveLength(22);
   }, 60_000);
 });

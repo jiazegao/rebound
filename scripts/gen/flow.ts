@@ -4,6 +4,10 @@
  *
  *   ideas → idea screen → write → house-style checks (one repair) → text screen → the key's checks → rating
  *
+ * How hard a question is comes from its idea, so a slot can be given an aim (`aim`): the rating its idea should have.
+ * The aim says which instructions the writer gets (steps/brief.ts, `Reach`). A model on this computer then rates every
+ * idea the screen left, for nothing, and the one nearest the aim is written.
+ *
  * The key's checks are in verify.ts: two blind solvers, the recomputation or the source, and the second look for
  * whatever they doubt. A question it calls ambiguous is mended once, and goes through the checks again.
  *
@@ -19,16 +23,16 @@ import type { LibraryQuestion } from './library';
 import { addUsage, modelFamily, NO_USAGE, refusalsIn, type ModelReply, type ModelRequest, type Usage } from './llm';
 import { buildIndex, nearCopies, neighbours, TOP, type Query, type SearchIndex } from './search';
 import type { SourceLists } from './sources';
-import { levelExamples, stemLengths, takenAnswers } from './steps/brief';
+import { levelExamples, reachOf, stemLengths, takenAnswers, type Reach } from './steps/brief';
 import { ideaQuery, IDEAS_PROMPT, ideasRequest, readIdeas } from './steps/ideas';
 import { isRepeat, JUDGE_PROMPT, judgeRequest, judgmentFrom, readJudgment, type Judgment, type Listed, type Relation } from './steps/judge';
 import type { Match } from './steps/match';
-import { RATE_PROMPT, rateRequest, readRating, type Anchors } from './steps/rate';
+import { RATE_PROMPT, rateIdeaRequest, rateRequest, readRating, type Anchors } from './steps/rate';
 import type { SecondLook } from './steps/second';
 import { onOneLine } from './steps/show';
 import type { Solution } from './steps/solve';
 import type { SourceCheck } from './steps/source';
-import { readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
+import { changeRequest, readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
 import { isNumber, plain, wordCount } from './text';
 import type { CheckName, CheckResult, Idea, NewsItem, QuestionText, Slot } from './types';
 import { checkKeys, lookAgain, mended, noteCheck } from './verify';
@@ -44,6 +48,8 @@ export interface FlowModels {
   matcher: string;
   /** Screens the finished text, solves blind and rates. Never a model of the writer's family. */
   checker: string;
+  /** Rates the ideas of the slots that have an aim, before one is chosen: the model on this computer, which costs nothing. */
+  ideaRater?: string;
   /** The rest of the key's checks (verify.ts). */
   full?: FullChecks;
 }
@@ -63,7 +69,7 @@ export interface FullChecks {
   secondLook: string;
 }
 
-export type Stage = 'ideas' | 'idea-screen' | 'write' | 'repair' | 'text-screen' | 'solve' | 'solve-2' | 'match' | 'compute' | 'source' | 'second-look' | 'rate';
+export type Stage = 'ideas' | 'idea-screen' | 'idea-rate' | 'write' | 'repair' | 'text-screen' | 'solve' | 'solve-2' | 'match' | 'compute' | 'source' | 'second-look' | 'rate';
 
 /** A question of our own that a new one may not repeat. */
 export interface OwnQuestion {
@@ -100,14 +106,30 @@ export interface FlowContext {
   spotCheck?: (slot: Slot) => boolean;
   /** Ideas chosen beforehand, by slot id: such a slot starts at the writing. */
   start?: ReadonlyMap<string, Idea>;
+  /**
+   * Questions already in words, by slot id: those a reviewer changed (revise.ts). Such a slot starts at the house-style
+   * checks, and what they find is for the person to mend: nothing rewrites a person's words but a second look's fix.
+   */
+  given?: ReadonlyMap<string, Written>;
+  /**
+   * Questions a reviewer wants changed and did not reword, by slot id, with the note. The writer makes the change in
+   * place of writing afresh. Such a slot has its idea in `start`, and says the form the question is to have.
+   */
+  change?: ReadonlyMap<string, { question: QuestionText; note: string }>;
   /** Answers tried for a slot before and lost: its writer is told that they are used up. */
   avoid?: ReadonlyMap<string, readonly string[]>;
+  /** The difficulty rating a slot's idea should have. It needs `models.ideaRater` and `anchors`. */
+  aim?: (slot: Slot) => number | undefined;
+  /** Ask for a long draft again, shorter, as the full flow does, where the trial of a writer wants it. */
+  shorten?: boolean;
+  /** Stop once each slot has its idea: a trial of the instructions for ideas pays for nothing after them. */
+  ideasOnly?: boolean;
 }
 
 /** How many of the library questions near an idea the writer is shown as cues already used. */
 export const NEAR_SHOWN = 12;
-/** A sound draft whose stem is this many times DOE's median for its kind is asked for once more, shorter. */
-export const LONG_STEM = 1.3;
+/** A sound draft whose stem is this many times DOE's median for its kind is asked for once more, shorter. It was 1.3 in the second pilot, where the shorter versions of 21 questions included the few that read as clipped. */
+export const LONG_STEM = 1.5;
 /** How many of our own questions nearest a draft the judge is shown, after the library's. */
 export const OWN_SHOWN = 5;
 
@@ -118,6 +140,8 @@ export interface ScreenedIdea {
   reason: string;
   /** Why it was not used, when it was not. */
   dropped?: string;
+  /** How hard it was rated, where the slot has an aim. */
+  rating?: number | null;
 }
 
 export interface SlotRun {
@@ -196,11 +220,11 @@ export function draftQuery(q: QuestionText): Query {
   return { stem: q.stem, answer: q.answer, ...(q.choices ? { choices: q.choices } : {}) };
 }
 
-/** The slots of one ideas request: those of a round that share a category and a topic, and each Energy slot alone. */
-export function ideaGroups(slots: readonly Slot[]): Slot[][] {
+/** The slots of one ideas request: those of a round that share a kind, a reach, a category and a topic, and each Energy slot alone. */
+export function ideaGroups(slots: readonly Slot[], reach: (slot: Slot) => Reach = (slot) => reachOf(slot)): Slot[][] {
   const groups = new Map<string, Slot[]>();
   for (const slot of slots) {
-    const key = slot.subject === 'energy' ? `energy/${slot.id}` : `${slot.level}/${slot.tier}/${slot.subject}/${slot.topic}`;
+    const key = slot.subject === 'energy' ? `energy/${slot.id}` : `${slot.level}/${slot.tier}/${slot.kind}/${reach(slot)}/${slot.subject}/${slot.topic}`;
     groups.set(key, [...(groups.get(key) ?? []), slot]);
   }
   // Two at a time: a topic with more slots than that (several rounds made at once) is asked in turns.
@@ -210,12 +234,15 @@ export function ideaGroups(slots: readonly Slot[]): Slot[][] {
 /**
  * The idea a slot goes on with, and its spare: the furthest from the library first ("new", then "related",
  * then "template"), in the writer's own order. An idea whose answer another slot has already taken is passed over.
+ *
+ * With an `aim` the rating nearest to it comes before all that. An idea that could not be rated counts as 3, the middle.
  */
-export function chooseIdeas(ideas: ScreenedIdea[], taken: Set<string>): { chosen?: Idea; spare?: Idea } {
+export function chooseIdeas(ideas: ScreenedIdea[], taken: Set<string>, aim?: number): { chosen?: Idea; spare?: Idea } {
+  const off = (s: ScreenedIdea) => (aim === undefined ? 0 : Math.abs((s.rating ?? 3) - aim));
   const open = ideas
     .map((s, i) => ({ s, i }))
     .filter(({ s }) => !s.dropped)
-    .sort((a, b) => RANK[a.s.relation!] - RANK[b.s.relation!] || a.i - b.i);
+    .sort((a, b) => off(a.s) - off(b.s) || RANK[a.s.relation!] - RANK[b.s.relation!] || a.i - b.i);
   const picked: Idea[] = [];
   for (const { s } of open) {
     const answer = plain(s.idea.answer);
@@ -275,7 +302,10 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
 
   /* Step 2: ideas, for the slots that have none yet. */
   const examples = (slot: Slot, count: number) => levelExamples(ctx.library, slot, count, ctx.salt, ctx.exclude);
-  const groups = ideaGroups(slots.filter((s) => !ctx.start?.has(s.id)));
+  // An aim needs a model to rate the ideas by it, and what a rating means.
+  const aimOf = (slot: Slot) => (models.ideaRater && ctx.anchors ? ctx.aim?.(slot) : undefined);
+  const reach = (slot: Slot) => reachOf(slot, aimOf(slot));
+  const groups = ideaGroups(slots.filter((s) => !ctx.start?.has(s.id) && !ctx.given?.has(s.id)), reach);
   const takenIn = (group: readonly Slot[]) => {
     const { level, topic } = group[0]!;
     const tried = group.flatMap((s) => ctx.avoid?.get(s.id) ?? []);
@@ -283,12 +313,13 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     return [...new Set([...tried, ...ours].map((a) => a.toLowerCase()))].concat(takenAnswers(ctx.library, ctx.topicOf, level, topic));
   };
   const ideaRequests = groups.map((group) => {
-    const kinds = [...new Map(group.map((s) => [s.kind, s])).values()];
-    const shown = kinds.flatMap((s) => examples(s, kinds.length === 1 ? 4 : 2));
+    const shown = examples(group[0]!, 4);
     const news = newsOf(group[0]!);
-    return ideasRequest(`ideas-${group.map((s) => s.id).join('-')}`, group, { examples: shown, taken: takenIn(group), ...(news ? { news } : {}) }, models.writer);
+    return ideasRequest(`ideas-${group.map((s) => s.id).join('-')}`, group, { examples: shown, taken: takenIn(group), reach: reach(group[0]!), ...(news ? { news } : {}) }, models.writer);
   });
-  const ideaReplies = await send('ideas', models.writer, IDEAS_PROMPT, ideaRequests, 2500);
+  // The plain and the deep instructions are two prompts, so their requests go apart and are kept apart.
+  const ofReach = (r: Reach) => send('ideas', models.writer, IDEAS_PROMPT[r], ideaRequests.filter((_, g) => reach(groups[g]![0]!) === r), 2500);
+  const ideaReplies = new Map((await Promise.all([ofReach('plain'), ofReach('deep')])).flatMap((replies) => [...replies]));
   groups.forEach((group, g) => {
     const reply = ideaReplies.get(ideaRequests[g]!.id);
     const ideas = reply ? readIdeas(reply, group) : null;
@@ -314,10 +345,17 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     Object.assign(s.screened, { relation: judgment.relation, match: judgment.match, reason: judgment.reason });
     if (isRepeat(judgment.relation)) s.screened.dropped = `The library already asks it (${judgment.relation}${judgment.match ? ` with ${judgment.match}` : ''}).`;
   }
+  // How hard is what is left? Only for the slots with an aim that have a choice.
+  const toRate = screens.filter((s) => aimOf(s.run.slot) !== undefined && !s.screened.dropped && s.run.ideas.filter((i) => !i.dropped).length > 1).map((s) => ({ ...s, id: s.id.replace(/^ij-/, 'ir-') }));
+  if (toRate.length) {
+    const ideaRatings = await send('idea-rate', models.ideaRater!, RATE_PROMPT, toRate.map((s) => rateIdeaRequest(s.id, s.run.slot, s.screened.idea, ctx.anchors!(s.run.slot), models.ideaRater!)), 200);
+    for (const s of toRate) s.screened.rating = ideaRatings.get(s.id) ? (readRating(ideaRatings.get(s.id)!)?.score ?? null) : null;
+  }
   // An answer one of our own questions has is taken from the start, so two rounds do not share it.
   const answersTaken = new Set(others.map((o) => answerKey(o.question.answer)).filter(Boolean));
   const nearIdea = new Map<string, Listed[]>();
   for (const run of runs) {
+    if (ctx.given?.has(run.slot.id)) continue;
     const given = ctx.start?.get(run.slot.id);
     if (given) {
       run.chosen = given;
@@ -325,7 +363,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
       continue;
     }
     if (run.ended) continue;
-    const { chosen, spare } = chooseIdeas(run.ideas, answersTaken);
+    const { chosen, spare } = chooseIdeas(run.ideas, answersTaken, aimOf(run.slot));
     if (!chosen) {
       end(run, 'idea-screen', 'Every idea repeats the library, or another slot’s idea.');
       continue;
@@ -335,11 +373,13 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     nearIdea.set(run.slot.id, screens.find((s) => s.run === run && s.screened.idea === chosen)!.listed.slice(0, NEAR_SHOWN));
   }
 
+  if (ctx.ideasOnly) return { runs, costs };
+
   /* Step 4: write. Step 5: the house-style checks, with one repair. */
   const writing = runs.filter((r) => r.chosen);
   const contextOf = (run: SlotRun): WriteContext => {
     const news = newsOf(run.slot);
-    return { examples: examples(run.slot, 3), near: nearIdea.get(run.slot.id) ?? [], lengths: stemLengths(ctx.checks.profile, run.slot), ...(news ? { news } : {}) };
+    return { examples: examples(run.slot, 3), near: nearIdea.get(run.slot.id) ?? [], lengths: stemLengths(ctx.checks.profile, run.slot), reach: reach(run.slot), ...(news ? { news } : {}) };
   };
   const checkStyle = (run: SlotRun) => {
     run.findings = checkQuestion(run.written!.draft, ctx.checks);
@@ -354,7 +394,12 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     run.written = { ...written, draft: tidy(written.draft).draft };
     checkStyle(run);
   };
-  const writeReplies = await send('write', models.writer, WRITE_PROMPT, writing.map((run) => writeRequest(`write-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), models.writer)), 2500);
+  const requestFor = (run: SlotRun) => {
+    const change = ctx.change?.get(run.slot.id);
+    const id = `write-${run.slot.id}`;
+    return change ? changeRequest(id, run.slot, run.chosen!, contextOf(run), change.question, change.note, models.writer) : writeRequest(id, run.slot, run.chosen!, contextOf(run), models.writer);
+  };
+  const writeReplies = await send('write', models.writer, WRITE_PROMPT, writing.map(requestFor), 2500);
   for (const run of writing) take(run, writeReplies.get(`write-${run.slot.id}`));
   const toRepair = writing.filter((run) => run.written && hasErrors(run.findings));
   const repairReplies = await send('repair', models.writer, WRITE_PROMPT, toRepair.map((run) => repairRequest(`repair-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), run.written!, run.findings, models.writer)), 2500);
@@ -366,7 +411,7 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
   /* A sound draft that runs long is asked for again, shorter. A list question is as long as its list, and is left. */
   const words = (run: SlotRun) => wordCount(run.written!.draft.question.stem);
   const usual = (run: SlotRun) => stemLengths(ctx.checks.profile, run.slot).usual;
-  const long = models.full ? writing.filter((run) => run.written && !run.ended && !hasErrors(run.findings) && /^(short_answer|multiple_choice)$/.test(run.slot.form) && words(run) > LONG_STEM * usual(run)) : [];
+  const long = models.full || ctx.shorten ? writing.filter((run) => run.written && !run.ended && !ctx.change?.has(run.slot.id) && !hasErrors(run.findings) && /^(short_answer|multiple_choice)$/.test(run.slot.form) && words(run) > LONG_STEM * usual(run)) : [];
   const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(1.1 * usual(run))} words, keeping what a player needs and the one answer it has. Save words by saying less, not by clipping: a moderator reads it aloud, so keep whole sentences with their articles and verbs.` });
   const shorter = await send('repair', models.writer, WRITE_PROMPT, long.map((run) => repairRequest(`shorten-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), run.written!, [ask(run)], models.writer)), 2500);
   for (const run of long) {
@@ -384,8 +429,14 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
       run.checks.style = before.style;
     }
   }
+  for (const run of runs) {
+    const given = ctx.given?.get(run.slot.id);
+    if (!given) continue;
+    run.written = { ...given, draft: tidy(given.draft).draft };
+    checkStyle(run);
+  }
   const broken = (run: SlotRun) => run.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', ');
-  for (const run of writing) {
+  for (const run of runs) {
     if (!run.written || run.ended) continue;
     if (run.written.timeTied) end(run, 'write', 'The writer says the answer may change with time.');
     else if (hasErrors(run.findings)) end(run, 'style', broken(run));

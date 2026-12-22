@@ -106,6 +106,9 @@ export function staleChecks(record: BankRecord): CheckName[] {
   return (Object.keys(record.checks) as CheckName[]).filter((name) => record.checks[name]!.textHash !== now);
 }
 
+/** The one thing in the way of a question that has passed every check. */
+export const NOT_APPROVED = 'No person has approved it.';
+
 /** The checks every question needs before release; one that is worked out also needs "compute", any other "source". */
 const ALWAYS: CheckName[] = ['style', 'original', 'solve', 'solve-2'];
 
@@ -131,7 +134,7 @@ export function releaseBlockers(record: BankRecord): string[] {
   for (const name of Object.keys(record.checks) as CheckName[]) {
     if (!needed.includes(name) && record.checks[name]!.textHash === hash && !record.checks[name]!.passed && !settled(name)) out.push(`The "${name}" check failed.`);
   }
-  if (!record.review || (record.review.decision !== 'approved' && record.review.decision !== 'edited')) out.push('No person has approved it.');
+  if (record.review?.decision !== 'approved') out.push(NOT_APPROVED);
   if (record.status === 'rejected' || record.status === 'retired') out.push(`It is ${record.status}${record.ended ? `: ${record.ended.reason}` : ''}.`);
   return out;
 }

@@ -6,9 +6,10 @@ import { NO_USAGE, toParams, type ModelReply } from '../llm';
 import { loadProfile } from '../profile';
 import { isNumericAnswer, wordCount } from '../text';
 import type { Idea, NewsItem, Slot } from '../types';
-import { levelExamples, slotLine, stemLengths, takenAnswers, tierBrief } from './brief';
+import { levelExamples, reachOf, slotLine, stemLengths, takenAnswers, tierBrief } from './brief';
 import { ideaQuery, IDEAS_PER_SLOT, IDEAS_PROMPT, ideasRequest, readIdeas } from './ideas';
-import { readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext } from './write';
+import { rateIdeaRequest, rateRequest } from './rate';
+import { changeRequest, readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext } from './write';
 
 const reply = (json: unknown, more: Partial<ModelReply> = {}): ModelReply => ({ id: 'x', step: 'test', model: 'claude-opus-5-5', at: '2026-11-21T00:00:00.000Z', outcome: 'ok', text: JSON.stringify(json), json, citations: [], codeRuns: 0, usage: NO_USAGE, batch: false, cost: 0, ...more });
 
@@ -20,12 +21,21 @@ const example = { kind: 'tossup' as const, subject: 'biology' as const, format: 
 
 describe('what the writer is told about the level', () => {
   it('starts from DOE’s own words for each event, and says what makes a late round hard', () => {
-    expect(tierBrief('HS', 'early')).toContain('AP-level high school science textbooks');
-    expect(tierBrief('HS', 'early')).toContain('rounds 1 to 10');
-    expect(tierBrief('HS', 'late')).toContain('rounds 11 to 17');
-    expect(tierBrief('HS', 'late')).toContain('never length, obscure trivia');
-    expect(tierBrief('MS', 'early')).toContain('6th through 8th grade science textbooks and Algebra II textbooks');
-    expect(tierBrief('MS', 'late')).toContain('no calculus');
+    expect(tierBrief('HS', 'early', 'plain')).toContain('AP-level high school science textbooks');
+    expect(tierBrief('HS', 'early', 'deep')).toContain('rounds 1 to 10');
+    expect(tierBrief('HS', 'late', 'deep')).toContain('rounds 11 to 17');
+    expect(tierBrief('HS', 'late', 'deep')).toContain('never length, obscure trivia');
+    expect(tierBrief('MS', 'early', 'plain')).toContain('6th through 8th grade science textbooks and Algebra II textbooks');
+    expect(tierBrief('MS', 'late', 'deep')).toContain('no calculus');
+  });
+
+  it('keeps a late round’s plain toss-ups to the main body of the textbooks', () => {
+    expect(tierBrief('HS', 'late', 'deep')).toContain('a second step of reasoning');
+    expect(tierBrief('HS', 'late', 'plain')).not.toContain('a second step of reasoning');
+    expect(tierBrief('HS', 'late', 'plain')).toContain('two in three would fit in the first ten rounds');
+    expect(tierBrief('HS', 'early', 'plain')).toBe(tierBrief('HS', 'early', 'deep'));
+    // Bonuses are deep, and so is a toss-up that is meant to be harder than most.
+    expect([reachOf(bonus), reachOf(bonus, 2), reachOf(tossup), reachOf(tossup, 2), reachOf(tossup, 3), reachOf(tossup, 4)]).toEqual(['deep', 'deep', 'plain', 'plain', 'deep', 'deep']);
   });
 
   it('says a slot in a line', () => {
@@ -78,17 +88,36 @@ describe('proposing ideas', () => {
   const context = { examples: [example], taken: ['phenotype', 'barr body'] };
 
   it('is given the level, the slots, DOE’s examples and the answers already used', () => {
-    const r = ideasRequest('ideas-genetics', [tossup, bonus], context, 'claude-opus-5-5');
+    const second: Slot = { ...tossup, id: 't12', form: 'short_answer', skill: 'recall', letter: undefined };
+    const r = ideasRequest('ideas-genetics', [tossup, second], context, 'claude-opus-5-5');
     expect(r.step).toBe('ideas');
     expect(r.system).toContain('high school teams');
-    expect(r.system).toContain(`Give ${IDEAS_PER_SLOT} ideas for each slot`);
+    expect(r.system).toContain(`Give ${IDEAS_PER_SLOT.plain} ideas for each slot`);
     expect(r.user).toContain('<level>\nThe Department of Energy says');
-    expect(r.user).toContain('<slots>\nt07: Biology toss-up; multiple choice; application; topic: Genetics\nb12: Biology bonus; short answer; recall; topic: Genetics\n</slots>');
+    expect(r.user).toContain('<slots>\nt07: Biology toss-up; multiple choice; application; topic: Genetics\nt12: Biology toss-up; short answer; recall; topic: Genetics\n</slots>');
     expect(r.user).toContain('ANSWER: HETEROZYGOUS');
     expect(r.user).toContain('<answers_already_used topic="Genetics">\nphenotype; barr body\n</answers_already_used>');
     expect(r.user).not.toContain('<news_item>');
-    expect(IDEAS_PROMPT).toMatch(/^[0-9a-f]{8}$/);
+    expect(IDEAS_PROMPT.plain).toMatch(/^[0-9a-f]{8}$/);
     expect(() => toParams(r)).not.toThrow();
+  });
+
+  it('tells a plain toss-up to look beside the used fact and the rest to go deeper, in the words the trials measured', () => {
+    const [t, b] = [tossup, bonus].map((s) => ideasRequest('x', [s], context, 'claude-opus-5-5').system);
+    expect(t).toContain('Look beside it and not beneath it');
+    expect(t).toContain('A familiar answer is welcome even when it is on the list');
+    expect(b).toContain('What follows from it often has not: a consequence, a mechanism');
+    expect(b).toContain(`Give ${IDEAS_PER_SLOT.deep} ideas for each slot`);
+    // A toss-up meant to be harder gets the bonus's, and is still a toss-up.
+    const harder = ideasRequest('x', [tossup], { ...context, reach: 'deep' }, 'claude-opus-5-5');
+    expect(harder.system).toBe(b);
+    expect(harder.user).toContain('t07: Biology toss-up');
+    // It is told of its five seconds and of names beside the level, so that the instructions stay as they were measured.
+    expect(harder.user).toContain('These are toss-ups all the same');
+    expect(harder.user).toContain('belongs in a multiple-choice slot');
+    expect(ideasRequest('x', [bonus], context, 'claude-opus-5-5').user).not.toContain('These are toss-ups');
+    // November's and December's trials ran on this version. A change to its words makes their results past ones.
+    expect(IDEAS_PROMPT.deep).toBe('47f24528');
   });
 
   it('gives an Energy slot its news item, and asks for it alone', () => {
@@ -99,7 +128,8 @@ describe('proposing ideas', () => {
   });
 
   it('refuses slots that do not share a topic', () => {
-    expect(() => ideasRequest('x', [tossup, { ...bonus, topic: 'biology.cells' }], context, 'claude-opus-5-5')).toThrow(/share/);
+    expect(() => ideasRequest('x', [tossup, { ...tossup, topic: 'biology.cells' }], context, 'claude-opus-5-5')).toThrow(/share/);
+    expect(() => ideasRequest('x', [tossup, bonus], context, 'claude-opus-5-5')).toThrow(/share a level, a tier, a kind/);
     expect(() => ideasRequest('x', [], context, 'claude-opus-5-5')).toThrow(/at least one/);
   });
 
@@ -152,7 +182,7 @@ describe('writing a question', () => {
     expect(r.step).toBe('write');
     expect(r.user).toContain('t07: Biology toss-up; multiple choice; application; topic: Genetics');
     expect(r.user).toContain('Put the right choice on Y, unless the choices are numbers.');
-    expect(r.user).toContain('Stem length: 18 words or fewer if the question can be asked in that. Half of the official questions of this kind have 20 words or fewer, and none of yours may have more than 37.');
+    expect(r.user).toContain('Stem length: 20 words or fewer if the question can be asked in that, as half of the official questions of this kind are. None of yours may have more than 37.');
     expect(r.user).toContain('<idea>\nAnswer: Epistasis\nFact tested: One gene can mask');
     expect(r.user).toContain('<library_questions_near_this_idea>\n[doe-hs-09-r03-t11]');
     expect(writeRequest('x', bonus, idea, { ...context, near: [] }, 'claude-opus-5-5').user).toContain('(the search found none)');
@@ -202,6 +232,31 @@ describe('writing a question', () => {
     const w = readWritten(reply({ ...written, stem: 'Scientists at Oak Ridge National Laboratory are studying how ions move through a solid. What particle do they scatter from the solid?', choices: { W: '', X: '', Y: '', Z: '' }, letter: '', answer: 'NEUTRON' }), energy, news)!;
     expect(w.draft.sources).toEqual([{ title: news.title, url: news.url, published: '2026-10-02' }]);
     expect(w.draft.asOf).toBe('2026-10-02');
+  });
+
+  it('is told how the reviewer wants questions phrased', () => {
+    const { system } = writeRequest('x', tossup, idea, context, 'claude-opus-5-5');
+    expect(system).toContain('The last sentence is the question, complete in itself');
+    expect(system).toContain('One thought to a sentence.');
+    expect(system).toContain('Players know these values, so do not state them.');
+  });
+
+  it('makes a change a reviewer asked for in a note, in the form the slot now has', () => {
+    const w = readWritten(reply({ ...written, stem: 'What term describes one gene masking the expression of another gene?', choices: { W: '', X: '', Y: '', Z: '' }, letter: '', answer: 'EPISTASIS', whyNot: [] }), bonus)!;
+    const r = changeRequest('write-b12', { ...bonus, form: 'multiple_choice', letter: 'X' }, idea, context, w.draft.question, 'Make it multiple choice.', 'claude-sonnet-5-5');
+    expect(r.step).toBe('change');
+    expect(r.user).toContain('b12: Biology bonus; multiple choice; recall');
+    expect(r.user).toContain('Put the right choice on X');
+    expect(r.user).toContain('<your_question>\nBONUS · BIOLOGY · Short Answer');
+    expect(r.user).toContain('<what_the_reviewer_asks>\nMake it multiple choice.\n</what_the_reviewer_asks>');
+    expect(() => toParams(r)).not.toThrow();
+  });
+
+  it('can be rated for difficulty as an idea, by the instructions a question is rated by', () => {
+    const r = rateIdeaRequest('ir-t07-1', tossup, { ...idea, method: '9 + 3 + 4' }, { early: [example], late: [example] }, 'qwen4-35b-a3b-ud-q4_k_xl');
+    expect(r.user).toBe('TOSS-UP, planned and not written yet\nBiology toss-up; multiple choice; application; topic: Genetics\nAnswer: Epistasis\nFact tested: One gene can mask the expression of another.\nHow the question will point to it: A dihybrid cross gives a 9:3:4 ratio; name the interaction.\nMethod and numbers: 9 + 3 + 4');
+    expect(r.system).toBe(rateRequest('x', example, 'HS', { early: [example], late: [example] }, 'm').system);
+    expect(r.step).toBe('idea-rate');
   });
 
   it('sends a failed draft back once, with the draft and the errors the checks found', () => {

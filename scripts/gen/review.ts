@@ -11,6 +11,10 @@
  *
  * Reading them back writes each decision into the ledger. A question is approved only in the words it was approved in:
  * the page carries each one's fingerprint (hash.ts), and a decision on other words is refused.
+ *
+ * A question that needs a change can be reworded on the page itself, or the change asked for in a note. Either way it is
+ * not approved yet: revise.ts puts the change in, has the new words checked, fills the places of rejected questions, and
+ * writes a second page with only what is new.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,14 +22,16 @@ import { fileURLToPath } from 'node:url';
 import { LETTERS, SUBJECT_LABELS, type Question } from '../../src/core/schema';
 import { answerLine } from '../../src/core/studio';
 import type { CheckContext, Finding } from './checks';
-import { checkQuestion } from './checks';
+import { checkQuestion, tidy } from './checks';
 import { questionHash } from './hash';
-import { BANK_DIR, LEDGER_FILE, readLedger, writeLedger } from './ledger';
+import { loadLabs } from './labs';
+import { BANK_DIR, LEDGER_FILE, NOT_APPROVED, readLedger, releaseBlockers, writeLedger } from './ledger';
+import { loadProfile } from './profile';
 import type { Judgment } from './steps/judge';
 import type { SecondLook } from './steps/second';
 import type { SourceCheck } from './steps/source';
-import { median } from './text';
-import type { BankRecord, CheckResult } from './types';
+import { isIdentifyAll, isRank, median } from './text';
+import type { BankRecord, CheckResult, Draft, Form, QuestionEdit, QuestionText } from './types';
 
 /* ------------------------------------------------------------------ */
 /* What the page shows                                                 */
@@ -50,10 +56,16 @@ export interface Card {
   stem: string;
   choices: string[];
   answer: string;
+  /** The question as it is typed: what the page's own editor starts from. */
+  words: QuestionEdit;
+  /** What stands in the way of its release besides a person's word. Such a question cannot be approved. */
+  blocked: string[];
   why: string[];
   sources: Array<{ title: string; url: string; quote: string }>;
   checks: Line[];
   before: { stem: string; answer: string; reason: string } | null;
+  /** The words a reviewer had changed, and what they asked for. */
+  changed: { stem: string; answer: string; note: string } | null;
   closest: Array<{ id: string; question: string; compare: string }>;
 }
 
@@ -89,13 +101,20 @@ function checkLines(r: BankRecord, rules?: CheckContext): Line[] {
   if (second && l) add(l.spotCheck ? 'Second look (spot check)' : 'Second look', second.passed, l.unread ? `No ruling (${l.unread}).` : `Ruled "${l.ruling}": ${l.reason}`);
   const found = rules ? checkQuestion({ question: r.question, level: r.level, ...(r.slot ? { form: r.slot.form } : {}), sources: r.sources, ...(r.asOf ? { asOf: r.asOf } : {}) }, rules) : (details<Finding[]>(r.checks.style) ?? []);
   for (const f of found) out.push({ what: 'House style', mark: f.level === 'error' ? 'doubt' : 'note', text: f.message });
+  if (r.ended && r.status !== 'rejected') out.push({ what: 'The change that was asked for', mark: 'doubt', text: `It did not pass (${r.ended.step}): ${r.ended.reason}` });
   for (const remark of r.remarks ?? []) out.push({ what: 'Remark', mark: 'note', text: remark });
   if (r.reasons?.problem) out.push({ what: 'The writer', mark: 'note', text: r.reasons.problem });
   return out;
 }
 
+/** The parts of a question a person can change. */
+export function wordsOf(q: QuestionText): QuestionEdit {
+  return { format: q.format, stem: q.stem, answer: q.answer, accept: q.accept, reject: q.reject, ...(q.format === 'multiple_choice' && q.choices ? { choices: q.choices, ...(q.answerLetter ? { answerLetter: q.answerLetter } : {}) } : {}) };
+}
+
 export function card(r: BankRecord, group: string, lookup: Lookup, rules?: CheckContext): Card {
   const q = r.question;
+  const last = r.earlier?.at(-1);
   const kind = q.kind === 'tossup' ? 'Toss-up' : 'Bonus';
   const slot = r.place?.slot;
   const rating = details<{ score?: number }>(r.checks.difficulty)?.score;
@@ -111,10 +130,13 @@ export function card(r: BankRecord, group: string, lookup: Lookup, rules?: Check
     stem: q.stem,
     choices: q.format === 'multiple_choice' && q.choices ? LETTERS.map((l) => `${l}) ${q.choices![l]}`) : [],
     answer: answerLine(q),
+    words: wordsOf(q),
+    blocked: releaseBlockers(r).filter((b) => b !== NOT_APPROVED),
     why: [r.reasons?.why ?? '', ...(r.reasons?.whyNot ?? []), r.reasons?.working ? `Working: ${r.reasons.working}` : ''].filter(Boolean),
     sources: r.sources.map((s) => ({ title: s.published ? `${s.title} (${s.published})` : s.title, url: s.url, quote: s.quote ?? '' })),
     checks: checkLines(r, rules),
     before: r.before ? { stem: r.before.question.stem, answer: answerLine(r.before.question), reason: r.before.reason } : null,
+    changed: last ? { stem: last.question.stem, answer: answerLine(last.question), note: last.review?.note ?? '' } : null,
     closest: (judgment?.closest ?? []).flatMap((c) => {
       const found = c.id ? lookup(c.id) : undefined;
       return found ? [{ id: c.id, question: `${found.stem} — ${answerLine(found)}`, compare: c.compare }] : [];
@@ -165,6 +187,16 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 .decide .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .decide textarea { width: 100%; min-height: 44px; }
 .decide button[aria-pressed="true"] { box-shadow: 0 0 0 2px currentColor; }
+.decide:has(#edit:not([hidden])) { position: static; }
+#edit { margin: 10px 0 0; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 8px; }
+#edit[hidden] { display: none; }
+#edit legend { font-weight: 600; }
+#edit label { display: block; margin-top: 8px; font-size: 14px; color: var(--soft); }
+#edit input[type="text"] { width: 100%; }
+#edit .row { display: flex; gap: 16px; align-items: center; }
+#edit .row label { white-space: nowrap; }
+#e-choice-part .row label { min-width: 42px; }
+#edit .row input[type="text"] { margin-top: 8px; }
 .primary { background: var(--accent); color: var(--card); border-color: var(--accent); }
 .message { min-height: 1.5em; color: var(--bad); font-size: 14px; }
 kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
@@ -191,6 +223,46 @@ const SCRIPT = `
     return n;
   }
   function mine(c) { var d = state.decisions[c.id]; if (!d || d.hash !== c.hash) d = state.decisions[c.id] = { hash: c.hash, rev: c.rev, decision: '', note: '', seconds: 0 }; return d; }
+  var LETTERS = ['W', 'X', 'Y', 'Z'];
+  /* The editor: what is typed is kept as the question's new words while it differs from the old ones. */
+  function squeeze(text) { return text.replace(/\\s+/g, ' ').trim(); }
+  function lines(text) { return text.split('\\n').map(squeeze).filter(Boolean); }
+  function keyOf(w) { return JSON.stringify(w.format === 'multiple_choice' ? [w.stem, LETTERS.map(function (l) { return (w.choices || {})[l] || ''; }), w.answerLetter || ''] : [w.stem, w.answer, w.accept, w.reject]); }
+  function showKind(multiple) { $('e-short-part').hidden = multiple; $('e-choice-part').hidden = !multiple; }
+  function fillForm(w) {
+    var multiple = w.format === 'multiple_choice';
+    $('e-stem').value = w.stem; $('e-short').checked = !multiple; $('e-choice').checked = multiple;
+    $('e-answer').value = multiple ? '' : w.answer; $('e-accept').value = w.accept.join('\\n'); $('e-reject').value = w.reject.join('\\n');
+    LETTERS.forEach(function (l) { $('e-' + l).value = (w.choices || {})[l] || ''; $('r-' + l).checked = w.answerLetter === l; });
+    showKind(multiple);
+  }
+  function readForm() {
+    var multiple = $('e-choice').checked, w = { format: multiple ? 'multiple_choice' : 'short_answer', stem: squeeze($('e-stem').value), answer: '', accept: [], reject: [] };
+    if (!multiple) { w.answer = squeeze($('e-answer').value); w.accept = lines($('e-accept').value); w.reject = lines($('e-reject').value); return w; }
+    w.choices = {};
+    LETTERS.forEach(function (l) { w.choices[l] = squeeze($('e-' + l).value); if ($('r-' + l).checked) w.answerLetter = l; });
+    w.answer = w.answerLetter ? w.choices[w.answerLetter] : '';
+    return w;
+  }
+  function edited() {
+    var c = cards[at], d = mine(c), w = readForm();
+    if (keyOf(w) === keyOf(c.words) && w.format === c.words.format) delete d.edit; else d.edit = w;
+    keep();
+  }
+  function changeKind() {
+    var c = cards[at], multiple = $('e-choice').checked;
+    // Start the other kind from what the question has: its answer as the right choice, or the right choice as its answer.
+    if (multiple && !LETTERS.some(function (l) { return $('e-' + l).value; })) { $('e-W').value = $('e-answer').value; $('r-W').checked = true; }
+    if (!multiple && !$('e-answer').value) $('e-answer').value = c.words.answer;
+    showKind(multiple); edited();
+  }
+  function missing(w) {
+    if (!w.stem) return 'The question is empty.';
+    if (w.format !== 'multiple_choice') return w.answer ? '' : 'Write the answer.';
+    if (LETTERS.some(function (l) { return !w.choices[l]; })) return 'Fill in all four choices, or undo your changes and ask for them in the note.';
+    return w.answerLetter ? '' : 'Mark the right choice.';
+  }
+  function openEditor(open) { if (open && !shown) reveal(); $('edit').hidden = !open; $('edit-open').setAttribute('aria-expanded', String(open)); if (open) { fillForm(mine(cards[at]).edit || cards[at].words); $('e-stem').focus(); } }
   function section(title, items) { return items.length ? el('section', {}, [el('h3', { text: title }), el('ul', { 'class': 'rows' }, items)]) : null; }
   function done() { return cards.filter(function (c) { return mine(c).decision; }).length; }
   function count() {
@@ -227,6 +299,7 @@ const SCRIPT = `
       [
         section('Sources', c.sources.map(function (s) { return el('li', {}, [/^https?:/.test(s.url) ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: s.title || s.url }) : el('span', { text: s.title }), s.quote ? el('div', {}, [el('q', { text: s.quote })]) : null]); })),
         section('What the checks found', c.checks.map(function (k) { return el('li', { 'class': k.mark }, [el('b', { text: k.what }), el('span', { text: ': ' + k.text })]); })),
+        c.changed ? section('It was changed after a review', [el('li', {}, [el('b', { text: 'Before' }), el('span', { text: ': ' + c.changed.stem + ' — ' + c.changed.answer })]), c.changed.note ? el('li', {}, [el('b', { text: 'What the reviewer asked for' }), el('span', { text: ': ' + c.changed.note })]) : null]) : null,
         c.before ? section('It was mended', [el('li', {}, [el('b', { text: 'Before' }), el('span', { text: ': ' + c.before.stem + ' — ' + c.before.answer })]), el('li', {}, [el('b', { text: 'Why' }), el('span', { text: ': ' + c.before.reason })])]) : null,
         section('The closest DOE questions', c.closest.map(function (k) { return el('li', {}, [el('span', { text: k.question }), el('div', { 'class': 'note', text: k.id + ': ' + k.compare })]); }))
       ].forEach(function (s) { if (s) box.appendChild(s); });
@@ -237,11 +310,18 @@ const SCRIPT = `
     chips(); count();
   }
   function reveal() { shown = true; draw(); }
-  function go(n) { at = (n + cards.length) % cards.length; shown = state.showAnswers || !!mine(cards[at]).decision; draw(); window.scrollTo(0, 0); }
+  function go(n) {
+    at = (n + cards.length) % cards.length; shown = state.showAnswers || !!mine(cards[at]).decision || !!mine(cards[at]).edit; draw();
+    var edit = mine(cards[at]).edit; $('edit').hidden = !edit; $('edit-open').setAttribute('aria-expanded', String(!!edit)); if (edit) fillForm(edit);
+    window.scrollTo(0, 0);
+  }
   function decide(kind) {
     var c = cards[at], d = mine(c);
     d.note = $('note').value.trim();
-    if ((kind === 'change' || kind === 'rejected') && !d.note) { $('message').textContent = kind === 'change' ? 'Say what should change, then press it again.' : 'Say why, then press it again.'; $('note').focus(); return; }
+    if (kind === 'approved' && d.edit) { $('message').textContent = 'You have changed the words. Press "Needs a change" to have your version checked, or undo your changes.'; return; }
+    if (kind === 'approved' && c.blocked.length) { $('message').textContent = 'It cannot be approved as it stands: ' + c.blocked.join(' ') + ' Change it or reject it.'; return; }
+    if (kind === 'change' && d.edit && missing(d.edit)) { $('message').textContent = missing(d.edit); return; }
+    if ((kind === 'rejected' || (kind === 'change' && !d.edit)) && !d.note) { $('message').textContent = kind === 'change' ? 'Edit the words, or say in the note what should change, then press it again.' : 'Say why, then press it again.'; $('note').focus(); return; }
     d.decision = kind; keep();
     for (var i = 1; i <= cards.length; i++) if (!mine(cards[(at + i) % cards.length]).decision) return go(at + i);
     draw();
@@ -249,7 +329,7 @@ const SCRIPT = `
   }
   function save() {
     if (!state.by.trim()) { $('by').focus(); $('message').textContent = 'Write your name at the top first: it is recorded with each decision.'; return; }
-    var out = { review: data.name, by: state.by.trim(), savedAt: new Date().toISOString(), decisions: cards.filter(function (c) { return mine(c).decision; }).map(function (c) { var d = mine(c); return { id: c.id, rev: c.rev, hash: c.hash, decision: d.decision, seconds: Math.round(d.seconds), note: d.note }; }) };
+    var out = { review: data.name, by: state.by.trim(), savedAt: new Date().toISOString(), decisions: cards.filter(function (c) { return mine(c).decision; }).map(function (c) { var d = mine(c); var out = { id: c.id, rev: c.rev, hash: c.hash, decision: d.decision, seconds: Math.round(d.seconds), note: d.note }; if (d.decision === 'change' && d.edit) out.edit = d.edit; return out; }) };
     var a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })), download: 'decisions-' + data.name + '.json' });
     document.body.appendChild(a); a.click(); a.remove();
   }
@@ -258,10 +338,15 @@ const SCRIPT = `
   $('note').addEventListener('input', function () { mine(cards[at]).note = this.value; keep(); });
   ['approved', 'change', 'rejected', 'unsure'].forEach(function (k) { $(k).addEventListener('click', function () { decide(k); }); });
   $('save').addEventListener('click', save);
+  $('edit-open').addEventListener('click', function () { openEditor($('edit').hidden); });
+  $('undo').addEventListener('click', function () { delete mine(cards[at]).edit; keep(); openEditor(false); $('message').textContent = ''; $('edit-open').focus(); });
+  ['e-stem', 'e-answer', 'e-accept', 'e-reject'].concat(LETTERS.map(function (l) { return 'e-' + l; })).forEach(function (id) { $(id).addEventListener('input', edited); });
+  LETTERS.forEach(function (l) { $('r-' + l).addEventListener('change', edited); });
+  ['e-short', 'e-choice'].forEach(function (id) { $(id).addEventListener('change', changeKind); });
   ['keydown', 'pointerdown', 'pointermove', 'wheel'].forEach(function (e) { addEventListener(e, function () { active = Date.now(); }, { passive: true }); });
   document.addEventListener('keydown', function (e) {
     if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
-    var key = e.key.toLowerCase(), act = { ' ': shown ? null : reveal, a: function () { decide('approved'); }, c: function () { decide('change'); }, r: function () { decide('rejected'); }, u: function () { decide('unsure'); }, arrowright: function () { go(at + 1); }, arrowleft: function () { go(at - 1); } }[key];
+    var key = e.key.toLowerCase(), act = { ' ': shown ? null : reveal, a: function () { decide('approved'); }, c: function () { decide('change'); }, r: function () { decide('rejected'); }, u: function () { decide('unsure'); }, e: function () { openEditor($('edit').hidden); }, arrowright: function () { go(at + 1); }, arrowleft: function () { go(at - 1); } }[key];
     if (act) { e.preventDefault(); act(); }
   });
   // The clock runs while the page is in view and someone is at it: a break of two minutes stops it.
@@ -274,20 +359,20 @@ const SCRIPT = `
 /** Data inside a page's script element: "</script>" in a question must not end it. */
 const embed = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
 
-/** The review page of a run: its rounds in reading order, then the spares. */
-export function reviewPage(name: string, groups: ReadonlyArray<{ label: string; records: readonly BankRecord[] }>, lookup: Lookup, rules?: CheckContext): string {
+/** The review page of a run: its rounds in reading order, then the spares. `name` names the file of decisions it saves; `title` says what is on it. */
+export function reviewPage(name: string, groups: ReadonlyArray<{ label: string; records: readonly BankRecord[] }>, lookup: Lookup, rules?: CheckContext, title = name): string {
   const data = { name, groups: groups.map((g) => ({ label: g.label, cards: g.records.map((r) => card(r, g.label === 'Spares' ? 'Spare' : g.label, lookup, rules)) })) };
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reviewing ${name}</title>
+<title>Reviewing ${title}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <header>
-<h1>Reviewing ${name}</h1>
+<h1>Reviewing ${title}</h1>
 <span id="progress" role="status"></span>
 <span class="grow"></span>
 <label><input type="checkbox" id="answers"> Show answers at once</label>
@@ -299,10 +384,33 @@ export function reviewPage(name: string, groups: ReadonlyArray<{ label: string; 
 <div>
 <article id="card" aria-live="polite"></article>
 <div class="decide">
-<label for="note">Note (needed for a change or a rejection)</label>
+<label for="note">Note (needed for a rejection, and for a change you do not make yourself)</label>
 <textarea id="note" rows="2"></textarea>
+<fieldset id="edit" hidden>
+<legend>Your version</legend>
+<label for="e-stem">Question</label>
+<textarea id="e-stem" rows="4"></textarea>
+<div class="row">
+<label><input type="radio" name="e-format" id="e-short"> Short answer</label>
+<label><input type="radio" name="e-format" id="e-choice"> Multiple choice</label>
+</div>
+<div id="e-short-part">
+<label for="e-answer">Answer</label>
+<input type="text" id="e-answer">
+<label for="e-accept">Also accept, one to a line</label>
+<textarea id="e-accept" rows="2"></textarea>
+<label for="e-reject">Do not accept, one to a line</label>
+<textarea id="e-reject" rows="2"></textarea>
+</div>
+<div id="e-choice-part" hidden>
+<label>Choices, with the right one marked</label>
+${LETTERS.map((l) => `<div class="row"><label><input type="radio" name="e-right" id="r-${l}"> ${l}</label><input type="text" id="e-${l}" aria-label="Choice ${l}"></div>`).join('\n')}
+</div>
+<p><button type="button" id="undo">Undo my changes</button></p>
+</fieldset>
 <div class="buttons">
 <button type="button" id="approved" class="approved">Approve <kbd>A</kbd></button>
+<button type="button" id="edit-open" aria-expanded="false" aria-controls="edit">Edit the words <kbd>E</kbd></button>
 <button type="button" id="change" class="change">Needs a change <kbd>C</kbd></button>
 <button type="button" id="rejected" class="rejected">Reject <kbd>R</kbd></button>
 <button type="button" id="unsure" class="unsure">Unsure <kbd>U</kbd></button>
@@ -329,6 +437,8 @@ export interface Decision {
   decision: 'approved' | 'change' | 'rejected' | 'unsure';
   seconds: number;
   note: string;
+  /** With "change": the question's new words, when the person typed them. */
+  edit?: QuestionEdit;
 }
 
 export interface DecisionFile {
@@ -338,9 +448,33 @@ export interface DecisionFile {
   decisions: Decision[];
 }
 
+/** New words as they came from the page, or null when they are not a whole question. */
+function wholeEdit(edit: Partial<QuestionEdit>): QuestionEdit | null {
+  const text = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(text).filter(Boolean) : []);
+  const stem = text(edit.stem);
+  if (edit.format === 'multiple_choice') {
+    const choices = Object.fromEntries(LETTERS.map((l) => [l, text(edit.choices?.[l])])) as NonNullable<QuestionEdit['choices']>;
+    const letter = LETTERS.find((l) => l === edit.answerLetter);
+    // The answer line's own text is worked out from the marked choice (checks.ts, tidy).
+    return stem && letter && LETTERS.every((l) => choices[l]) ? { format: 'multiple_choice', stem, choices, answerLetter: letter, answer: '', accept: [], reject: [] } : null;
+  }
+  return stem && text(edit.answer) ? { format: 'short_answer', stem, answer: text(edit.answer), accept: list(edit.accept), reject: list(edit.reject) } : null;
+}
+
+/** The form a question has, by its words. */
+export const formOf = (q: Pick<QuestionText, 'format' | 'stem'>): Form => (isIdentifyAll(q.stem) ? 'identify_all' : isRank(q.stem) ? 'rank' : q.format);
+
+/** A question with a person's new words in it, ready for the checks. An Energy question keeps the dated item its opening rests on. */
+export function editedDraft(r: BankRecord, edit: QuestionEdit): Draft {
+  const question: QuestionText = { kind: r.question.kind, subject: r.question.subject, ...edit };
+  const item = r.slot?.newsId ? r.sources.find((s) => s.published) : undefined;
+  return tidy({ question, level: r.level, ...(r.slot ? { tier: r.slot.tier } : {}), form: formOf(question), ...(item ? { sources: [{ title: item.title, url: item.url, published: item.published! }] } : {}), ...(r.asOf ? { asOf: r.asOf } : {}) }).draft;
+}
+
 /**
  * The ledger with a person's decisions in it, and those that could not be used. A rejected question leaves its round.
- * One that needs a change is not approved: it waits, with what was asked, until its new words have been checked.
+ * One that needs a change is not approved: it waits, with its new words or what was asked, for revise.ts.
  */
 export function withDecisions(records: readonly BankRecord[], file: DecisionFile): { records: BankRecord[]; refused: Array<{ id: string; why: string }> } {
   if (!file.by?.trim()) throw new Error('The decisions do not say who made them.');
@@ -353,11 +487,16 @@ export function withDecisions(records: readonly BankRecord[], file: DecisionFile
       refused.push({ id: d.id, why: why ?? '' });
       continue;
     }
-    const review = { by: file.by.trim(), at: file.savedAt, seconds: d.seconds, ...(d.note ? { note: d.decision === 'change' ? `Change asked for: ${d.note}` : d.note } : {}) };
+    const edit = d.decision === 'change' && d.edit ? wholeEdit(d.edit) : null;
+    if (d.decision === 'change' && (d.edit ? !edit : !d.note?.trim())) {
+      refused.push({ id: d.id, why: d.edit ? 'its new words are not a whole question' : 'it does not say what should change' });
+      continue;
+    }
+    const review = { by: file.by.trim(), at: file.savedAt, seconds: d.seconds, ...(d.note ? { note: d.note } : {}) };
     const { ended: _ended, ...rest } = r;
     if (d.decision === 'approved') byId.set(d.id, { ...rest, status: r.place ? 'approved' : 'spare', review: { ...review, decision: 'approved' } });
     else if (d.decision === 'rejected') byId.set(d.id, { ...rest, status: 'rejected', ended: { step: 'review', reason: d.note || 'Rejected by the reviewer.' }, review: { ...review, decision: 'rejected' } });
-    else byId.set(d.id, { ...rest, status: r.place ? 'placed' : 'spare', review: { ...review, decision: 'unsure' } });
+    else byId.set(d.id, { ...rest, status: r.place ? 'placed' : 'spare', review: { ...review, decision: d.decision, ...(edit ? { edit } : {}) } });
   }
   return { records: records.map((r) => byId.get(r.id)!), refused };
 }
@@ -381,7 +520,7 @@ async function main(): Promise<void> {
     // Loaded here: packet.ts takes the page from this file.
     const { writeRounds } = await import('./packet');
     const dir = path.join(BANK_DIR, 'rounds', again);
-    writeRounds(dir, JSON.parse(readFileSync(plan, 'utf8')), readLedger(LEDGER_FILE).filter((r) => r.made.run === again));
+    writeRounds(dir, JSON.parse(readFileSync(plan, 'utf8')), readLedger(LEDGER_FILE));
     console.log(`Packets and review page: ${dir}`);
     return;
   }
@@ -393,6 +532,15 @@ async function main(): Promise<void> {
   const c = reviewCounts(file);
   console.log(`${c.questions} decisions by ${file.by}: ${c.approved} approved, ${c.change} need a change, ${c.rejected} rejected, ${c.unsure} unsure. ${c.minutes} minutes, ${c.medianSeconds} seconds for the middle question.`);
   for (const r of refused) console.log(`  Not used: ${r.id}, because ${r.why}.`);
+  // What the free checks say of the new words, before anything is paid for.
+  const rules = { profile: loadProfile(), labs: loadLabs() };
+  const used = new Set(file.decisions.map((d) => d.id));
+  const waiting = records.filter((r) => used.has(r.id) && r.review?.decision === 'change');
+  for (const r of waiting) {
+    const errors = r.review!.edit ? checkQuestion(editedDraft(r, r.review!.edit), rules).filter((f) => f.level === 'error') : [];
+    if (errors.length) console.log(`  The new words of ${r.id} break a house rule: ${errors.map((f) => f.message).join(' ')}`);
+  }
+  if (waiting.length + c.rejected) console.log(`Next: npm run gen:revise -- --name ${file.review.replace(/-review-\d+$/, '')}   (checks the changes and fills the places of what was rejected; paid)`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

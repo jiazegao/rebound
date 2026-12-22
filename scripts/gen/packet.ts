@@ -20,10 +20,14 @@ import type { RunPlan } from './round';
 import type { BankRecord } from './types';
 
 export const PACKET_LICENSE = 'Private to the team. Do not redistribute.';
-/** What each question says of itself, before and after a person has approved it. */
+/**
+ * What each question says of itself, before and after a person has approved it. It says who did what: the person who
+ * reviewed the first rounds read them for their wording and took the facts on trust, so "checked by a person" would
+ * have claimed too much. Say more only when someone has checked the facts.
+ */
 export const CREDIT = {
-  approved: 'Rebound original: written with AI and checked by a person. Not an official National Science Bowl question.',
-  waiting: 'Rebound original, written with AI and NOT yet checked by a person. Not an official National Science Bowl question.',
+  approved: 'Rebound original: written and fact-checked by AI, with its wording reviewed by a person. Not an official National Science Bowl question.',
+  waiting: 'Rebound original: written and fact-checked by AI, and NOT yet reviewed by a person. Not an official National Science Bowl question.',
 } as const;
 
 /** Whether every check and a person have passed a question as it stands. */
@@ -84,12 +88,25 @@ export function roundPacket(records: readonly BankRecord[], round: string, label
   return toQuestionSetDoc(roundSet(records, round, label), exportedAt ? { exportedAt } : {});
 }
 
-/** Write a run's packets and its review page into a folder. Spares go on the page after the rounds, for a person to fall back on. */
-export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds'>, records: readonly BankRecord[]): void {
+/**
+ * Write a run's packets and its review page into a folder, from the whole ledger. Spares go on the page after the
+ * rounds, for a person to fall back on. Each time the run has been put right after a review, a further page holds only
+ * what no person has decided yet: review-2.html, then review-3.html. Returns its name, or null when there is none.
+ */
+export function writeRounds(dir: string, plan: Pick<RunPlan, 'name' | 'rounds' | 'revisions'>, records: readonly BankRecord[]): string | null {
   mkdirSync(dir, { recursive: true });
   const rounds = plan.rounds.map(({ round }) => ({ id: `${plan.name}-${round}`, label: `Round ${round}` }));
   for (const { id, label } of rounds) writeFileSync(path.join(dir, `${id}.nsb.json`), `${JSON.stringify(roundPacket(records, id, `${plan.name}, ${label.toLowerCase()}`), null, 1)}\n`);
   const library = new Map(loadLibrary().map((x) => [x.question.id, x.question]));
-  const groups = [...rounds.map(({ id, label }) => ({ label, records: roundRecords(records, id) })), { label: 'Spares', records: records.filter((r) => r.status === 'spare') }];
-  writeFileSync(path.join(dir, 'review.html'), reviewPage(plan.name, groups, (id) => library.get(id), { profile: loadProfile(), labs: loadLabs() }));
+  const groups = [...rounds.map(({ id, label }) => ({ label, records: roundRecords(records, id) })), { label: 'Spares', records: records.filter((r) => r.status === 'spare' && r.made.run === plan.name) }];
+  const page = (name: string, some: typeof groups, title?: string) => reviewPage(name, some, (id) => library.get(id), { profile: loadProfile(), labs: loadLabs() }, title);
+  writeFileSync(path.join(dir, 'review.html'), page(plan.name, groups));
+  const n = 1 + (plan.revisions?.length ?? 0);
+  // One that waits for a change waits for revise.ts, not for the person.
+  const open = groups.map((g) => ({ ...g, records: g.records.filter((r) => !r.review || r.review.decision === 'unsure') }));
+  const count = open.reduce((a, g) => a + g.records.length, 0);
+  if (n === 1 || count === 0) return null;
+  const name = `${plan.name}-review-${n}`;
+  writeFileSync(path.join(dir, `review-${n}.html`), page(name, open, `${plan.name}: ${count} question${count === 1 ? '' : 's'} to read again`));
+  return `review-${n}.html`;
 }

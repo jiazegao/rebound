@@ -118,14 +118,20 @@ export interface CheckResult {
   details?: unknown;
 }
 
+/** New words for a question, as a person types them on the review page. */
+export type QuestionEdit = Omit<QuestionText, 'kind' | 'subject' | 'notes'>;
+
 export interface Review {
   /** The person who signed off. */
   by: string;
   at: string;
-  decision: 'approved' | 'edited' | 'rejected' | 'unsure';
+  /** "change": it needs other words. It is not approved until they have passed the checks and been read again (revise.ts). */
+  decision: 'approved' | 'change' | 'rejected' | 'unsure';
   /** How long they looked at it. */
   seconds?: number;
   note?: string;
+  /** With "change": the new words, when the person typed them. Without them the note says what is wanted. */
+  edit?: QuestionEdit;
 }
 
 /** One line of the ledger: everything known about one question, from idea to play. */
@@ -135,7 +141,7 @@ export interface BankRecord {
   rev: number;
   status: Status;
   level: Level;
-  /** Why it was rejected or retired, and at which step. */
+  /** Why it was rejected or retired, and at which step. On a question that waits: why the change a person asked for did not pass. */
   ended?: { step: string; reason: string };
   slot?: Slot;
   idea?: Idea;
@@ -151,6 +157,8 @@ export interface BankRecord {
   remarks?: string[];
   /** The question before the second look mended it, with what the checks said of it then. */
   before?: { question: QuestionText; doubts: string[]; fix: { stem: string; accept: string[]; reject: string[] }; reason: string; checks: Partial<Record<CheckName, CheckResult>> };
+  /** What it said at each revision before this one, oldest first, with the review that asked for the change. */
+  earlier?: Array<{ rev: number; question: QuestionText; review?: Review }>;
   /** The round it is in, from the day it is placed there, and its place: "b07" is that round's seventh bonus. */
   place?: { round: string; slot: string };
   review?: Review;

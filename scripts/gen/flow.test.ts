@@ -14,9 +14,10 @@ const slot = (id: string, more: Partial<Slot> = {}): Slot => ({ id, level: 'HS',
 const idea = (answer: string, relation: ScreenedIdea['relation'], dropped?: string): ScreenedIdea => ({ idea: { answer, fact: `About ${answer}.`, cue: 'A cue.' }, relation, match: '', reason: '', ...(dropped ? { dropped } : {}) });
 
 describe('grouping slots for ideas', () => {
-  it('asks for the slots of a topic together, two at most, and for each Energy slot alone', () => {
+  it('asks for the slots of a kind and topic together, two at most, and for each Energy slot alone', () => {
     const groups = ideaGroups([slot('t01'), slot('b01'), slot('t02', { topic: 'biology.cells' }), slot('b02'), slot('t04', { subject: 'energy', topic: 'energy.solar' }), slot('b04', { subject: 'energy', topic: 'energy.solar' })]);
-    expect(groups.map((g) => g.map((s) => s.id))).toEqual([['t01', 'b01'], ['b02'], ['t02'], ['t04'], ['b04']]);
+    expect(groups.map((g) => g.map((s) => s.id))).toEqual([['t01'], ['b01', 'b02'], ['t02'], ['t04'], ['b04']]);
+    expect(ideaGroups([slot('t01'), slot('t07'), slot('t13')]).map((g) => g.map((s) => s.id))).toEqual([['t01', 't07'], ['t13']]);
   });
 });
 
@@ -33,6 +34,17 @@ describe('choosing a slot’s idea', () => {
     expect(chooseIdeas(ideas, new Set(['mitosis']))).toEqual({ chosen: ideas[1]!.idea });
     expect(ideas[0]!.dropped).toMatch(/same answer/);
     expect(chooseIdeas([idea('X', 'same', 'repeat')], new Set())).toEqual({});
+  });
+
+  it('takes the idea rated nearest a slot’s aim first, and only then the furthest from the library', () => {
+    const rated = (answer: string, rating: number | null, relation: ScreenedIdea['relation'] = 'new') => ({ ...idea(answer, relation), rating });
+    const ideas = () => [rated('Four', 4), rated('One', 1, 'related'), rated('Two', 2), rated('Unrated', null)];
+    // One rated 1 and one that could not be rated are as far off, and then "new" comes before "related".
+    expect(chooseIdeas(ideas(), new Set(), 2)).toMatchObject({ chosen: { answer: 'Two' }, spare: { answer: 'Unrated' } });
+    expect(chooseIdeas(ideas(), new Set(), 4).chosen!.answer).toBe('Four');
+    // One that could not be rated counts as the middle.
+    expect(chooseIdeas(ideas(), new Set(), 3).chosen!.answer).toBe('Unrated');
+    expect(chooseIdeas(ideas(), new Set()).chosen!.answer).toBe('Four');
   });
 });
 
@@ -80,8 +92,8 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     const { send, asked } = sender({});
     const { runs, costs } = await makeDrafts(slots, models, { ...base, send });
     expect(runs.map((r) => r.outcome)).toEqual(Array(8).fill('passed'));
-    // Four topics, so four idea requests; three ideas a slot, each screened; the first of each repeats the library.
-    expect(asked.ideas).toHaveLength(4);
+    // Four topics, each with a toss-up and a bonus, so eight idea requests; three ideas a slot, each screened; the first of each repeats the library.
+    expect(asked.ideas).toHaveLength(8);
     expect(asked['idea-screen']).toHaveLength(24);
     expect(runs.every((r) => r.ideas[0]!.dropped && r.chosen === r.ideas[2]!.idea && r.spare === r.ideas[1]!.idea)).toBe(true);
     // The writer is shown library questions near its idea, and the checkers only the question.
@@ -96,8 +108,8 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     // No anchors were given, so nothing was rated.
     expect(asked.rate).toBeUndefined();
     expect(runs[0]!.rating).toBeUndefined();
-    expect(costs.ideas).toMatchObject({ model: 'claude-opus-5-5', calls: 4 });
-    expect(costs.ideas!.cost).toBeCloseTo(0.04, 6);
+    expect(costs.ideas).toMatchObject({ model: 'claude-opus-5-5', calls: 8 });
+    expect(costs.ideas!.cost).toBeCloseTo(0.08, 6);
     expect(costs.solve).toMatchObject({ model: 'claude-sonnet-5-5', calls: 8 });
     expect(costs['idea-screen']!.usage.input).toBe(24_000);
   }, 60_000);
@@ -364,9 +376,61 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     const { send, asked } = sender({});
     const start = new Map([['t01', { answer: 'A spare', fact: 'A spare fact about cells.', cue: 'By its cue.' }]]);
     const { runs } = await makeDrafts(slots.slice(0, 3), all, { ...whole, send, start });
-    expect(asked.ideas!.map((r) => r.id)).toEqual(['ideas-b01', 'ideas-t02']);
+    expect(asked.ideas!.map((r) => r.id).sort()).toEqual(['ideas-b01', 'ideas-t02']);
     expect(asked.write![0]!.user).toContain('Fact tested: A spare fact about cells.');
     expect(runs[0]!).toMatchObject({ outcome: 'passed', ideas: [], chosen: { answer: 'A spare' } });
+  }, 60_000);
+
+  it('has the ideas of a slot with an aim rated by the model on this computer, and writes the nearest', async () => {
+    const { send, asked } = sender({ idea: () => 'new', ideaRating: (_s, n) => [4, 5, 2][n - 1]! });
+    const aim = (s: Slot) => (s.kind === 'tossup' ? 2 : undefined);
+    const { runs, costs } = await makeDrafts(slots, { ...all, ideaRater: LOCAL_MODEL }, { ...whole, send, aim });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    // Only the toss-ups have an aim. Each of their three ideas is rated, and the third is the easy one.
+    expect(asked['idea-rate']!.map((r) => r.id)).toEqual(['t01', 't02', 't03', 't05'].flatMap((s) => [1, 2, 3].map((n) => `ir-${s}-${n}`)));
+    expect(asked['idea-rate']!.every((r) => r.model === LOCAL_MODEL && r.user.startsWith('TOSS-UP, planned and not written yet'))).toBe(true);
+    expect(by.t01!.chosen!.answer).toBe('Answer 3 of slot t01');
+    expect(by.t01!.ideas.map((i) => i.rating)).toEqual([4, 5, 2]);
+    expect(by.b01!.chosen!.answer).toBe('Answer 1 of slot b01');
+    expect(costs['idea-rate']).toMatchObject({ model: LOCAL_MODEL, calls: 12 });
+    // Without a model to rate them the aim is left alone.
+    const plain = sender({ idea: () => 'new' });
+    expect((await makeDrafts(slots, all, { ...whole, send: plain.send, aim })).runs[0]!.chosen!.answer).toBe('Answer 1 of slot t01');
+    expect(plain.asked['idea-rate']).toBeUndefined();
+  }, 60_000);
+
+  it('takes a question a person has worded straight to the checks, and rewrites nothing in it', async () => {
+    const { send, asked } = sender({});
+    const words = (id: string, stem: string, answer: string) => ({ draft: { question: { kind: 'tossup' as const, subject: 'biology' as const, format: 'short_answer' as const, stem, answer, accept: [], reject: [] }, level: 'HS' as const, form: 'short_answer' as const }, why: 'By rule.', whyNot: [], working: '', timeTied: false, problem: '', id });
+    const given = new Map([
+      ['t01', words('t01', 'What single word names the zebra alphat01 betat01 gammat01 of slot t01?', 'ZEDT01')],
+      ['t03', words('t03', 'What law of reflection says that the angle of reflection equals the angle of incidence?', 'LAW OF REFLECTION')],
+    ]);
+    const { runs } = await makeDrafts([slot('t01'), slot('t03'), slot('b01')], all, { ...whole, send, given });
+    const [sound, broken, usual] = runs;
+    expect(sound).toMatchObject({ outcome: 'passed', ideas: [], repaired: false });
+    expect(sound!.written!.draft.question.stem).toBe('What single word names the zebra alphat01 betat01 gammat01 of slot t01?');
+    expect(Object.keys(sound!.checks).sort()).toEqual(['difficulty', 'original', 'solve', 'solve-2', 'source', 'style']);
+    // What breaks a house rule goes back to the person as it is: no repair, and no paid check.
+    expect(broken!.ended).toEqual({ stage: 'style', reason: 'answer-given-away' });
+    expect(usual!.outcome).toBe('passed');
+    expect(asked.ideas!.map((r) => r.id)).toEqual(['ideas-b01']);
+    expect(asked.write!.map((r) => r.id)).toEqual(['write-b01']);
+    expect(asked.repair).toBeUndefined();
+    expect(asked.solve!.map((r) => r.id)).toEqual(['solve-t01', 'solve-b01']);
+  }, 60_000);
+
+  it('has the writer make a change a reviewer asked for in a note', async () => {
+    const { send, asked } = sender({ wordy: { t01: 'sound' } });
+    const question: QuestionText = { kind: 'tossup', subject: 'biology', format: 'short_answer', stem: 'What was it before?', answer: 'BEFORE', accept: [], reject: [] };
+    const start = new Map([['t01', { answer: 'Before', fact: 'The fact it tests.', cue: 'Its cue.' }]]);
+    const { runs } = await makeDrafts([slot('t01', { form: 'multiple_choice', letter: 'Z' })], all, { ...whole, send, start, change: new Map([['t01', { question, note: 'Make it multiple choice.' }]]) });
+    expect(asked.write!.map((r) => [r.id, r.step])).toEqual([['write-t01', 'change']]);
+    expect(asked.write![0]!.user).toContain('<what_the_reviewer_asks>\nMake it multiple choice.');
+    expect(runs[0]!).toMatchObject({ outcome: 'passed' });
+    expect(runs[0]!.written!.draft.question).toMatchObject({ format: 'multiple_choice', answerLetter: 'Z' });
+    // Its length is the reviewer's business.
+    expect(asked.repair).toBeUndefined();
   }, 60_000);
 
   it('refuses an Energy slot with no news item, and checkers that are kin', async () => {

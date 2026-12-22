@@ -21,12 +21,15 @@
  * An auditor's word is not the last: judges disagree about what counts as the same fact. With --confirm a second auditor
  * is asked about the questions the first called repeats, without being told that they were.
  *
- * What each question is stays in the bank folder. The summary in data/trials/ has counts and costs only.
+ * What each question is stays in the bank folder. The summary in data/trials/ has counts and costs only. The scores of
+ * DOE's questions are kept there too, by their public ids (doe-rate.<rater>.blind-<run>.json): each test adds to what a
+ * round is held to (assemble.ts, doeReference).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoreSubject, Question, QuestionKind } from '../../../src/core/schema';
+import type { DoeRating } from '../assemble';
 import { BANK_DIR, readLedger } from '../ledger';
 import { eligible, loadLibrary, tierOf, type LibraryQuestion } from '../library';
 import { LOCAL_MODEL, modelFamily, type ModelApi, type ModelReply } from '../llm';
@@ -160,8 +163,17 @@ export async function blindTest(name: string, args: TrialArgs, api?: ModelApi) {
   keep(name, 'blind-test', items.map((i) => ({ id: i.id, from: i.from, source: i.source, first: first.rows.get(i.id), second: second.rows.get(i.id), rating: score(i), ruling: rulings.get(i.id) })));
   const line = (who: string, v: typeof ours) => `  ${who}: first solver agrees ${(100 * v.firstSolver.agrees).toFixed(1)}%, doubts ${(100 * v.firstSolver.doubted).toFixed(1)}%; second agrees ${(100 * v.secondSolver.agrees).toFixed(1)}%, doubts ${(100 * v.secondSolver.doubted).toFixed(1)}%; both disagree with the key ${v.bothDisagree}; mean rating ${v.rating.mean}`;
   console.log(`\nBlind test of ${name}: ${ours.questions} of ours, ${doe.questions} of DOE's.\n${line('Ours', ours)}\n${line('DOE', doe)}\n  Rating gap ${summary.ratingGap}. Second look at the ${doubted.length} of ours now doubted: ${JSON.stringify(summary.ruled)}. Former lab names: ${summary.formerLabNames}.`);
-  if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`blind.${name}`, summary))}`);
+  if (!args.limit) {
+    writeSummary(`doe-rate.${MODELS.checker}.blind-${name}`, controlRatings(name, items.map((i) => ({ item: i, score: score(i) }))));
+    console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`blind.${name}`, summary))}`);
+  }
   return summary;
+}
+
+/** The rater's scores for DOE's questions in a blind test, in the shape of its trial on the DOE sample (doe.ts --rate). */
+export function controlRatings(name: string, rated: ReadonlyArray<{ item: Pick<Item, 'from' | 'source' | 'subject' | 'kind'>; score: number | null }>) {
+  const results = rated.filter(({ item }) => item.from === 'doe').map(({ item, score }): DoeRating => ({ id: item.source, level: 'HS', tier: 'late', subject: item.subject, kind: item.kind, score }));
+  return { about: 'The rater\'s scores for the DOE questions set beside a run in its blind test (scripts/gen/trials/blind.ts --test), as in doe-rate.*.json: rounds 11 and later of the 2014–22 sets. Rounds are held to these and the trial\'s together.', name, model: MODELS.checker, prompt: RATE_PROMPT, results: results.sort((a, b) => a.id.localeCompare(b.id)) };
 }
 
 /** How deep each of the audit's searches goes. The pipeline's own takes 20 from each list, for the question's words alone. */
