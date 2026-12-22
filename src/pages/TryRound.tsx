@@ -25,7 +25,7 @@ import { heardLedger, usePlayerModel } from '../lib/learning';
 import { catalogById, loadCatalog, loadConceptIndex, loadQuestions, loadSetById, setGroups, setLabel, useCatalog, useIndex, useTeamLevel } from '../lib/library';
 import { topicById } from '../core/taxonomy';
 import { MAX_SPEECH_WPM } from '../core/speech';
-import { buildReading, lettersPerMinute, readingDurationMs, revealedCount, wpmFor, type Reading } from '../lib/reading';
+import { buildReading, lettersPerMinute, readingDurationMs, revealedCount, type Reading } from '../lib/reading';
 import { href } from '../lib/router';
 import { signInHref } from '../components/Gates';
 import { addAttempt, completeAssignment, completePlanItem, getData, markSeen, updateSettings, useData } from '../lib/store';
@@ -49,7 +49,7 @@ interface Item {
 type Step =
   /** Read aloud: the question's recording is being made or fetched before its reading starts. */
   | { kind: 'preparing'; which: 'tossup' | 'bonus' }
-  /** `plan`: read aloud (how, and how long the reading lasts). */
+  /** `plan`: read aloud, and how. */
   | { kind: 'tossup_reading'; startedAt: number; plan?: ReadingPlan }
   | { kind: 'tossup_open'; openedAt: number }
   | { kind: 'tossup_answering'; interrupt: boolean; latencyMs: number | null; shownChars: number; buzzedAt: number; typingAt: number | null }
@@ -567,8 +567,13 @@ function firstStep(item: Item, aloud: boolean): Step {
   return readingStep(item.bonusOnly ? 'bonus' : 'tossup', aloud);
 }
 
-/** Read aloud: the voice starts this long after the question is ready, so its first words are not lost. */
-const LEAD_MS = 300;
+/**
+ * Read aloud: the voice starts this long after the question is ready. Until then the device plays silence, which wakes
+ * a sound output that has gone to sleep (a laptop, wireless headphones), so that the first words are not lost.
+ */
+const VOICE_LEAD_MS = 1000;
+/** A question that shows as text instead starts sooner: it has nothing to wake. */
+const TEXT_LEAD_MS = 300;
 
 /** Read aloud: what shows in place of the question while it is heard (its text comes with the answer). */
 function Listening({ step }: { step: Step }) {
@@ -643,19 +648,26 @@ function Play({
     [playerId],
   );
 
-  /** How long a reading lasts: read aloud, as its plan says (a recording sets its own length). */
-  const lasts = (st: { plan?: ReadingPlan }, reading: Reading) => st.plan?.durationMs ?? readingDurationMs(reading, wpm);
-  /** The text's pace: in step with the reading, for a question read aloud that shows as text after all. */
-  const pace = (st: { plan?: ReadingPlan }, reading: Reading) => (st.plan ? wpmFor(reading, st.plan.durationMs) : wpm);
+  /** What became of the recording being read, once it is over (null while it goes on, and for text). */
+  const outcome = speech?.outcome && 'startedAt' in step && speech.outcome.startedAt === step.startedAt ? speech.outcome : null;
+  /**
+   * When the reading on screen ended; null while it goes on. A recording ends when its last word has been said, however
+   * long this device took over it; text ends once its time has passed.
+   */
+  const readingEnd = (st: { startedAt: number; plan?: ReadingPlan }, reading: Reading): number | null => {
+    if (st.plan?.voice === 'recorded') return outcome?.how === 'said' ? outcome.at : null;
+    const end = st.startedAt + readingDurationMs(reading, wpm);
+    return now >= end ? end : null;
+  };
   const shownTossup =
     step.kind === 'tossup_reading'
-      ? revealedCount(tossupReading, now - step.startedAt, pace(step, tossupReading))
+      ? revealedCount(tossupReading, now - step.startedAt, wpm)
       : step.kind === 'tossup_answering'
         ? step.shownChars
         : tossupLength;
-  const shownBonus = step.kind === 'bonus_reading' && bonusReading ? revealedCount(bonusReading, now - step.startedAt, pace(step, bonusReading)) : bonusLength;
+  const shownBonus = step.kind === 'bonus_reading' && bonusReading ? revealedCount(bonusReading, now - step.startedAt, wpm) : bonusLength;
   // Read aloud, the question's text is hidden until its answer, unless it cannot be heard.
-  const hidden = aloud && !asText && !speech?.unheard;
+  const hidden = aloud && !asText;
 
   // Read aloud: have the next questions recorded ahead, so each is ready when its turn comes.
   useEffect(() => {
@@ -666,7 +678,7 @@ function Play({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
-  // Read aloud: once a question is ready (its recording made and fetched, or the device's voice), its reading starts.
+  // Read aloud: once a question is ready (its recording is here, or there is none), its reading starts.
   useEffect(() => {
     if (step.kind !== 'preparing' || !speech) return;
     const which = step.which;
@@ -675,8 +687,8 @@ function Play({
     let live = true;
     void speech.plan(q, wpm).then((plan) => {
       if (!live) return;
-      const startedAt = Date.now() + LEAD_MS;
-      setAsText(plan.voice === 'text' ? (plan.why ?? 'unrecorded') : null);
+      const startedAt = Date.now() + (plan.voice === 'recorded' ? VOICE_LEAD_MS : TEXT_LEAD_MS);
+      setAsText(plan.voice === 'text' ? plan.why : null);
       setStep(which === 'bonus' ? { kind: 'bonus_reading', startedAt, plan } : { kind: 'tossup_reading', startedAt, plan });
       if (which === 'bonus') setTimeout(() => inputRef.current?.focus(), 0);
     });
@@ -686,24 +698,32 @@ function Play({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, index]);
 
-  // Read aloud: the voice follows the reading; a buzz or an answer stops it; the end of the reading lets it finish.
+  // Read aloud: the sound wakes while a question gets ready, and its recording starts with its reading; a buzz or an
+  // answer stops it.
   const voiceKey = step.kind === 'tossup_reading' || step.kind === 'bonus_reading' ? `${step.kind}:${step.startedAt}` : step.kind;
   useEffect(() => {
     if (!speech) return;
-    if ((step.kind === 'tossup_reading' || step.kind === 'bonus_reading') && step.plan) {
-      const q = step.kind === 'bonus_reading' ? bonus : tossup;
-      if (q) speech.read({ q, plan: step.plan, startedAt: step.startedAt, wpm });
-    } else if (step.kind === 'tossup_open' || step.kind === 'bonus_open') speech.read(null, 'finish');
-    else speech.read(null, 'stop');
+    if (step.kind === 'preparing') speech.wake();
+    else if ((step.kind === 'tossup_reading' || step.kind === 'bonus_reading') && step.plan?.voice === 'recorded') {
+      speech.read({ startedAt: step.startedAt, audio: step.plan.audio });
+    } else speech.quiet();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceKey]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => speech?.read(null, 'stop'), []);
+  useEffect(() => () => speech?.quiet(), []);
+
+  // Read aloud: a recording that will not play after all. The question starts again, as text.
+  useEffect(() => {
+    if (outcome?.how !== 'unplayable' || (step.kind !== 'tossup_reading' && step.kind !== 'bonus_reading')) return;
+    setAsText('unplayable');
+    setStep({ kind: step.kind, startedAt: Date.now() + TEXT_LEAD_MS, plan: { voice: 'text', why: 'unplayable' } });
+  }, [outcome, step]);
 
   // Automatic transitions: the end of the reading opens the window; windows and the answer timer run out.
   useEffect(() => {
-    if (step.kind === 'tossup_reading' && now - step.startedAt >= lasts(step, tossupReading)) {
-      setStep({ kind: 'tossup_open', openedAt: step.startedAt + lasts(step, tossupReading) });
+    if (step.kind === 'tossup_reading') {
+      const end = readingEnd(step, tossupReading);
+      if (end !== null) setStep({ kind: 'tossup_open', openedAt: end });
     } else if (step.kind === 'tossup_open' && now - step.openedAt >= TOSSUP_WINDOW_S * 1000) {
       setTally((t) => ({ ...t, tossupsHeard: t.tossupsHeard + 1, missed: [...t.missed, tossup] }));
       setStep({ kind: 'tossup_result', response: '', result: null, interrupt: false, latencyMs: null, decided: false });
@@ -711,13 +731,14 @@ function Play({
       const elapsed = now - step.buzzedAt;
       if (step.typingAt === null && !response.trim() && elapsed >= ANSWER_START_S * 1000) stall();
       else if (elapsed >= ANSWER_TOTAL_S * 1000) submitTossup(response, true);
-    } else if (step.kind === 'bonus_reading' && bonusReading && now - step.startedAt >= lasts(step, bonusReading)) {
-      setStep({ kind: 'bonus_open', openedAt: step.startedAt + lasts(step, bonusReading) });
+    } else if (step.kind === 'bonus_reading' && bonusReading) {
+      const end = readingEnd(step, bonusReading);
+      if (end !== null) setStep({ kind: 'bonus_open', openedAt: end });
     } else if (step.kind === 'bonus_open' && now - step.openedAt >= BONUS_WINDOW_S * 1000) {
       submitBonus(response);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, step]);
+  }, [now, step, outcome]);
 
   const buzz = useCallback(() => {
     const buzzedAt = Date.now();
@@ -940,14 +961,14 @@ function Play({
       )}
 
       <div className="stack" style={{ marginTop: '1rem' }}>
-        {aloud && step.kind !== 'preparing' && step.kind !== 'tossup_result' && step.kind !== 'bonus_result' && (asText || speech?.unheard) && (
+        {aloud && asText && step.kind !== 'preparing' && step.kind !== 'tossup_result' && step.kind !== 'bonus_result' && (
           <p className="small muted" style={{ margin: 0 }}>
-            {asText ? textReason(asText) : 'This question’s recording wouldn’t play, so it shows as text.'}
+            {textReason(asText)}
           </p>
         )}
         {speech?.blocked && (
           <Notice kind="warn">
-            Your browser is waiting for a tap before it plays sound.{' '}
+            The sound is waiting for a tap.{' '}
             <button className="btn btn-small" onClick={speech.allow}>
               Turn on the sound
             </button>

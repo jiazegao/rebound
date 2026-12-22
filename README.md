@@ -220,7 +220,7 @@ src/lib/             browser-side helpers: the in-memory store (store.ts), the s
                      records.ts and the copy kept on the device in deviceCopy.ts), teammates' practice for team pages
                      (teammates.ts), library loading, learning glue,
                      stats, router, sound, the service worker (offline.ts), the remote room client (room.ts), reading
-                     aloud (voice.ts: the index of Rebound's recordings; recorded.ts: playing them in step), visual questions
+                     aloud (voice.ts: the index of Rebound's recordings; recorded.ts: playing them), visual questions
                      (visuals.ts: generated, photo set and team-made; visualPool.ts; images.ts), Word export (docx.ts,
                      loaded only when someone downloads), AI help requests (ai.ts)
 src/pages/           one file per page

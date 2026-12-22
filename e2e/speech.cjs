@@ -7,8 +7,8 @@
  * Workers' addresses, served to the pages with no network. The host's page finds each question's recording and sends
  * it with the match; the lobby needs no wait; both players' pages play each recording in step (a stand-in for the
  * audio element's play() records what it is told), and nothing of the question shows until it is over. The first
- * bonus has no recording, so it shows as text and says why. A third player's device cannot reach the voice: it shows
- * the text, and the others see that.
+ * bonus has no recording, so it shows as text and says why. One player's sound is slow to start: it catches up without
+ * a break. A third player's device cannot reach the voice: it shows the text, and the others see that.
  *
  * Uses the small fixture question set, like the other tests.
  */
@@ -75,8 +75,9 @@ async function main() {
     accounts.push(hana, paul, owen);
     // The first bonus has no recording: it shows as text for everyone.
     const voice = V.standInVoice({ unrecorded: ['doe-hs-99-r01-b01'] });
-    const open = async (account, reachable = true) => {
+    const open = async (account, { reachable = true, slow = false } = {}) => {
       const ctx = await A.signedInContext(browser, account);
+      if (slow) await ctx.addInitScript(V.slowSound, { start: 600, move: 400 });
       await ctx.addInitScript(recordPlays);
       await V.useStandInVoice(ctx, voice, { reachable });
       const page = await ctx.newPage();
@@ -92,9 +93,10 @@ async function main() {
       return page;
     };
     const host = await open(hana);
-    const player = await open(paul);
+    // Paul's sound takes a moment to start, as on an iPad.
+    const player = await open(paul, { slow: true });
     // Owen's device cannot reach Rebound's voice (offline, or a network that blocks it).
-    const offline = await open(owen, false);
+    const offline = await open(owen, { reachable: false });
     let roomId = '';
 
     await step('the host opens a team match read aloud from Play online, with each question’s recording', async () => {
@@ -154,6 +156,8 @@ async function main() {
 
     await step('once it is over, the toss-up’s text shows with its answer; the bonus has no recording, so it shows as text', async () => {
       await player.getByText(/s left$/).waitFor({ timeout: 30000 });
+      const { jumps } = await player.evaluate(() => window.__sound);
+      if (jumps !== 0) throw new Error(`the recording jumped ${jumps} times on a device whose sound is slow to start`);
       await player.getByRole('button', { name: /Buzz/ }).click();
       await player.getByLabel(/^Your answer/).fill('phenotype');
       await player.keyboard.press('Enter');

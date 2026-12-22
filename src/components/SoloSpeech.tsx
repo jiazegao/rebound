@@ -1,14 +1,14 @@
 /**
  * Solo practice read aloud (Practice → Solo practice, "Read aloud"): each question is said instead of shown, and its
  * text appears with the answer. It plays from its recording in Rebound's voice (src/lib/voice.ts), fetched a few
- * questions ahead, on a timeline that starts when the question does, so the page knows when the reading ends (the
- * buzzers' window opens) and whether a buzz interrupted it. A question with no recording (a team's own packet, say),
- * or one that cannot be fetched (offline), shows as text, as in the other mode. Signing in is not needed.
+ * questions ahead, from its first word to its last; the page waits for that (`outcome`) before the buzzers' window
+ * opens, so a device whose sound is slow to start loses nothing. A question with no recording (a team's own packet,
+ * say), or one that cannot be fetched (offline) or played, shows as text, as in the other mode. Signing in is not
+ * needed.
  */
 import { useEffect, useRef, useState } from 'react';
 import { playbackRate } from '../core/speech';
 import type { Question } from '../core/schema';
-import { buildReading, readingDurationMs } from '../lib/reading';
 import { RecordedReader } from '../lib/recorded';
 import { fetchRecording, loadVoiceIndex, lookupRecording, recordingUrl, type VoiceIndex } from '../lib/voice';
 import { Notice } from './ui';
@@ -35,25 +35,26 @@ export function saveReading(choice: ReadingChoice): void {
   }
 }
 
-/** Why a question read aloud shows as text: it has no recording, or Rebound's voice cannot be reached now. */
-export type TextReason = 'unrecorded' | 'unreachable';
+/**
+ * Why a question read aloud shows as text: it has no recording, Rebound's voice cannot be reached now, or its
+ * recording is here but will not play.
+ */
+export type TextReason = 'unrecorded' | 'unreachable' | 'unplayable';
 
-/** How one question is read: from its recording, or (with none) shown as text. */
-export interface ReadingPlan {
-  voice: 'recorded' | 'text';
-  /** How long the reading lasts, in ms: the recording at its playback speed, or the text at the reading speed. */
-  durationMs: number;
-  /** The recording's address and how fast it plays. */
-  audio?: { key: string; rate: number };
-  why?: TextReason;
+/** How one question is read: from its recording (its address, and how fast it plays), or shown as text. */
+export type ReadingPlan = { voice: 'recorded'; audio: { key: string; rate: number } } | { voice: 'text'; why: TextReason };
+
+/** A question being read aloud. When it starts (this device's clock) also tells one reading from another. */
+export interface SoloReading {
+  startedAt: number;
+  audio: { key: string; rate: number };
 }
 
-/** A question being read: how, and when its reading started (this device's clock). */
-export interface SoloReading {
-  q: Question;
-  plan: ReadingPlan;
+/** How a reading (the one that started at `startedAt`) ended: its last word was said, or its recording would not play. */
+export interface ReadingOutcome {
   startedAt: number;
-  wpm: number;
+  how: 'said' | 'unplayable';
+  at: number;
 }
 
 export interface SoloSpeech {
@@ -63,17 +64,21 @@ export interface SoloSpeech {
   sample: (wpm: number) => void;
   /** Lets the page play from now on: call it from a click or a tap (Start, Play a sample). */
   prime: () => void;
-  /** The browser is waiting for a tap before it plays. */
+  /** The sound is waiting for a tap: the browser asks for one before it plays, or something else paused the voice. */
   blocked: boolean;
   allow: () => void;
-  /** The question being read cannot be heard after all (its recording would not play): it shows as text. */
-  unheard: boolean;
   /** Fetches these questions' recordings ahead, so each is here when its turn comes. */
   prepare: (questions: Question[]) => void;
   /** How a question will be read at `wpm`: it waits (a few seconds at most) for the question's recording. */
   plan: (q: Question, wpm: number) => Promise<ReadingPlan>;
-  /** Reads a question from its start; null stops ("finish": a recording still playing says the last words). */
-  read: (reading: SoloReading | null, end?: 'stop' | 'finish') => void;
+  /** A question is coming: wakes this device's sound, which may sleep between questions and lose the first words. */
+  wake: () => void;
+  /** Reads a question aloud, from its first word to its last. */
+  read: (reading: SoloReading) => void;
+  /** How the latest reading ended, once it has. */
+  outcome: ReadingOutcome | null;
+  /** Stops the voice. */
+  quiet: () => void;
 }
 
 /** How long a question waits for its recording before it shows as text instead. */
@@ -91,7 +96,7 @@ async function until(ready: () => boolean, ms: number): Promise<void> {
 export function useSoloSpeech(enabled: boolean): SoloSpeech {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [blocked, setBlocked] = useState(false);
-  const [unheard, setUnheard] = useState(false);
+  const [outcome, setOutcome] = useState<ReadingOutcome | null>(null);
   const voice = useRef<VoiceIndex | null>(null);
   const player = useRef<RecordedReader | null>(null);
   const found = useRef(new Map<string, Promise<Found>>());
@@ -115,15 +120,15 @@ export function useSoloSpeech(enabled: boolean): SoloSpeech {
 
   useEffect(() => {
     if (!available) return;
-    const r = new RecordedReader(
-      new Audio(),
-      fetchRecording,
-      () => Date.now(),
-      () => setBlocked(true),
-      (url) => {
-        if (active.current?.plan.audio?.key === url) setUnheard(true);
-      },
-    );
+    const settle = (how: ReadingOutcome['how']) => (url: string) => {
+      const reading = active.current;
+      if (reading?.audio.key === url) setOutcome({ startedAt: reading.startedAt, how, at: Date.now() });
+    };
+    const r = new RecordedReader(new Audio(), fetchRecording, {
+      onBlocked: () => setBlocked(true),
+      onOver: settle('said'),
+      onFailed: settle('unplayable'),
+    });
     player.current = r;
     return () => {
       r.stop();
@@ -154,7 +159,7 @@ export function useSoloSpeech(enabled: boolean): SoloSpeech {
       if (!p || !index) return;
       // Unlock the player during the click: the recording arrives after it.
       p.prime();
-      void p.playOnce(recordingUrl(index, index.sample), playbackRate(wpm)).catch(() => {});
+      void p.say(recordingUrl(index, index.sample), playbackRate(wpm));
     },
     prime: () => player.current?.prime(),
     blocked,
@@ -162,7 +167,6 @@ export function useSoloSpeech(enabled: boolean): SoloSpeech {
       setBlocked(false);
       player.current?.unblock();
     },
-    unheard,
     prepare: (questions) => {
       if (!now.current) return;
       for (const q of questions) {
@@ -173,7 +177,7 @@ export function useSoloSpeech(enabled: boolean): SoloSpeech {
     },
     plan: async (q, wpm) => {
       await until(() => now.current !== null, 4000);
-      const asText = (why: TextReason): ReadingPlan => ({ voice: 'text', durationMs: readingDurationMs(buildReading(q), wpm), why });
+      const asText = (why: TextReason): ReadingPlan => ({ voice: 'text', why });
       if (!now.current) return asText('unreachable');
       const r = await within(recording(q), WAIT_MS, 'unreachable' as const);
       if (typeof r === 'string') return asText(r);
@@ -188,23 +192,23 @@ export function useSoloSpeech(enabled: boolean): SoloSpeech {
         false,
       );
       if (!here) return asText('unreachable');
-      const rate = playbackRate(wpm);
-      return { voice: 'recorded', durationMs: r.ms / rate, audio: { key: r.url, rate } };
+      return { voice: 'recorded', audio: { key: r.url, rate: playbackRate(wpm) } };
     },
-    read: (r, end = 'stop') => {
-      if (!r) {
-        active.current = null;
-        if (end === 'finish') player.current?.follow(null);
-        else player.current?.stop();
-        return;
-      }
-      const was = active.current;
-      if (was && was.q.id === r.q.id && was.startedAt === r.startedAt) return;
-      active.current = r;
-      setUnheard(false);
-      if (r.plan.voice === 'recorded' && r.plan.audio && player.current) {
-        player.current.follow({ key: r.plan.audio.key, startedAt: r.startedAt, rate: r.plan.audio.rate });
-      } else player.current?.stop();
+    wake: () => {
+      active.current = null;
+      setBlocked(false);
+      player.current?.wake();
+    },
+    read: (reading) => {
+      active.current = reading;
+      setBlocked(false);
+      void player.current?.say(reading.audio.key, reading.audio.rate, reading.startedAt - Date.now());
+    },
+    outcome,
+    quiet: () => {
+      active.current = null;
+      setBlocked(false);
+      player.current?.stop();
     },
   };
 }
@@ -242,8 +246,8 @@ export function SoloSoundCheck({ speech, wpm, teamPacket }: { speech: SoloSpeech
 }
 
 /** Why a question read aloud shows as text, said on the play screen. */
-export function textReason(why: TextReason | undefined): string {
-  return why === 'unrecorded'
-    ? 'This question has no recording, so it shows as text.'
-    : 'Rebound’s voice can’t be reached right now, so this question shows as text.';
+export function textReason(why: TextReason): string {
+  if (why === 'unrecorded') return 'This question has no recording, so it shows as text.';
+  if (why === 'unplayable') return 'This question’s recording wouldn’t play, so it shows as text.';
+  return 'Rebound’s voice can’t be reached right now, so this question shows as text.';
 }
