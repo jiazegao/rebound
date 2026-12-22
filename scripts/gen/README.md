@@ -561,6 +561,13 @@ cache, and more searches (91 against 64).
 questions, where November's estimate for Opus 5.5 was $5.80. The source check is $5.20 of it. With Sonnet 5.5 doing the
 source check and the recomputation, about $4.50. Refilled slots and a second company's solver are not in these.
 
+**The source check by Sonnet 5.6, a quick test the same night** (`checks.ts --source --model claude-sonnet-5-6 --limit 10`, 24
+of the 54 questions, $1.97; a small run writes no summary). It supported all 10 right keys, contradicted all 9
+wrong or disputed ones and noticed the lab's new name 5 times in 5: Opus 5.6's verdict every time. A check cost 8.2
+cents, against Opus 5.6's 17.7 on the same 24. With Sonnet 5.6 on this step and Opus 5.6 on the others, a question
+costs about 13 cents and a round about $6. Ten right keys are too few to show a rare false alarm. When a Sonnet
+writes, this is also a check by the writer's family, which the rule above does not allow without an exception.
+
 ## Tests
 
 `npm test` runs them with the rest. The ones that read the library are skipped when `public/data/doe` has not
