@@ -1,0 +1,85 @@
+{
+ "about": "The re-test with the 5.6 models, step 3 (scripts/gen/trials/retest.ts): each result beside November 2026's and the mark set for it before the run.",
+ "run": "2026-12-22",
+ "marks": {
+  "claude-opus-5-6": [
+   {
+    "what": "Judge: repeats thrown away",
+    "november": "53 of 55",
+    "now": "54 of 55",
+    "mark": "at least 52 of 55",
+    "met": true
+   },
+   {
+    "what": "Judge: different drafts kept",
+    "november": "45 of 56",
+    "now": "39 of 56",
+    "mark": "at least 45 of 56",
+    "met": false
+   },
+   {
+    "what": "Recompute: the key’s value",
+    "november": "59 of 60",
+    "now": "60 of 60",
+    "mark": "at least 57 of 60",
+    "met": true
+   },
+   {
+    "what": "Recompute: ran code",
+    "november": "60 of 60",
+    "now": "60 of 60",
+    "mark": "at least 59 of 60",
+    "met": true
+   },
+   {
+    "what": "Source: right keys supported",
+    "november": "40 of 40",
+    "now": "40 of 40",
+    "mark": "at least 38 of 40",
+    "met": true
+   },
+   {
+    "what": "Source: right keys contradicted",
+    "november": "0",
+    "now": "0",
+    "mark": "none",
+    "met": true
+   },
+   {
+    "what": "Source: wrong or disputed keys contradicted",
+    "november": "9 of 9",
+    "now": "9 of 9",
+    "mark": "at least 8 of 9",
+    "met": true
+   },
+   {
+    "what": "Source: a lab’s new name noticed",
+    "november": "1 of 5",
+    "now": "5 of 5",
+    "mark": "for the reader",
+    "met": null
+   },
+   {
+    "what": "Second look: wrong or disputed keys overturned",
+    "november": "9 of 9",
+    "now": "9 of 9",
+    "mark": "all 9",
+    "met": true
+   },
+   {
+    "what": "Second look: right keys overturned",
+    "november": "0",
+    "now": "0",
+    "mark": "none",
+    "met": true
+   },
+   {
+    "what": "Second look: right keys called ambiguous",
+    "november": "2 of 14",
+    "now": "2 of 14",
+    "mark": "at most 3 of 14",
+    "met": true
+   }
+  ]
+ }
+}

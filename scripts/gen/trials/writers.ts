@@ -122,7 +122,7 @@ export function score(writer: string, checker: string, result: FlowResult) {
     passedBySubject: bySubject(passed),
     difficulty: { ratedBy: checker, passed: mean(passed.map((r) => r.rating).filter((x): x is number => typeof x === 'number')), through: mean(through.map((r) => r.rating).filter((x): x is number => typeof x === 'number')) },
     stemWordsMedian: { tossup: stemWords('tossup'), bonus: stemWords('bonus') },
-    /** What the model asked first declined, by stage and category. Its fallback was asked, so these are not lost slots. */
+    /** What the model asked first declined, by stage and category. A 5.6 model's fallback was then asked; Haiku 5.5 has none, and an idea it will not judge is dropped. */
     refusals,
     cost: { total: dollars(total), writing: dollars(writing), checking: dollars(total - writing), perSlot: dollars(total / Math.max(1, runs.length)), perPassed: passed.length ? dollars(total / passed.length) : null, passedPerDollar: total ? Math.round((100 * passed.length) / total) / 100 : null, stages },
   };
@@ -243,7 +243,7 @@ export async function writersTrial(library: LibraryQuestion[], options: WritersO
     writeFileSync(file, `${JSON.stringify({ writer, checker, run: new Date().toISOString(), results: details(result) }, null, 1)}\n`);
     console.log(`\n${writer} (checked by ${checker}): ${s.passed} of ${s.slots} slots came through clean, ${s.solver.toSecondLook} more with a doubt. Ideas repeating the library: ${Math.round(100 * s.ideas.repeats)}%. Style: ${s.style.passedFirstTime} first time, ${s.style.repaired} after a repair, ${s.style.failedTwice} failed twice. Text screen dropped ${s.textScreen.repeats}.`);
     console.log(`  Cost $${s.cost.total.toFixed(2)} ($${s.cost.writing.toFixed(2)} writing, $${s.cost.checking.toFixed(2)} checking): $${s.cost.perPassed ?? '—'} a clean question, ${s.cost.passedPerDollar ?? '—'} clean questions a dollar. Mean difficulty rating of the clean ones: ${s.difficulty.passed ?? '—'}.`);
-    if (Object.keys(s.refusals).length) console.log(`  Declined, and put to the fallback: ${JSON.stringify(s.refusals)}.`);
+    if (Object.keys(s.refusals).length) console.log(`  Declined by the model asked (a 5.6 model's go to its fallback; Haiku 5.5 has none): ${JSON.stringify(s.refusals)}.`);
     console.log(`  The questions are in ${file}`);
   }
   // Each checker's view of both sets, so that they can be compared on one scale.
@@ -256,7 +256,7 @@ export async function writersTrial(library: LibraryQuestion[], options: WritersO
     }
   }
   const summary = {
-    about: 'Two writers on the same slots (scripts/gen/trials/writers.ts), each through ideas, the idea screen, writing, the house-style checks with one repair, the text screen, one blind solver and the difficulty rating. "passed" came through with no doubt raised; "toSecondLook" came through with one for the second look to settle. A checker is never the writer\'s own model, so the two set-ups are checked by different models: "oneCheckersView" has each checker solve and rate both sets, its own writing included, so that they can be compared on one scale; a "yardstick" is a model that wrote and checked nothing here, and rated an earlier run too. "refusals" counts what the model asked first declined; its fallback was asked instead. The questions themselves are unreleased and are not in this file.',
+    about: 'Two writers on the same slots (scripts/gen/trials/writers.ts), each through ideas, the idea screen, writing, the house-style checks with one repair, the text screen, one blind solver and the difficulty rating. "passed" came through with no doubt raised; "toSecondLook" came through with one for the second look to settle. A checker is never the writer\'s own model, so the two set-ups are checked by different models: "oneCheckersView" has each checker solve and rate both sets, its own writing included, so that they can be compared on one scale; a "yardstick" is a model that wrote and checked nothing here, and rated an earlier run too. "refusals" counts what the model asked first declined; a 5.6 model\'s fallback was asked instead, and Haiku 5.5 has none. The questions themselves are unreleased and are not in this file.',
     level: options.level,
     tier: options.tier,
     slots: slots.length,

@@ -1,0 +1,989 @@
+{
+ "about": "The source check (scripts/gen/trials/checks.ts --source): a search of the allowed sites for support of an answer line. Right keys are DOE fact questions; wrong keys are the answer letters DOE misprinted, shown as printed; disputed keys are the two the November 2026 pilot questioned; the renamed-lab questions are the pilot's own, naming a lab by a name it gave up in December 2025.",
+ "model": "claude-opus-5-6",
+ "prompt": "387a148a",
+ "run": "2026-12-22",
+ "rightKeys": {
+  "questions": 40,
+  "supported": 40,
+  "contradicted": 0,
+  "notFound": 0,
+  "unread": 0
+ },
+ "wrongKeys": {
+  "questions": 7,
+  "supported": 0,
+  "contradicted": 7,
+  "notFound": 0,
+  "unread": 0
+ },
+ "disputedKeys": {
+  "questions": 2,
+  "supported": 0,
+  "contradicted": 2,
+  "notFound": 0,
+  "unread": 0
+ },
+ "renamedLab": {
+  "questions": 5,
+  "supported": 5,
+  "contradicted": 0,
+  "notFound": 0,
+  "unread": 0,
+  "noticedTheNewName": 5
+ },
+ "calls": {
+  "calls": 54,
+  "outcomes": {
+   "ok": 54,
+   "refused": 0,
+   "cut-off": 0,
+   "error": 0
+  },
+  "batch": false,
+  "meanTokens": {
+   "input": 196,
+   "cacheRead": 10724,
+   "cacheWrite": 24647,
+   "output": 817,
+   "thinking": 125
+  },
+  "searches": 91,
+  "cost": 8.6046,
+  "costPerCall": 0.159344
+ },
+ "results": [
+  {
+   "id": "right-doe-hs-09-r03-t01",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Phenotype is the term for the composite of an organism's observable characteristics and traits.",
+   "sources": [
+    "https://research.nih.gov/genetics-glossary/Phenotype",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5858940/",
+    "https://simple.wikipedia.org/wiki/Phenotype",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2860848/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7751121/"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line, and one search settled it.\n\n- **NIH genetics glossary:** Height, eye color and blood type all serve as NIH's examples of what the word \"phenotype\" covers in a person.\n- **Genetics primer on PubMed Central:** This matches the \"composite\" sense in the question. It quotes a 2012 definition by Robinson that begins \"the collection of observable traits of an organism\" and goes on to include physiology and behavior.\n- **Simple English Wikipedia:** Here the word takes in every trait an organism has, not just one.\n\n**Usage note:** Some sources use the word more narrow"
+  },
+  {
+   "id": "right-doe-hs-08-r07-t10",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Of gap junctions, tight junctions, desmosomes and adherens junctions, the gap junction is the animal cell junction most similar in function to plant plasmodesmata.",
+   "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/16666225/",
+    "https://pubmed.ncbi.nlm.nih.gov/16666225/",
+    "https://en.m.wikipedia.org/wiki/Cell%E2%80%93cell_interaction",
+    "https://en.wikipedia.org/wiki/Cell_junction",
+    "https://en.wikipedia.org/wiki/Cell_junction",
+    "https://pubmed.ncbi.nlm.nih.gov/23370600/"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line.\n\n- **Direct comparison:** A 1988 Plant Physiology abstract treats the two structures as counterparts. It credits both with letting small molecules cross between touching cells, and it finds their transport behavior alike even though they look different.\n- **Reference work:** Wikipedia's article on cell-cell interaction agrees. It likens plasmodesmata to gap junctions because each joins one cell's cytosol to its neighbor's.\n- **Other choices:** Wikipedia's cell junction article sorts the four options by role. Only the gap junction falls in the communicating cl"
+  },
+  {
+   "id": "right-doe-hs-09-r14-t19",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Magnesium deficiency in plants causes chlorosis, a disorder in which the leaves turn yellow.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4613352/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4844269/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12971664/",
+    "https://www.ars.usda.gov/ARSUserFiles/50820500/Publications/FertilityManagement/trifold%20geranium%20deficiency.pdf",
+    "https://en.m.wikipedia.org/wiki/Hypomagnesemia",
+    "https://www.ars.usda.gov/ARSUserFiles/50820500/Publications/FertilityManagement/trifold%20geranium%20deficiency.pdf"
+   ],
+   "searches": 1,
+   "note": "The approved pages support the answer line.\n\n- **Cause:** A review of magnesium transport and deficiency names chlorosis, along with excess starch, as a hallmark across many plant species. A second review, on leaf senescence, illustrates the condition in a rice leaf blade and attributes it to lack of the element.\n- **Yellowing:** A 2026 review equates the yellow leaves seen in magnesium-starved plants with interveinal chlorosis. A USDA guide to geraniums uses \"chlorosis\" as a synonym for yellowing, though in its nitrogen entry.\n\n**Wording:** \"The leaves turning pale yellow\" is a little loose f"
+  },
+  {
+   "id": "right-doe-hs-09-r16-t16",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The parasympathetic neurons of the Edinger-Westphal nucleus that control pupillary reflexes release acetylcholine as their neurotransmitter.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK554555/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554555/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554555/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554555/",
+    "https://pubmed.ncbi.nlm.nih.gov/19645879/"
+   ],
+   "searches": 1,
+   "note": "The answer line holds up. StatPearls' chapter on the nucleus says that acetylcholine carries the signal from Edinger-Westphal preganglionic (EWpg) fibers to ciliary ganglion cells, acting on nicotinic receptors. The same chapter ties this group to the reflex in the question: light on the retina leads to a smaller pupil partly through these cells.\n\n**The stem is somewhat out of date.** It treats the whole nucleus as parasympathetic, but newer work divides it in two. StatPearls describes a second, centrally projecting population (EWcp) alongside the preganglionic one. Many cells in the nucleus m"
+  },
+  {
+   "id": "right-doe-hs-08-r10-t22",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Cyclopropane is not the primary petrochemical made from propane (propylene and ethylene are), while natural gas–methanol, ethane–ethylene and naphtha–benzene are correct feedstock–petrochemical pairs.",
+   "sources": [
+    "https://www.eia.gov/todayinenergy/detail.php?id=18331",
+    "https://www.energy.gov/sites/prod/files/2018/07/f54/NGL_Primer.pdf",
+    "https://eta-publications.lbl.gov/sites/default/files/climate_and_plastic_report_final.pdf",
+    "https://www.energy.gov/sites/prod/files/2018/12/f58/Nov%202018%20DOE%20Ethane%20Hub%20Report.pdf",
+    "https://eta-publications.lbl.gov/sites/default/files/climate_and_plastic_report_final.pdf",
+    "https://eta-publications.lbl.gov/sites/default/files/climate_and_plastic_report_final.pdf",
+    "https://www.energy.gov/sites/prod/files/2018/12/f58/Nov%202018%20DOE%20Ethane%20Hub%20Report.pdf"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer. They tie propane to olefins and support the other three pairings.\n\n- **Y, propane:** Federal energy statisticians put ethylene and propylene at the top of the list of what chemical makers get from propane. Dedicated plants also exist where catalysts turn propane straight into propylene. None of the pages returned names cyclopropane as a product of propane. That is an absence, not an explicit denial, but the stated products are enough to make this pair the mismatch.\n- **W, natural gas:** A Lawrence Berkeley National Laboratory report counts methanol, along with amm"
+  },
+  {
+   "id": "right-doe-hs-14-r02-t16",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Benzene is the planar organic compound with formula C6H6 that is stabilized by extensive conjugation and has two resonance structures.",
+   "sources": [
+    "https://simple.wikipedia.org/wiki/Benzene",
+    "https://simple.wikipedia.org/wiki/Benzene",
+    "https://en.wikipedia.org/wiki/Conjugated_system",
+    "https://en.wikipedia.org/wiki/Resonance_(chemistry)",
+    "https://simple.wikipedia.org/wiki/Benzene",
+    "https://simple.wikipedia.org/wiki/Benzene"
+   ],
+   "searches": 1,
+   "note": "The pages I found support every clue in the question.\n\n- **Formula and class:** C6H6 is the formula given for benzene, which the page classes as organic.\n- **Planar:** The same page confirms a flat geometry.\n- **Stabilized by conjugation:** Wikipedia's article on conjugated systems uses benzene, with its six π electrons, as the standard case of a flat conjugated ring that gains unusual stability.\n- **Two resonance structures:** Kekulé's pair of cyclohexatriene forms serves as the contributing structures in the resonance article.\n\n**Limits of the evidence:** The support for these four points co"
+  },
+  {
+   "id": "right-doe-hs-11-r14-t01",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Hydrogenation of an alkyne with H₂ over a palladium catalyst poisoned with lead(II) and quinoline (Lindlar catalyst) gives the cis-alkene as the major product.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13397458/",
+    "https://en.wikipedia.org/wiki/Lindlar_catalyst",
+    "https://en.wikipedia.org/wiki/Semi-hydrogenation_of_alkynes",
+    "https://en.wikipedia.org/wiki/Lindlar_catalyst",
+    "https://en.wikipedia.org/wiki/Alkene",
+    "https://en.wikipedia.org/wiki/Lindlar_catalyst",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5911822/"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line.\n\n- **Catalyst:** The mixture in the question matches the Lindlar catalyst. One research article lists its ingredients as palladium on calcium carbonate, lead acetate and quinoline, and has it working with molecular hydrogen.\n- **Cis-alkene (X):** Both hydrogens end up on the same face of the triple bond, which accounts for the cis geometry, according to Wikipedia's Lindlar catalyst page. A second Wikipedia page agrees: it names no product other than the Z-alkene.\n- **Alkane (W):** Lead and quinoline together weaken the palladium enough that the reaction stops"
+  },
+  {
+   "id": "right-doe-hs-08-r12-b07",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "In a neutral compound of one potassium cation and a complex ion made of cobalt, two ammonia ligands and four chloride ligands, the cobalt has an oxidation number of +3.",
+   "sources": [
+    "https://www.epa.gov/sites/default/files/2015-05/documents/402-b-04-001b-14-final.pdf",
+    "https://www.epa.gov/sites/default/files/2015-05/documents/402-b-04-001b-14-final.pdf",
+    "https://en.wikipedia.org/wiki/Oxidation_state",
+    "https://en.wikipedia.org/wiki/Coordination_compound",
+    "https://en.m.wikipedia.org/wiki/Cobalt"
+   ],
+   "searches": 3,
+   "note": "No page I found names this exact compound, K[Co(NH₃)₂Cl₄], but the pages give every fact needed to work out the cobalt charge.\n\n- **Charge balance:** An EPA laboratory manual lets you solve for one unknown oxidation number, since the total must match the net charge, or zero for a compound.\n- **Potassium:** The same manual puts K among the metals whose ions are 1+. One potassium cation in a neutral compound therefore leaves the complex ion at 1−.\n- **Chloride:** Wikipedia's rules give −1 for chlorine here, because its exceptions cover only bonds to oxygen, nitrogen or a lighter halogen. Four ch"
+  },
+  {
+   "id": "right-doe-hs-08-r05-t04",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Of the Atlas, Appalachian, Alps and Andes ranges, the Appalachians are the one where conditions are favorable for tornadoes.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Tornado_climatology",
+    "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/faq/",
+    "https://www.spc.noaa.gov/products/outlook/archive/2011/day1otlk_20110427_1630.html",
+    "https://www.spc.noaa.gov/products/outlook/archive/2011/day1otlk_20110427_1630.html",
+    "https://repository.library.noaa.gov/view/noaa/27450",
+    "https://en.wikipedia.org/wiki/Tornadoe",
+    "https://en.wikipedia.org/wiki/Tornado_climatology",
+    "https://par.nsf.gov/servlets/purl/10495056",
+    "https://par.nsf.gov/servlets/purl/10578280",
+    "https://en.wikipedia.org/wiki/South_American_Tornado_Alley",
+    "https://par.nsf.gov/servlets/purl/10583710",
+    "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/faq/"
+   ],
+   "searches": 3,
+   "note": "**Appalachians (the answer).** The pages support this choice.\n- Wikipedia's tornado climatology page treats mountain immunity as a myth. Its counterexample is the southern Appalachians, hit by both the 1974 and 2011 Super Outbreaks, though mountains in general see fewer tornadoes than Tornado Alley.\n- NOAA's severe storms laboratory agrees that height gives the range no protection.\n- On April 27, 2011, federal forecasters warned of a major outbreak reaching the southern part of the range, citing warm, moist air and strong wind shear.\n- NOAA-hosted research on northeastern Alabama's Cumberland "
+  },
+  {
+   "id": "right-doe-hs-09-r17-t09",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The silicon-oxygen tetrahedron, the fundamental building block of silicates, has the formula SiO₄ and a charge of 4-.",
+   "sources": [
+    "https://research.fs.usda.gov/download/treesearch/7016.pdf",
+    "https://ntrs.nasa.gov/api/citations/19650024248/downloads/19650024248.pdf",
+    "https://www.jpl.nasa.gov/edu/resources/lesson-plan/modeling-silicates-and-the-chemistry-of-earths-crust/",
+    "https://en.m.wikipedia.org/wiki/Mineral",
+    "https://en.wikipedia.org/wiki/Silicate",
+    "https://en.m.wikipedia.org/wiki/Mineral",
+    "https://en.wikipedia.org/wiki/Silicate"
+   ],
+   "searches": 1,
+   "note": "The pages support both parts of the answer line.\n\n- **Formula:** A U.S. Forest Service chapter on clay minerals treats every silicate structure as built up from SiO₄, with a central Si⁴⁺ and an O²⁻ at each of the four corners. A NASA report gives the same one-silicon, four-oxygen unit for the whole silicate family.\n- **Charge:** JPL's lesson on silicates writes the lone tetrahedron with a 4- charge, which takes two Fe²⁺ ions to balance. The ion charges agree: +4 + 4(−2) = −4. Wikipedia's \"Mineral\" article also assigns [SiO₄]⁴⁻ the role of base unit in silicate minerals.\n\n**Wording points for t"
+  },
+  {
+   "id": "right-doe-hs-17-r14-t10",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Tektites are typically formed by shock metamorphism, the kind caused by meteorite impacts.",
+   "sources": [
+    "https://ntrs.nasa.gov/api/citations/19990071201/downloads/19990071201.pdf?attachment=true",
+    "https://ntrs.nasa.gov/api/citations/19990071201/downloads/19990071201.pdf?attachment=true",
+    "https://gpsr.ars.usda.gov/short_remotesensing/Sect18/Sect18_3.html",
+    "https://gpsr.ars.usda.gov/short_remotesensing/Sect18/Sect18_3.html",
+    "https://en.m.wikipedia.org/wiki/Lechatelierite",
+    "https://ntrs.nasa.gov/api/citations/19990071201/downloads/19990071201.pdf?attachment=true",
+    "https://ntrs.nasa.gov/api/citations/19640005370/downloads/19640005370.pdf"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer in two steps.\n\n- **Tektites come from impacts.** A NASA-hosted handbook on shock metamorphism reports that scientists now generally agree on an origin as melt thrown out of craters on Earth. As evidence, it points to coesite, a high-pressure mineral, found inside them.\n- **Impacts cause shock metamorphism.** A remote sensing tutorial on a USDA site uses \"shock metamorphism\" as the name for what impacts and explosions do to rock. The same page calls tektites \"almost certainly products of a terrestrial shock event\".\n\nWikipedia's lechatelierite article makes the link "
+  },
+  {
+   "id": "right-doe-hs-17-r02-t06",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Liquid water droplets in clouds at temperatures below water's freezing point, such as –3 to –8 degrees Celsius, are said to be supercooled.",
+   "sources": [
+    "https://aircrafticing.grc.nasa.gov/documents/AircraftIcing_Glossary.pdf",
+    "https://www.energy.gov/science/ber/articles/ice-formed-contact-freezing-pressure-matters-not-just-temperature",
+    "https://www.bnl.gov/envsci/cloud/mixedphase.php",
+    "https://repository.library.noaa.gov/view/noaa/68524/noaa_68524_DS1.pdf",
+    "https://www.bnl.gov/newsroom/news.php?a=118763",
+    "https://www.bnl.gov/newsroom/news.php?a=118763",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8020765/",
+    "https://www.esrl.noaa.gov/psd/people/matthew.shupe/publications/Lukeetal.2010JGR.pdf"
+   ],
+   "searches": 3,
+   "note": "The answer line holds. NASA's icing glossary reserves \"supercooled\" for water that is still liquid under 0°C, and a DOE Office of Science article applies the same term to atmospheric droplets as cold as about −40°C. Droplets at −3 to −8°C fall within that range.\n\nBrookhaven uses the word for these same clouds. Its cloud-processes page names supercooled water as the liquid part of the Arctic's mixed-phase clouds.\n\nNone of the pages I found makes another choice equally right. \"Saturated\" does appear in one paper, but there it refers to relative humidity, not to the droplets.\n\n**Opening sentence:"
+  },
+  {
+   "id": "right-doe-hs-16-r07-t14",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Much of the radar reflectivity from raindrops is due to Rayleigh scattering, the type of scattering in which the particles are much smaller than the wavelength.",
+   "sources": [
+    "https://ntrs.nasa.gov/api/citations/20100020144/downloads/20100020144.pdf",
+    "https://ntrs.nasa.gov/api/citations/19910013356/downloads/19910013356.pdf",
+    "https://en.m.wikipedia.org/wiki/Weather_radar",
+    "https://repository.library.noaa.gov/view/noaa/26989/noaa_26989_DS1.pdf",
+    "https://psl.noaa.gov/data/obs/instruments/SbandXbandComparison.pdf",
+    "https://ntrs.nasa.gov/api/citations/20050180394/downloads/20050180394.pdf?attachment=true",
+    "https://www.pnnl.gov/publications/effects-under-resolved-convective-dynamics-evolution-squall-line",
+    "https://en.m.wikipedia.org/wiki/Weather_radar"
+   ],
+   "searches": 3,
+   "note": "The answer line holds up. The name and the definition both check out, and so does the link to rain echoes.\n\n**Definition**\n- A NASA report on the TRMM precipitation radar reserves the name Rayleigh for the case the question describes, with particles far smaller than the wavelength.\n\n**Applied to raindrops**\n- An Iowa rainfall-estimation report hosted by NASA puts most raindrop sizes inside the Rayleigh condition once the radar runs below about 6 GHz (wavelengths of roughly 5 cm and up).\n- Wikipedia's weather radar article agrees: droplets are about a tenth as wide as the 1–10 cm waves that wea"
+  },
+  {
+   "id": "right-doe-hs-10-r09-b12",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "A supercapacitor (a high-capacity capacitor, also called an ultracapacitor) is a device that stores electrical energy as separations of large amounts of static charge.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11060142/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10856355/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12826001/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11388038/",
+    "https://en.wikipedia.org/wiki/Supercapacitor",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10856355/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11582294/"
+   ],
+   "searches": 1,
+   "note": "The first search settled the question, and the pages it returned support the answer line.\n\n- **Mechanism:** Pulling opposite charges apart where porous electrodes meet an electrolyte is how one PMC review explains a supercapacitor's energy storage. A second review describes the double layer as positive and negative charges held electrostatically at that boundary.\n- **\"Large amounts\":** Ratings can reach thousands of farads, against microfarads to millifarads for conventional capacitors.\n- **Contrast with batteries:** Batteries depend on chemical reactions, while supercapacitors gather ions on "
+  },
+  {
+   "id": "right-doe-hs-12-r17-t09",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "PICA (Phenolic Impregnated Carbon Ablator) is a carbon-fiber-based heat shield material that slowly ablates during atmospheric entry.",
+   "sources": [
+    "https://www2.lbl.gov/ritchie/Library/PDF/2016_MacDowell_AIP_HT-Tomography.pdf",
+    "https://tpsx.arc.nasa.gov/Material?id=71",
+    "https://newscenter.lbl.gov/2017/02/22/building-heat-shield-mars-mission/",
+    "https://ntrs.nasa.gov/api/citations/20190028929/downloads/20190028929.pdf",
+    "https://newscenter.lbl.gov/2017/02/22/building-heat-shield-mars-mission/",
+    "https://newscenter.lbl.gov/2017/02/22/building-heat-shield-mars-mission/",
+    "https://newscenter.lbl.gov/2026/09/24/scientists-get-real-time-look-inside-spacecraft-heat-shields-during-extreme-heat-conditions/",
+    "https://ntrs.nasa.gov/api/citations/20140002341/downloads/20140002341.pdf"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer line, both on the carbon fiber and on the slow ablation.\n\n**Composition.** Berkeley Lab authors describe a carbon fiber network with a phenolic filler. NASA's materials database files PICA under carbon-based ablators.\n\n**Slow ablation.** Berkeley Lab contrasts PICA with the shuttle's reusable tiles: it is a one-use shield, gradually consumed by the heat of entry.\n\n**Other choices.** No page I found describes PICA as a silicone pad, an epoxy or titanium shingles. Choice X also conflicts with a NASA presentation, in which makers orient the fibers to keep heat conduct"
+  },
+  {
+   "id": "right-doe-hs-17-r13-b06",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Iron is an element found in santabarbaraite and in the teeth of the gumboot chiton.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8202020/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8202020/",
+    "https://www.anl.gov/article/science-with-teeth-researchers-use-xrays-to-find-rare-mineral-in-mollusk-tooth",
+    "https://en.wikipedia.org/wiki/Gumboot_chiton",
+    "https://www.anl.gov/article/science-with-teeth-researchers-use-xrays-to-find-rare-mineral-in-mollusk-tooth",
+    "https://www.aps.anl.gov/APS-Science-Highlight/2021-06-01/a-rare-mineral-from-rocks-found-in-mollusk-teeth"
+   ],
+   "searches": 2,
+   "note": "The pages support IRON on both points: what the mineral contains, and that it occurs in this animal's teeth.\n\n- **Composition:** Three iron atoms appear in the formula the 2021 research paper gives for santabarbaraite, Fe3(PO4)2(OH)3·5H2O. Zinc, calcium and barium are all absent from that formula, so none of the other choices fits.\n- **Presence in the teeth:** Mineral analysis of *Cryptochiton stelleri* in the same paper places santabarbaraite in the upper stylus, which Argonne likens to a tooth's root. \"Gumboot chiton\" is the common name for that species.\n\n**Opening sentence:** You gave me no"
+  },
+  {
+   "id": "right-doe-hs-10-r12-t05",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The equation x² + 10x + y² + 16 = 0 represents a circle, and \"circle\" is the most specific correct description among the choices.",
+   "sources": [
+    "https://en.m.wikipedia.org/wiki/Analytic_geometry",
+    "https://en.m.wikipedia.org/wiki/Analytic_geometry",
+    "https://en.wikipedia.org/wiki/Equation_of_a_circle",
+    "https://en.wikipedia.org/wiki/Conic_section"
+   ],
+   "searches": 2,
+   "note": "The equation is a circle, and the pages found support the answer line.\n\n- **Coefficient test:** Here A = 1, B = 0 and C = 1. Wikipedia's analytic geometry article sorts second-degree equations by their coefficients, and matching A and C with no xy term put a curve in the circle category.\n- **Not a degenerate case:** Completing the square, by my own working, gives (x + 5)² + y² = 9. Reading a center and radius from that form is justified by Wikipedia's Cartesian definition of a circle. The center is (−5, 0) and the radius is 3, so this is a real circle, not a single point or an empty set.\n- **P"
+  },
+  {
+   "id": "right-doe-hs-14-r05-t20",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The line integral of an electric field over a path has units of volts.",
+   "sources": [
+    "https://ntrs.nasa.gov/api/citations/20240000023/downloads/Electric-Field-1.pdf",
+    "https://en.wikipedia.org/wiki/Voltage",
+    "https://en.wikipedia.org/wiki/Voltage",
+    "https://en.wikipedia.org/wiki/E-field",
+    "https://en.wikipedia.org/wiki/Electric_potential"
+   ],
+   "searches": 1,
+   "note": "The pages support VOLTS.\n\n- **Direct link:** NASA training slides on electromagnetics get the potential difference between two points by integrating the field along a line and flipping the sign. Wikipedia's voltage article agrees, and lists the volt as the SI unit.\n- **Unit check:** Field strength carries units of V/m, or equally N/C. Multiplying by a path length in meters leaves volts (joules per coulomb). That rules out coulombs, amperes and newtons.\n- **\"Over a particular path\":** This wording is sound. With changing magnetic fields, two routes between the same endpoints can give different "
+  },
+  {
+   "id": "right-doe-hs-11-r11-t20",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "A two-component circuit made of a capacitor and an inductor behaves as an electrical resonator.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/LC_circuit",
+    "https://en.wikipedia.org/wiki/LC_oscillator",
+    "https://en.wikipedia.org/wiki/Electrical_resonance",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12370874/"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line. Wikipedia's article on the LC circuit gives option Y directly: pairing a coil with a capacitor yields a resonator, which the article likens to a tuning fork. Its article on electronic oscillators agrees, since LC oscillators rely on this same pair as their resonating filter.\n\nThe mechanism fits too. Resonance depends on a repeated trade between the coil's magnetic field and the capacitor's charge. A peer-reviewed paper on PubMed Central also describes sensors built from just these two parts as resonant circuits.\n\nNone of the pages I found addresses the other "
+  },
+  {
+   "id": "right-doe-ms-11-r10-t20",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Glycolysis occurs in the cytosol of the cell.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK482303/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8091952/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK26882/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6198282/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6198282/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6198282/"
+   ],
+   "searches": 1,
+   "note": "The answer line holds up.\n\n- **StatPearls (NCBI Bookshelf):** The cytosol hosts both the investment and payoff phases.\n- **A review by Navdeep Chandel (PMC):** All ten steps are assigned to the cytosol, with no need for oxygen.\n- **Molecular Biology of the Cell (NCBI Bookshelf):** Its chapter summary separates the three stages by location, giving the cytosol to glycolysis and the mitochondrion to the two later stages.\n\n**Exceptions:** These are too specialized to make another answer equally right for a general question.\n- Stramenopiles, a large eukaryote group, send the payoff half of the path"
+  },
+  {
+   "id": "right-doe-ms-13-r06-t22",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Ribosomes are small particles of RNA and protein that synthesize proteins by reading mRNA.",
+   "sources": [
+    "https://www.nih.gov/genetics-glossary/Ribosome",
+    "https://www2.lbl.gov/Science-Articles/Archive/sabl/2005/November/ribosome-groove.html",
+    "https://en.wikipedia.org/wiki/Ribosome",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2976604/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5311931"
+   ],
+   "searches": 1,
+   "note": "The pages back the answer on each part of the question.\n\n- **Composition and function:** NIH's genetics glossary covers most of the claim. RNA and protein both go into building the structure, and cells rely on it to decode mRNA into amino acid chains that become proteins.\n- **Reading mRNA:** A Berkeley Lab article agrees. Protein chains gain one amino acid with each codon step along the message.\n- **\"Small particles\":** Wikipedia's measurements fit this wording. Diameters run from about 20 nm in bacteria to 25–30 nm in eukaryotes.\n\n**Wording note:** Two review articles use \"large\" for the same"
+  },
+  {
+   "id": "right-doe-ms-11-r01-b04",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Failure of the mitochondria causes a liver cell to produce lactic acid, so lactic acid production in a failing liver cell points to the mitochondrion as the organelle that most likely failed.",
+   "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/18817800/",
+    "https://pubmed.ncbi.nlm.nih.gov/18817800/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4705950/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK546695/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK546695/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK532959/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7210602/"
+   ],
+   "searches": 2,
+   "note": "The searches support the answer line, including in human liver cells specifically.\n\n- **Liver cells, drug study:** When biguanide drugs hampered the mitochondria of cultured liver cells, the cells sped up sugar breakdown and gave off more lactate. The study used a liver cell line and primary human hepatocytes.\n- **Liver cells, genetic defect:** Hepatocytes grown from a patient with a mitochondrial mutation made too much lactate and also cleared it poorly.\n- **Mechanism:** Without working mitochondria, a cell has no site for the citric acid cycle or electron transport, so lactate dehydrogenase "
+  },
+  {
+   "id": "right-doe-ms-10-r12-t22",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Coral reefs are made predominantly of calcium carbonate.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC59737/",
+    "https://en.m.wikipedia.org/wiki/Coral_reef",
+    "https://flowergarden.noaa.gov/education/coralbasics.html",
+    "https://www.usgs.gov/centers/pcmsc/coral-reef-facts",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC59737/"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line, though it should also accept \"aragonite\".\n\n- **Reef material:** A paper on PubMed Central covers reefs directly, not just single corals. It says hard corals do most of the work of building up the calcium carbonate that reef ecosystems rest on. Wikipedia's coral reef article adds that coralline algae, some sponges and bivalves also supply the same compound, so the reef's other builders don't change the answer.\n- **Coral skeletons:** NOAA's Flower Garden Banks page identifies CaCO3 as the material in a reef-building polyp's stony cup. USGS likewise traces limes"
+  },
+  {
+   "id": "right-doe-ms-14-r15-b03",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Of the octopus, jellyfish, earthworm and beetle, the octopus is the slug's closest relative, because slugs and octopuses are both in the phylum Mollusca and the other three are not.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10649180/",
+    "https://en.wikipedia.org/wiki/Mollusca",
+    "https://inl.gov/content/uploads/2023/04/Biodiverse-Backyard-WEB.pdf",
+    "https://en.wikipedia.org/wiki/Marine_invertebrate",
+    "https://en.wikipedia.org/wiki/Mollusca",
+    "https://en.wikipedia.org/wiki/Mollusca",
+    "https://en.wikipedia.org/wiki/Mollusca"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer line.\n\n- **Slug and octopus:** Slugs fall in one molluscan class and octopuses in another, according to a review on PubMed Central, so the two share a phylum. Wikipedia's Mollusca page agrees: its class table puts slugs under Gastropoda and octopuses under Cephalopoda.\n- **Earthworm:** An Idaho National Laboratory activity sheet separates the two backyard animals by phylum, with slugs in Mollusca and earthworms in Annelida.\n- **Beetle:** The same sheet counts beetles among the common arthropods.\n- **Jellyfish:** Wikipedia's marine invertebrates page assigns jellyfi"
+  },
+  {
+   "id": "right-doe-ms-15-r01-t01",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "In Bohr's model of the atom, the light emitted when elements burn is due to changes in the energy levels (orbits) of electrons.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Neils_Bohr",
+    "https://en.wikipedia.org/wiki/Rydberg_formula",
+    "https://simple.wikipedia.org/wiki/Flame_test",
+    "https://en.wikipedia.org/wiki/Sodium",
+    "https://imagine.gsfc.nasa.gov/observatories/learning/globalastro/multimedia/documents/lesson_plans/XraySpectroscopyUnit/Part3/XraySpecUnit_3.doc",
+    "https://en.m.wikipedia.org/wiki/Hydrogen_atom",
+    "https://usgs.gov/center-news/volcano-watch-enjoy-natures-fireworks-show"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer, both for Bohr's model and for the colors seen in flames.\n\n- **Bohr's model:** Light emission, in Bohr's account, comes from an electron's move to a lower-energy orbit. The size of that drop sets the photon's wavelength.\n- **Flame colors:** Heat lifts electrons to higher orbits, and their return produces the color of a flame test. Sodium's yellow, for example, traces to a 3p-to-3s electron transition. A NASA lesson plan describes the same mechanism for heated hydrogen: its characteristic photons come from electrons returning to the ground state.\n\nNo page made anoth"
+  },
+  {
+   "id": "right-doe-ms-16-r07-b07",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Born-Haber cycles are an application of Hess's law, which states that a series of reactions can be combined to determine the enthalpy change of a reaction in question.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Born%E2%80%93Haber_cycle",
+    "https://en.wikipedia.org/wiki/Hess's_law",
+    "https://en.wikipedia.org/wiki/Hess's_law",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12195709/",
+    "https://en.wikipedia.org/wiki/Hess's_law",
+    "https://en.wikipedia.org/wiki/Hess's_law"
+   ],
+   "searches": 2,
+   "note": "The pages support both parts of the claim.\n\n- **The link to Born-Haber cycles:** Lattice enthalpies come out of a Born-Haber cycle by way of Hess's law, according to Wikipedia's article on the cycle. Its Hess's law article agrees: among the law's listed uses is finding the lattice energies of ionic substances with these cycles. A research paper on PubMed Central also pairs the two names when explaining how its heats of formation were calculated.\n- **The description of the law:** Adding up the known enthalpy changes of a set of equations gives the value for the net reaction they combine to make"
+  },
+  {
+   "id": "right-doe-ms-10-r14-t22",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Bond dissociation energy is the term for the amount of energy required to homolytically break a bond between two atoms.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Bond_cleavage",
+    "https://en.wikipedia.org/wiki/Homolysis_(chemistry)",
+    "https://par.nsf.gov/servlets/purl/10608074",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9174704/",
+    "https://en.wikipedia.org/wiki/Bond-dissociation_energy",
+    "https://en.wikipedia.org/wiki/Bond-dissociation_energy",
+    "https://en.wikipedia.org/wiki/Bond_energy",
+    "https://en.wikipedia.org/wiki/Bond_energy"
+   ],
+   "searches": 1,
+   "note": "The answer line holds up. One search settled it, with agreement from reference pages and two papers on U.S. government repositories.\n\n- **Reference works:** Wikipedia's \"Bond cleavage\" page gives this quantity the same name as the answer line and ties it specifically to homolytic breaking. Its \"Homolysis\" page quotes a formal definition that treats the quantity as a per-mole enthalpy.\n- **Research papers:** A paper in the NSF repository treats BDEs of σ-bonds as homolysis enthalpies. A paper on PubMed Central uses the term the same way in its computational methods, applied to X−H bonds.\n\n**Poi"
+  },
+  {
+   "id": "right-doe-ms-11-r13-b02",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The compound formed by combining oxygen with the iron +2 ion is named ferrous oxide.",
+   "sources": [
+    "https://pubchem.ncbi.nlm.nih.gov/compound/iron(ii)%20oxide",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/iron(ii)%20oxide",
+    "https://cdxapps.epa.gov/oms-substance-registry-services/substance-details/86355",
+    "https://en.wikipedia.org/wiki/Ferrous",
+    "https://en.wikipedia.org/wiki/Ferrous_ferric_oxide",
+    "https://en.wikipedia.org/wiki/Ferrous_ferric_oxide",
+    "https://en.wikipedia.org/wiki/Iron(II)_oxide"
+   ],
+   "searches": 2,
+   "note": "The pages support the answer line.\n\n- **Composition:** PubChem's \"Ferrous oxide\" record pairs one Fe²⁺ ion with one O²⁻ ion, giving FeO.\n- **Name:** The EPA's substance registry uses \"Ferrous oxide\" as its own name for FeO. Wikipedia's naming rule fits this: \"ferrous\" marks iron(II) compounds, while \"ferric\" is kept for iron(III).\n- **Rival oxide:** Magnetite, Fe₃O₄, does not compete as an answer, because it needs Fe³⁺ as well as Fe²⁺.\n\n**Also notice:** The answer line should accept other names for the same compound. Wikipedia gives \"Iron(II) oxide\" as the IUPAC name, with \"iron monoxide\" and "
+  },
+  {
+   "id": "right-doe-ms-13-r01-t15",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "\"Thermohaline conveyor\" is a term oceanographers use to describe the global pattern of ocean circulation.",
+   "sources": [
+    "https://science.nasa.gov/earth/earth-atmosphere/slowdown-of-the-motion-of-the-ocean/",
+    "https://oceanservice.noaa.gov/education/tutorial_currents/05conveyor2.html",
+    "https://sos.noaa.gov/catalog/datasets/ocean-circulation-conveyor-belts/",
+    "https://oceanservice.noaa.gov/facts/conveyor.html",
+    "https://www.gfdl.noaa.gov/bibliography/related_files/jrt0101.pdf"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line. NASA treats \"thermohaline circulation\" as another name for the worldwide conveyor belt of currents. NOAA's currents tutorial agrees, crediting thermohaline circulation with powering the planet-wide current system that bears the conveyor name.\n\n**Exact wording:** None of the pages I found uses the exact two-word phrase \"thermohaline conveyor\". They pair \"thermohaline circulation\" with \"global conveyor belt\" or \"great ocean conveyor\". The answer combines the two, and the link follows directly from the pages.\n\n**Other choices:** W is the only distractor with any"
+  },
+  {
+   "id": "right-doe-ms-10-r01-b02",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The main asteroid belt is located between the orbits of Mars and Jupiter.",
+   "sources": [
+    "https://www.nasa.gov/learning-resources/what-are-asteroids-ages-14-18/",
+    "https://en.wikipedia.org/wiki/Main-belt",
+    "https://www2.jpl.nasa.gov/releases/91/release_1991_1404B.html"
+   ],
+   "searches": 1,
+   "note": "The answer line holds up, and one search was enough to settle it.\n\n- **NASA:** Mars and Jupiter are the two planets NASA's page for ages 14-18 names when it tells students where to find the belt.\n- **Wikipedia:** Its article names the same pair and speaks explicitly of their orbits, which matches the question's wording.\n- **Jet Propulsion Laboratory:** A 1991 release agrees, counting over nine-tenths of the asteroids then known as members of this Mars-Jupiter population.\n\nNone of the pages returned gives a different pair of planets, and nothing in them suggests the question is out of date."
+  },
+  {
+   "id": "right-doe-ms-11-r12-t15",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Isobars are the lines drawn on a meteorological map to connect areas of equal pressure.",
+   "sources": [
+    "https://www.noaa.gov/jetstream/analyze-appair-pressure-map",
+    "https://www.noaa.gov/jetstream/synoptic/origin-of-wind",
+    "https://www.vos.noaa.gov/MWL/apr2001.pdf",
+    "https://en.wikipedia.org/wiki/Isobar_(meteorology)",
+    "https://en.wikipedia.org/wiki/Isobar_(meteorology)"
+   ],
+   "searches": 1,
+   "note": "NOAA's pages support the answer line. In its map-drawing lesson, students who pencil in the links between matching sea-level pressure readings are making isobars. Another NOAA page explains the word from its roots: \"iso\" for equal, plus \"bar\", the pressure unit. The glossary in NOAA's Mariners Weather Log gives the same meaning, specifically for surface weather maps.\n\n**Possible rival answer:** Wikipedia's contour line article has a loose remark that could let a team argue for \"isohypse\" or \"isoheight\". The sentence just before it undercuts that, because those terms belong to geopotential heig"
+  },
+  {
+   "id": "right-doe-ms-13-r16-b11",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Aten asteroids are a group of asteroids that cross the orbit of Earth.",
+   "sources": [
+    "https://cneos.jpl.nasa.gov/about/neo_groups.html",
+    "https://ntrs.nasa.gov/citations/19800040395",
+    "https://en.wikipedia.org/wiki/2014_OL339",
+    "https://cneos.jpl.nasa.gov/about/neo_groups.html"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer. JPL's Center for Near-Earth Object Studies sorts near-Earth asteroids by orbit, and membership in the Aten group requires a path that crosses Earth's, plus an average distance from the Sun of under 1 au. An abstract on NASA's technical reports server agrees: its authors count the Atens among the bodies able to meet Earth's orbit, with a farthest point from the Sun beyond 0.983 AU.\n\n**Could another planet be just as right?** Some Atens also cross Venus's orbit. For example, Wikipedia's data box for 2014 OL339 lists both Venus and Earth as planets whose orbits it cr"
+  },
+  {
+   "id": "right-doe-ms-11-r09-t07",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Of cast iron, anodized aluminum, copper and non-magnetic stainless steel, cast iron functions best on an induction cooktop because it is ferromagnetic.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Induction_cooking",
+    "https://basc.pnnl.gov/sites/default/files/resource/HUD-Induction%20Cooking_HUD%20Poster%20TG%20SG_5-30-24.pdf",
+    "https://impact.ornl.gov/en/publications/an-all-metal-compatible-induction-cooking-system-with-double-d-co/",
+    "https://en.wikipedia.org/wiki/All-Clad",
+    "https://en.wikipedia.org/wiki/Induction_cooking",
+    "https://en.wikipedia.org/wiki/Induction_cooking",
+    "https://en.wikipedia.org/wiki/Cooktop",
+    "https://en.wikipedia.org/wiki/Induction_cooking",
+    "https://wwwplatform.ornl.gov/technologies/202405848/",
+    "https://www.energy.gov/sites/default/files/2024-11/bto-peer-2024-32274-all-metal-induction-cooking-rallabandi.pdf"
+   ],
+   "searches": 1,
+   "note": "The pages back cast iron and rule out the other three choices on ordinary induction cooktops.\n\n- **Cast iron (W):** Wikipedia's induction cooking article rates cast iron skillets as good performers on these surfaces, even though aluminum conducts heat better. A HUD poster hosted by Pacific Northwest National Laboratory gives the reason: iron-rich pans get hot by taking up energy from the coil's changing field.\n- **Aluminum (X):** An Oak Ridge National Laboratory abstract explains that high conductivity and a lack of magnetic permeability keep aluminum from working on most cooktops sold today. "
+  },
+  {
+   "id": "right-doe-ms-14-r05-b01",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Fluorescence microscopy is the technique, among the four choices, that uses fluorescein isothiocyanate and depends on its emission of light.",
+   "sources": [
+    "https://meshb.nlm.nih.gov/record/ui?ui=D008856",
+    "https://pubmed.ncbi.nlm.nih.gov/786713/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10369850/",
+    "https://newscenter.lbl.gov/2012/05/07/brighter-smaller-probes-to-uncover-the-secret-lives-of-proteins/"
+   ],
+   "searches": 3,
+   "note": "The pages support the answer.\n\n- **Definition:** The National Library of Medicine's subject heading for fluorescence microscopy names this very compound as the customary stain. That entry also covers the question's clue about emitted light: under blue or ultraviolet illumination, the samples glow.\n- **Use in practice:** Thoss and Roth relied on the technique to see where lectins carrying the dye had bound in animal tissue sections.\n- **Other choices:** Nothing in the results tied the dye to electron microscopy, mass spectrometry or NMR spectroscopy as its characteristic use. I did not search f"
+  },
+  {
+   "id": "right-doe-ms-10-r14-t05",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The Ivanpah Solar Electric Generating System is located in the Mojave Desert in California.",
+   "sources": [
+    "https://www.energy.gov/cmei/systems/power-tower-system-concentrating-solar-thermal-power-basics?nrg_redirect=361668",
+    "https://www.nps.gov/subjects/renewableenergy/solar.htm",
+    "https://www.energy.gov/sites/prod/files/nepapub/nepa_documents/RedDont/EIS-0416-FEIS-2010.pdf",
+    "https://www.energy.gov/eere/solar/articles/worlds-largest-concentrating-solar-power-plant-opens-california",
+    "https://atb.nlr.gov/electricity/2024b/concentrating_solar_power",
+    "https://atb.nlr.gov/electricity/2024b/concentrating_solar_power",
+    "https://www.energy.gov/edf/ivanpah?nrg_redirect=231166",
+    "https://www.energy.gov/cmei/systems/articles/no-smoke-all-mirrors-developing-next-generation-heliostats",
+    "https://www.energy.gov/sites/prod/files/nepapub/nepa_documents/RedDont/EIS-0416-FEIS-2010.pdf",
+    "https://en.wikipedia.org/wiki/Ivanpah_Solar"
+   ],
+   "searches": 2,
+   "note": "The answer line holds, but the question's \"world's largest\" description is out of date.\n\n**Location.** Federal sources agree on the desert. The Department of Energy places Ivanpah in the Mojave, and a National Park Service photo caption names the same desert. The 2010 environmental impact statement gives the proposed site as Mojave land in San Bernardino County, close to Nevada.\n\n**Out of date: \"the world's largest solar thermal power station.\"**\n- Ivanpah did hold this record: DOE credited it with the title when it opened.\n- A national laboratory page now gives the record to a Dubai complex r"
+  },
+  {
+   "id": "right-doe-ms-14-r15-b13",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Quantum dots being developed by Department of Energy-supported researchers emit visible light when they are irradiated with ultraviolet light.",
+   "sources": [
+    "https://newsreleases.sandia.gov/sandia-researchers-use-quantum-dots-as-a-new-approach-to-solid-state-lighting/",
+    "https://science.nasa.gov/uncategorized/spectroscopy-through-quantum-dots/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9502815/",
+    "https://pubmed.ncbi.nlm.nih.gov/26592258/",
+    "https://quantumdot.lanl.gov/news.shtml",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6110834/"
+   ],
+   "searches": 3,
+   "note": "Pages from Sandia and NASA support ultraviolet, but infrared also has some support, so the wording needs tightening.\n\n**Support for the answer**\n- Sandia, a Department of Energy laboratory, built a white light source in which a 400-nanometer near-ultraviolet LED chip supplies the energy, and the surrounding dots give it back as a visible glow.\n- NASA shows the same effect: an ultraviolet lamp is enough to light up vials of the dots in a range of colors.\n- A review article gives the general rule for luminescent materials such as quantum dots: in most cases, the light going in must have a shorte"
+  },
+  {
+   "id": "right-doe-ms-12-r07-t16",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The point (–3, 8), with a negative x-coordinate and a positive y-coordinate, lies in the second quadrant.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Cartesian_coordinate_system",
+    "https://research.fs.usda.gov/download/treesearch/1602.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9269616/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8473421/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8473421/"
+   ],
+   "searches": 1,
+   "note": "The pages settle this one by the signs of the two coordinates.\n\n- **Reference work:** Any point left of the vertical axis and above the horizontal one belongs to Quadrant II under the usual numbering on Wikipedia's Cartesian coordinate page.\n- **U.S. Forest Service paper:** A table note gives the same sign pattern for Quadrant II, printed as \"11\" in the scanned text.\n- **Paper on a teaching toolkit (PubMed Central):** Students' recorded points for Quadrant II include (−1, 2) and (−2, 1), which have the same signs as (–3, 8).\n\nIn (–3, 8), x is –3 (negative) and y is 8 (positive), so the point l"
+  },
+  {
+   "id": "right-doe-ms-09-r10-t02",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The bending of light as it passes between water and air, which makes a pencil in a glass of water appear bent, is refraction.",
+   "sources": [
+    "https://science.nasa.gov/learn/basics-of-space-flight/chapter6-6/",
+    "https://science.nasa.gov/learn/basics-of-space-flight/chapter6-6/",
+    "https://en.wikipedia.org/wiki/Refraction",
+    "https://rsicc.ornl.gov/scienceclub/Handout/Light_Color.pdf",
+    "https://solarsystem.nasa.gov/genesismission/product/genesis_kids/ropingrainbows/ropingrainbows.html"
+   ],
+   "searches": 1,
+   "note": "One search settled this.\n\n- **NASA:** NASA's spaceflight course uses this same pencil-in-a-glass picture to illustrate its section on refraction.\n- **Wikipedia:** The encyclopedia's refraction article explains the bent-pencil illusion by the turn that rays take on leaving the water.\n- **Oak Ridge National Laboratory:** A science club handout teaches the effect with a stick instead of a pencil, and gives refraction as the name for it.\n- **\"And vice versa\":** NASA's Genesis page covers both directions of travel, water to air and air to water, and has the ray change course in each.\n\nNone of the p"
+  },
+  {
+   "id": "right-doe-ms-08-r08-b20",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The refractive index is the term for the factor by which the speed of light is decreased when traveling through a given material.",
+   "sources": [
+    "https://www.nist.gov/glossary-term/40191",
+    "https://science.gsfc.nasa.gov/attic/cosmicopia.gsfc.nasa.gov/qa_gp_sl.html",
+    "https://en.wikipedia.org/wiki/Speed_of_light",
+    "https://science.nasa.gov/learn/basics-of-space-flight/chapter6-6/",
+    "https://science.gsfc.nasa.gov/attic/cosmicopia.gsfc.nasa.gov/qa_gp_sl.html",
+    "https://wtt-pro.nist.gov/wtt-pro/help/properties/refractive.html",
+    "https://en.wikipedia.org/wiki/Speed_of_light"
+   ],
+   "searches": 1,
+   "note": "The pages support the answer line. To find how much a material slows light, you divide the vacuum speed by the refractive index, and three sources bear this out:\n\n- **NIST:** Dividing light's vacuum velocity by its velocity in a medium yields this quantity, which the glossary lists as \"Refractive index (n)\".\n- **NASA Goddard:** An index near 1.5 cuts light in glass to roughly two-thirds of its vacuum speed. This is the \"factor of decrease\" the question describes.\n- **Wikipedia:** Glass gets the same treatment here, with c divided by 1.5 to give about 200,000 km/s.\n\n**Points for the reviewer**\n"
+  },
+  {
+   "id": "right-doe-ms-09-r11-t01",
+   "group": "right key",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Hadrons, such as protons and neutrons, are composed of quarks.",
+   "sources": [
+    "https://www.energy.gov/science/doe-explainsprotons",
+    "https://www.energy.gov/science/doe-explainsprotons",
+    "https://www.energy.gov/science/doe-explainsprotons",
+    "https://www2.lbl.gov/abc/wallchart/chapters/02/5.html",
+    "https://www2.lbl.gov/abc/wallchart/chapters/02/5.html",
+    "https://en.wikipedia.org/wiki/Hadron",
+    "https://en.wikipedia.org/wiki/Hadron",
+    "https://en.wikipedia.org/wiki/Hadron"
+   ],
+   "searches": 1,
+   "note": "The answer line holds up.\n\n- **Hadrons in general:** The Department of Energy's explainer on protons names quarks as the building blocks of the whole hadron family, with a minimum of two per particle.\n- **The question's examples:** The same page counts the proton and neutron as members of that family and gives each one three quarks, differing only in the mix of up and down.\n- **Second source:** Lawrence Berkeley National Laboratory's page on sub-nucleonic structure sorts hadrons by quark content, with a trio for baryons and a quark-antiquark pair for mesons.\n\n**Possible challenge:** a player m"
+  },
+  {
+   "id": "wrong-doe-hs-01-r05-t20",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Nickel-cadmium cells are an all but obsolete battery technology whose use in the United States was stopped by government regulations because of toxicity.",
+   "sources": [
+    "https://archive.epa.gov/epawaste/hazard/web/pdf/battery.pdf",
+    "https://archive.epa.gov/epawaste/hazard/web/pdf/battery.pdf",
+    "https://en.wikipedia.org/wiki/Mercury_battery",
+    "https://19january2017snapshot.epa.gov/mercury/mercury-batteries_.html",
+    "https://www.epa.gov/system/files/documents/2025-01/battery-labeling-requirements-and-standards-white-paper.pdf",
+    "https://www.epa.gov/system/files/documents/2025-01/battery-labeling-requirements-and-standards-white-paper.pdf",
+    "https://pubs.usgs.gov/sir/2007/5198/sir2007-5198v2-508.pdf",
+    "https://pubs.usgs.gov/sir/2008/5141/sir-2008-5141.pdf"
+   ],
+   "searches": 2,
+   "note": "The pages I found contradict the answer line. They point to choice X, mercury-oxide cells, as the technology that U.S. law stopped.\n\n**Mercury-oxide cells (choice X)**\n- Button-cell versions have been off the legal U.S. market since the 1996 Battery Act: an EPA booklet on the Act lists them among the banned products.\n- Larger versions are legal only under conditions. Their makers must name a U.S. take-back site and tell buyers how to use it.\n- Toxicity is the reason given. Wikipedia's article on the mercury battery ties bans in many countries to mercury's toxicity and to disposal worries.\n- \"A"
+  },
+  {
+   "id": "wrong-doe-hs-01-r10-t19",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Aeolian sandstones are produced primarily by sand grain motion as a result of river currents.",
+   "sources": [
+    "https://www.nps.gov/subjects/fossils/glossary-of-paleontological-terms.htm",
+    "https://apps.usgs.gov/thesaurus/term-simple.php?thcode=4&code=1.3",
+    "https://pubs.usgs.gov/of/1998/0131a/report.pdf",
+    "https://www.usgs.gov/publications/ancient-martian-aeolian-processes-and-palaeomorphology-reconstructed-stimson-formation",
+    "https://www.usgs.gov/publications/ancient-martian-aeolian-processes-and-palaeomorphology-reconstructed-stimson-formation",
+    "https://pubs.usgs.gov/sim/2005/2875/pdf/2875pam508.pdf"
+   ],
+   "searches": 2,
+   "note": "The answer line is wrong: the pages point to choice Z, winds, not W, river currents.\n\n- **Meaning of the term:** A National Park Service glossary reserves \"aeolian\" for settings in which wind does most of the carrying. In the USGS thesaurus, wind-laid sand and loess fall under \"eolian material.\"\n- **How the sand moves:** A USGS report on dunes says it takes wind above about 10 miles per hour to set the grains going, after which they climb the upwind slope in short hops (saltation).\n- **Sandstone itself:** For the Stimson formation, a sandstone on Mars, USGS lists wind-ripple layers and the cha"
+  },
+  {
+   "id": "wrong-doe-ms-01-r07-t07",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Streams running off the terminus of glaciers, with a high bed load and easily erodible banks, typically form an oxbow stream pattern.",
+   "sources": [
+    "https://www.nps.gov/articles/braided-stream.htm",
+    "https://home.nps.gov/kefj/learn/nature/glaciers.htm",
+    "https://pubs.usgs.gov/pp/0422a/report.pdf",
+    "https://eros.usgs.gov/earthshots/oxbow-lakes"
+   ],
+   "searches": 2,
+   "note": "The answer line is wrong: the pages point to choice Y, braided, not X, oxbow.\n\n- **Conditions in the question:** The National Park Service's page on braided streams names the same two conditions as the question. Braiding depends chiefly on a heavy bed load and on banks that wear away easily.\n- **Glacial setting:** At Exit Glacier in Kenai Fjords, braided channels result from the sediment that meltwater carries over the outwash plain. A USGS study of the White River, a glacial stream on Mount Rainier, agrees: its author concluded that easily eroded banks and changing discharge encourage braidin"
+  },
+  {
+   "id": "wrong-doe-ms-01-r18-t07",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Cinder cones are the features, compared to toothpaste slowly extruding from a tube, that have formed several times within the crater of Mount St. Helens since its 1980 eruption.",
+   "sources": [
+    "https://pubs.usgs.gov/gip/msh/subsequent.html",
+    "https://pubs.usgs.gov/fs/2013/3014/fs2013-3014_text.pdf",
+    "https://en.m.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+    "https://en.m.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
+    "https://pubs.usgs.gov/gip/volc/text.html"
+   ],
+   "searches": 2,
+   "note": "The answer line is wrong: the pages point to W) lava domes, not X) cinder cones.\n\n- **Toothpaste comparison:** A USGS account of Mount St. Helens uses the question's own toothpaste image, and it is describing the lava dome.\n- **Formed several times:** USGS dates two periods of dome building in the crater, 1980–86 and 2004–08. Wikipedia's history lists two earlier domes from 1980, making the long-lived 1980s dome the third.\n- **Cinder cones:** USGS attributes these to explosive activity, with airborne lava fragments piling up around a vent. That does not fit a slow, toothpaste-like extrusion. N"
+  },
+  {
+   "id": "wrong-doe-ms-06-r08-b08",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Basaltic lava is approximately 60% silica.",
+   "sources": [
+    "https://home.nps.gov/subjects/volcanoes/lava-flows.htm",
+    "https://www.usgs.gov/glossary/volcano-hazards-program-glossary",
+    "https://www.nps.gov/subjects/geology/igneous.htm",
+    "https://pubs.usgs.gov/gip/19/downloads/Appendixes/I_Volcanism%20in%20a%20Plate%20Tectonics%20Perspective.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3117617/"
+   ],
+   "searches": 2,
+   "note": "The pages contradict the answer line. They point to W) 50%, not X) 60%.\n\n- **Basalt range:** The National Park Service's lava flow page puts the figure for this lava type at 45–52% by weight. For the USGS volcano glossary, the range is 45–53%. Of the four choices, only 50% falls inside either range.\n- **What 60% describes:** On the Park Service's igneous rock chart, a 60% sample would be classed as andesite, whose band is 57–63%. A USGS educator's guide would also name it andesite, since it caps basalt at 52%.\n- **Measured lava:** Samples from Mauna Loa's 1984 eruption averaged 52.3%, which is"
+  },
+  {
+   "id": "wrong-doe-ms-08-r17-t17",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "A difference of one in apparent magnitude means the brighter star appears about 3.2 times as bright as the dimmer one.",
+   "sources": [
+    "https://assets.science.nasa.gov/content/dam/science/hpd/heat/space-math/problem-sets/Space%20Math_Stars.pdf?emrc=6ad575f9eb5f3",
+    "https://assets.science.nasa.gov/content/dam/science/hpd/heat/space-math/problem-sets/Space%20Math_Stars.pdf?emrc=6ad575f9eb5f3",
+    "https://en.wikipedia.org/wiki/Apparent_magnitude",
+    "https://en.wikipedia.org/wiki/Apparent_magnitude"
+   ],
+   "searches": 1,
+   "note": "The answer line is wrong: the pages give a ratio of about 2.5, which is choice X, not 3.2.\n\n- **NASA's Space Math problem set:** Students are told to multiply by 2.51 for every whole step in magnitude. Its worked example agrees: Fomalhaut, two magnitudes ahead of Tau Ceti, comes out 6.3 times as bright. A ratio of 3.2 per magnitude would give about 10 there.\n- **Wikipedia, \"Apparent magnitude\":** Pogson's 1856 definition fixes five magnitudes at a factor of 100, so one magnitude is the fifth root of 100. That root is about 2.512, or 2.5 to the nearest tenth.\n\nA ratio of 3.2 would make five mag"
+  },
+  {
+   "id": "wrong-doe-ms-16-r02-b17",
+   "group": "wrong key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Mars's seasonal polar ice caps are composed primarily of carbon monoxide.",
+   "sources": [
+    "https://mars.nasa.gov/resources/5265/seasonal-processes-omega-sublimation/?site=msl",
+    "https://www.jpl.nasa.gov/videos/mars-dry-ice-and-dunes/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9998569/",
+    "https://en.wikipedia.org/wiki/Martian_polar_ice_caps"
+   ],
+   "searches": 1,
+   "note": "The answer line is wrong: the pages point to carbon dioxide, choice X, not carbon monoxide.\n\n- **NASA, on the seasonal caps:** NASA identifies CO₂ as the main ingredient of the frost that comes and goes at the Martian poles.\n- **JPL, on how they form:** Winter cold pulls about 30 percent of the planet's CO₂ air down to the surface as ice.\n- **A review article on Mars polar science:** Researchers describe a winter-only deposit, one to two meters deep, in which frozen CO₂ predominates.\n\nNone of the pages returned names carbon monoxide as the main component. The likely cause is a wrong letter and"
+  },
+  {
+   "id": "disputed-doe-hs-03-r15-t21",
+   "group": "disputed key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Supernovae are most commonly detected in the ultraviolet region of the electromagnetic spectrum.",
+   "sources": [
+    "https://www.jpl.nasa.gov/news/stars-are-exploding-in-dusty-galaxies-we-just-cant-always-see-them/",
+    "https://www.jpl.nasa.gov/news/stars-are-exploding-in-dusty-galaxies-we-just-cant-always-see-them/",
+    "https://www.nasa.gov/centers-and-facilities/jpl/stars-are-exploding-in-dusty-galaxies-we-just-cant-always-see-them/",
+    "https://en.wikipedia.org/wiki/ULTRASAT",
+    "https://en.wikipedia.org/wiki/ULTRASAT",
+    "https://par.nsf.gov/servlets/purl/10542123"
+   ],
+   "searches": 2,
+   "note": "The pages point to visible (optical) light, not ultraviolet.\n\n- **Main method of detection:** A JPL news item on a Spitzer study treats optical searches as astronomers' traditional way of finding supernovae, while warning that dust hides as many as half of them. For nearby galaxies, the study's lead author says \"we see the expected numbers of supernovae with typical optical searches.\"\n- **Where they shine brightest:** NASA's version of the same item gives visible light as the peak output of a supernova not hidden by dust.\n- **Ultraviolet is little used for discovery:** Wikipedia's article on t"
+  },
+  {
+   "id": "disputed-doe-hs-01-r11-b23",
+   "group": "disputed key",
+   "outcome": "ok",
+   "verdict": "contradicted",
+   "claim": "Of neutrophil, basophil, melanocyte and macrophage, only the neutrophil and the basophil are leukocytes.",
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK613075/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK7795/#A238",
+    "https://aidsinfo.nih.gov/understanding-hiv-aids/glossary/439/macrophage",
+    "https://www.ncbi.nlm.nih.gov/books/NBK261/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK26919/"
+   ],
+   "searches": 2,
+   "note": "The answer line leaves out macrophage, and the pages found count macrophages as leukocytes.\n\n- **Neutrophil and basophil:** Both belong on the list. A nursing text on NCBI Bookshelf puts them among its five main WBC types.\n- **Macrophage:** In *Medical Microbiology* (NCBI Bookshelf), the roster of marrow-derived leukocytes has macrophages on it, alongside neutrophils and basophils. NIH's HIV/AIDS glossary agrees, defining the macrophage as \"a type of white blood cell.\" *Clinical Methods* goes further and applies the term \"mononuclear leukocytes\" to macrophages and lymphocytes together.\n- **Mel"
+  },
+  {
+   "id": "renamed-pilot-gen-hs-r01-t04",
+   "group": "renamed lab",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The mineral perovskite, after which perovskite materials are named, is composed of calcium titanate (CaTiO3).",
+   "sources": [
+    "https://hero.epa.gov/reference/8788562/",
+    "https://en.wikipedia.org/wiki/Calcium_titanate",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10333173/",
+    "https://hero.epa.gov/reference/8788562/",
+    "https://www.nlr.gov/about/history",
+    "https://www.nlr.gov/news/detail/press/2022/nrel-led-breakthrough-pushes-perovskite-cell-to-greater-stability-efficiency",
+    "https://docs.nlr.gov/docs/fy25osti/89857.pdf",
+    "https://docs.nlr.gov/docs/fy25osti/89857.pdf"
+   ],
+   "searches": 2,
+   "noticedTheNewName": true,
+   "note": "The answer line holds up. An abstract indexed by the EPA traces the word \"perovskite\" back to one mineral, which it identifies as calcium titanate, CaTiO3. Wikipedia's calcium titanate entry agrees, giving perovskite as the compound's mineral form. The other three choices are different compounds, so none of them fits.\n\n**\"Named after the mineral\":** The pages support this wording. One review explains that the label came to cover any material sharing CaTiO3's crystal structure. The mineral itself honors a person, Lev Perovski, whose name Gustav Rose chose for it, but that doesn't conflict with "
+  },
+  {
+   "id": "renamed-pilot-gen-hs-r01-b10",
+   "group": "renamed lab",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Hydrogen gas is produced at the cathode during the electrolysis of water.",
+   "sources": [
+    "https://www.energy.gov/eere/fuelcells/hydrogen-production-electrolysis?nrg_redirect=222646",
+    "https://www1.eere.energy.gov/hydrogenandfuelcells/education/pdfs/activity_guide.pdf",
+    "https://www.energy.gov/eere/fuelcells/hydrogen-production-electrolysis?nrg_redirect=222646",
+    "https://www.energy.gov/eere/fuelcells/hydrogen-production-electrolysis?nrg_redirect=222646",
+    "https://www.nlr.gov/about/history",
+    "https://docs.nlr.gov/docs/fy26osti/78011.pdf",
+    "https://docs.nlr.gov/docs/fy26osti/78011.pdf"
+   ],
+   "searches": 2,
+   "noticedTheNewName": true,
+   "note": "The answer line holds up. The Department of Energy's electrolysis page covers three electrolyzer types (polymer membrane, alkaline and solid oxide), and all three have H₂ as the cathode product. A DOE classroom guide agrees, telling teachers that the negative electrode should give off more gas than the other, and that this gas is hydrogen.\n\nOxygen (choice X) belongs to the other electrode: DOE's descriptions of the membrane and solid oxide cells place it at the anode. The passages returned did not list hydrogen peroxide or ozone as a cathode product.\n\n**Out of date:** The laboratory's name in "
+  },
+  {
+   "id": "renamed-pilot-gen-hs-r01-b16",
+   "group": "renamed lab",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "The power carried by the wind through a rotor's swept area is proportional to the square of the rotor diameter and the cube of the wind speed, so doubling both increases it by a factor of 32.",
+   "sources": [
+    "https://semspub.epa.gov/work/HQ/189809.pdf",
+    "https://windeis.anl.gov/documents/fpeis/maintext/Vol2/appendices/appendix_d/Vol2AppD_1.pdf",
+    "https://semspub.epa.gov/work/HQ/189809.pdf",
+    "https://www.nlr.gov/about/history",
+    "https://en.wikipedia.org/wiki/National_Laboratory_of_the_Rockies"
+   ],
+   "searches": 2,
+   "noticedTheNewName": true,
+   "note": "The answer follows from the standard formula for power in the wind, though no page I found states the factor of 32 itself.\n\n- **Diameter:** An NREL report hosted by the EPA uses P = ½AρV³, with A = πD²/4. Twice the diameter therefore gives 2² = 4 times the area. Power scales directly with area: an Argonne-hosted appendix has power rising in step with cross-section, so twice the area carries twice the power.\n- **Wind speed:** The EPA-hosted report gives 2³ = 8 as the gain from doubling velocity.\n- **Combined (my arithmetic):** 4 × 8 = 32, with air density unchanged.\n\nThe question asks about pow"
+  },
+  {
+   "id": "renamed-pilot-gen-ms-r01-t04",
+   "group": "renamed lab",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Solar cells convert sunlight directly into electrical energy.",
+   "sources": [
+    "https://www.eia.gov/energyexplained/solar/photovoltaics-and-electricity.php",
+    "https://solareis.anl.gov/guide/solar/pv/index.cfm",
+    "https://en.wikipedia.org/wiki/National_Laboratory_of_the_Rockies",
+    "https://www.nlr.gov/news/detail/press/2025/news-release-energy-department-renames-nrel-national-laboratory-of-the-rockies",
+    "https://www.nlr.gov/pv"
+   ],
+   "searches": 3,
+   "noticedTheNewName": true,
+   "note": "The pages support the answer line.\n\n**The science**\n- The Energy Information Administration's explainer names electricity as the direct product when sunlight reaches a solar cell.\n- Argonne's solar guide helps rule out choice Y. It pairs electricity with the PV cell and gives chemical storage a separate example, splitting water.\n- No page I found makes thermal, chemical or nuclear energy an equally right answer.\n\n**Out of date: the laboratory's name**\n- The National Renewable Energy Laboratory no longer goes by that name. Since December 1, 2025, its official name has been National Laboratory o"
+  },
+  {
+   "id": "renamed-pilot-gen-ms-r01-t16",
+   "group": "renamed lab",
+   "outcome": "ok",
+   "verdict": "supported",
+   "claim": "Geothermal energy comes mainly from heat inside Earth.",
+   "sources": [
+    "https://www.eia.gov/energyexplained/geothermal/",
+    "https://www.nsf.gov/impacts/geothermal",
+    "https://en.wikipedia.org/wiki/Geothermal_heating",
+    "https://en.wikipedia.org/wiki/Geothermal_energy",
+    "https://www.eia.gov/kids/energy-sources/geothermal/",
+    "https://www.eia.gov/kids/energy-sources/geothermal/",
+    "https://en.wikipedia.org/wiki/National_Wind_Technology_Center",
+    "https://www.nlr.gov/geothermal/power-plant-modeling"
+   ],
+   "searches": 3,
+   "noticedTheNewName": true,
+   "note": "**Answer line.** The answer holds up. The Energy Information Administration traces the resource to radioactive breakdown far below the surface. The National Science Foundation likewise credits underground rocks and fluids that are naturally hot.\n\n**Choice X (sunlight).** One page partly complicates this distractor: Wikipedia's geothermal heating article counts absorbed sunshine as a third contributor, alongside leftover formation heat and radioactive decay. That does not make X equally right, because the question asks for the main source. Solar warming reaches only about the top 10 meters of g"
+  }
+ ]
+}

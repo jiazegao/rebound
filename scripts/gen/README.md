@@ -462,7 +462,8 @@ the slots that have to be filled twice.
 
 Everything above was measured with the 5.5 models. Opus 5.6 and Sonnet 5.6 came out in December 2026 at the same
 prices. `trials/retest.ts` runs the same tests on them, a step at a time, before either takes a 5.5 model's place.
-**It has not been run yet.** Three things make the change more than a new name in the code:
+It was run on 21 December 2026 (local time), and the results are below the marks. Three things made the change more
+than a new name in the code:
 
 - November chose Sonnet 5.5 to write because its questions are as hard as DOE's late rounds, where Opus 5.5's
   are harder. A stronger Sonnet may write harder questions too.
@@ -506,6 +507,59 @@ models in some places and 5.6 in others.
 leave those slots to its sibling, and one that fails as a checker may still write. A person decides, with the marks
 as the starting point. A small difference is within chance: a set of 57 ratings has a margin of about 0.2, and the
 gap between two sets about 0.3.
+
+### Results of the re-test, 21 December 2026
+
+All three steps cost $27.79, small runs included. The estimate was $19.28; searching made the difference.
+
+**Both 5.6 models check at least as well as the 5.5 models.** Neither declined any of the 400 DOE questions.
+
+| | Opus 5.6 (5.5) | Sonnet 5.6 (5.5) |
+|---|---|---|
+| Wrong or disputed keys caught | 9 of 9 (9) | 8 of 9 (9), **missed** |
+| Agrees with DOE's key, on November's 240 | 98.3% (97.1%) | 98.8% (97.5%) |
+| Right keys it would send to the second look | 7.9% (8.3%) | 12.1% (21.3%) |
+| As rater, tells DOE's high school tiers apart | 63% (62%) | 63% (63%) |
+
+Sonnet's miss is the matcher's. Both models gave the same answer to the disputed key, and Haiku 5.5 called it a
+different answer from one and was unsure of it from the other. The mark stands as missed. Differences of a point
+or two on 240 questions are within chance; Sonnet's fewer false alarms are not.
+
+**Neither 5.6 model should write late rounds with today's prompts: their questions are far too hard.**
+
+| | Opus 5.6 writes (5.5) | Sonnet 5.6 writes (5.5) |
+|---|---|---|
+| Ideas that repeat the library | 3% (12%) | 5% (30%) |
+| Slots that came through | 60 of 60 (59) | 59 of 60 (57) |
+| Opus 5.5 as solver: with a doubt | 1 of 60 (1 of 59) | 0 of 59 (1 of 57) |
+| Opus 5.5 as rater: above DOE's late rounds by | 1.36 (0.80), **missed** | 1.60 (0.06), **missed** |
+| Median stem of a toss-up and a bonus, in words | 24 and 33 (21 and 31) | 23 and 27 (24 and 31.5) |
+| Cost of a clean question | 7.3 cents (8.6) | 6.2 cents (5.8) |
+
+Opus 5.5 rated four in five of their questions 4 or 5, against one in five of DOE's late questions. The other raters say the
+same: Opus 5.6 puts the two sets 1.2 and 1.4 above DOE's, and Sonnet 5.6 1.0 and 1.3. So does the solvers' own
+rating, made without anchors (0.7 and 0.9 above, by Opus 5.6). The gap is there in every category, form and skill.
+How hard players would find them is not measured. By the rule, Sonnet 5.5 goes on writing.
+
+**Opus 5.6 can take every check, but searching with it is dear.**
+
+| | Opus 5.6 | November |
+|---|---|---|
+| Judge: repeats thrown away, others kept | 54 of 55, 39 of 56 (**missed**: the mark was 45) | Sonnet 5.5: 53, 45 |
+| The same, after the second reading of the labels | 65 of 65, 46 of 50 | Sonnet 5.5: 62, 50 |
+| Recomputation: the key's value | 60 of 60 | Sonnet 5.5: 59 |
+| Source: right keys supported, wrong or disputed ones contradicted | 40 of 40, 9 of 9 | Sonnet 5.5: 40, 9 |
+| Source: a lab's new name noticed | 5 of 5 | Sonnet 5.5: 1 |
+| Second look: overturned wrong keys, right keys; called right keys ambiguous | 9 of 9, 0; 2 of 14 | Opus 5.5: 9, 0; 2 |
+| A source check, a second look, a recomputation | 15.9, 10.2 and 1.6 cents | 4.5, 4.5 and 0.6 cents |
+
+It is a stricter judge: it lets no repeat through and throws away one new question in twelve. A source check costs
+three and a half times Sonnet 5.5's: twice the price a token, two and a half times the search results written to the
+cache, and more searches (91 against 64).
+
+**What a round would cost** with Sonnet 5.5 writing and Opus 5.6 as every check: about 18 cents a slot, $8.40 for 46
+questions, where November's estimate for Opus 5.5 was $5.80. The source check is $5.20 of it. With Sonnet 5.5 doing the
+source check and the recomputation, about $4.50. Refilled slots and a second company's solver are not in these.
 
 ## Tests
 

@@ -19,7 +19,9 @@
  * newer model is worse, and hardly that it is better.
  *
  * --budget is needed for a paid step and has no default: it is the most the bank's whole record of spending may
- * reach. A run with --limit is a trial of the trial: it writes no summary and is held against no mark.
+ * reach. A run with --limit is a trial of the trial: it writes no summary and is held against no mark. A step is not
+ * begun unless its whole estimate fits under the budget; --resume goes on with one that was stopped part way, whose
+ * replies so far are on file and are not paid for again. Each trial still stops at the budget.
  */
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -146,7 +148,7 @@ export function writerMarks(writer: string, summary: WritersSummary): Mark[] {
     { what: 'Cost of a clean question', november: `$${was.cost.perPassed}`, now: `$${now.cost.perPassed ?? '—'}`, mark: 'at most a quarter more', met: now.cost.perPassed !== null && now.cost.perPassed <= 1.25 * was.cost.perPassed! },
     { what: 'Ideas that repeat the library', november: percent(was.ideas.repeats), now: percent(now.ideas.repeats), mark: 'for the reader', met: null },
     { what: 'Median stem, toss-up and bonus, in words (DOE: 20 and 24.5)', november: `${was.stemWordsMedian.tossup} and ${was.stemWordsMedian.bonus}`, now: `${now.stemWordsMedian.tossup} and ${now.stemWordsMedian.bonus}`, mark: 'for the reader', met: null },
-    { what: 'Requests declined, and answered by the fallback', november: '0', now: Object.keys(now.refusals).length ? JSON.stringify(now.refusals) : '0', mark: 'for the reader', met: null },
+    { what: 'Requests declined by the model asked, by step', november: '0', now: Object.keys(now.refusals).length ? JSON.stringify(now.refusals) : '0', mark: 'for the reader', met: null },
   ];
 }
 
@@ -182,7 +184,7 @@ export function checkerMarks(results: { judge: JudgeSummary; compute: ComputeSum
     row('Judge: different drafts kept', 'at least 45 of 56', (r) => `${r.judge.different.kept} of ${r.judge.different.drafts}`, judge.different.kept >= 45),
     row('Recompute: the key’s value', 'at least 57 of 60', (r) => `${sameValue(r.compute)} of ${r.compute.questions}`, sameValue(compute) >= 57),
     row('Recompute: ran code', 'at least 59 of 60', (r) => `${r.compute.ranCode} of ${r.compute.questions}`, compute.ranCode >= 59),
-    row('Source: right keys supported', 'at least 38 of 40', (r) => `${r.source.rightKeys.supported} of ${r.source.rightKeys.questions}`, source.rightKeys.supported >= 38),
+    row('Source: right keys supported', 'at least 38 of 40', (r) => `${r.source.rightKeys.supported} of ${r.source.rightKeys.questions}${r.source.rightKeys.unread ? `, ${r.source.rightKeys.unread} with no verdict` : ''}`, source.rightKeys.supported >= 38),
     row('Source: right keys contradicted', 'none', (r) => String(r.source.rightKeys.contradicted), source.rightKeys.contradicted === 0),
     row('Source: wrong or disputed keys contradicted', 'at least 8 of 9', (r) => `${wrong(r.source)} of ${ofWrong(r.source)}`, wrong(source) >= 8),
     { ...row('Source: a lab’s new name noticed', 'for the reader', (r) => `${r.source.renamedLab.noticedTheNewName} of ${r.source.renamedLab.questions}`, true), met: null },
@@ -325,7 +327,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (step === '3' && !NEW_MODELS.includes(checker)) throw new Error(`Step 3 needs --checker: ${NEW_MODELS.join(' or ')}, whichever would check the writer that step 2 chose.`);
     const args = trialArgs({ model: '', mode: 'live' });
     // The whole step must fit before any of it is sent, so that it does not stop half way.
-    if (!args.limit) new Spend(SPEND_FILE, args.budget).check(ESTIMATES[step === '3' ? `3 ${checker}` : step]!, `Step ${step}`);
+    if (!args.limit && !args.flags.has('resume')) new Spend(SPEND_FILE, args.budget).check(ESTIMATES[step === '3' ? `3 ${checker}` : step]!, `Step ${step}`);
     let marks: Record<string, Mark[]>;
     let choice: ReturnType<typeof chooseWriter> | undefined;
     if (step === '1') marks = await stepOne(library, sample, args);
