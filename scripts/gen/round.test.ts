@@ -192,6 +192,10 @@ describe.skipIf(!libraryBuilt())('rounds made without the API', () => {
     expect(first.summary.fellOut).toMatchObject({ 'text-screen': 1, style: 1, 'second-look': 1, solve: 1 });
     expect(first.summary.cost.stages['solve-2']!.model).toMatch(/^qwen/);
     expect(first.summary.cost.stages['solve-2']!.cost).toBe(0);
+    // 1t01 and 2b01 were doubted by the first solver alone, 1b07 by the second alone, and 2t02 had no source.
+    expect(first.summary.doubtsBy.solve).toEqual({ all: { questions: 2, upheld: 0, mended: 1, dropped: 1 }, alone: { questions: 2, upheld: 0, mended: 1, dropped: 1 } });
+    expect(first.summary.doubtsBy['solve-2'].alone).toEqual({ questions: 1, upheld: 1, mended: 0, dropped: 0 });
+    expect(first.summary.doubtsBy.source.alone).toMatchObject({ questions: 1, upheld: 1 });
   });
 
   it('tries a few pairs without touching the ledger, and stops at the limit with what is done kept', async () => {

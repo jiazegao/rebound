@@ -29,7 +29,7 @@ import { onOneLine } from './steps/show';
 import type { Solution } from './steps/solve';
 import type { SourceCheck } from './steps/source';
 import { readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
-import { isNumber, plain } from './text';
+import { isNumber, plain, wordCount } from './text';
 import type { CheckName, CheckResult, Idea, NewsItem, QuestionText, Slot } from './types';
 import { checkKeys, lookAgain, mended, noteCheck } from './verify';
 
@@ -106,6 +106,8 @@ export interface FlowContext {
 
 /** How many of the library questions near an idea the writer is shown as cues already used. */
 export const NEAR_SHOWN = 12;
+/** A sound draft whose stem is this many times DOE's median for its kind is asked for once more, shorter. */
+export const LONG_STEM = 1.3;
 /** How many of our own questions nearest a draft the judge is shown, after the library's. */
 export const OWN_SHOWN = 5;
 
@@ -142,6 +144,8 @@ export interface SlotRun {
   ended?: { stage: Stage | 'style'; reason: string };
   /** The doubts a second look is asked to settle. */
   doubts: string[];
+  /** Sound but long, and replaced by a shorter version that is sound too. */
+  shortened?: true;
   /** What the reviewer should know and no check decides. */
   remarks: string[];
   /** Clean, and given a second look all the same. */
@@ -358,6 +362,27 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     run.repaired = true;
     // A repair that cannot be read leaves the first draft, and its errors, standing.
     take(run, repairReplies.get(`repair-${run.slot.id}`));
+  }
+  /* A sound draft that runs long is asked for again, shorter. A list question is as long as its list, and is left. */
+  const words = (run: SlotRun) => wordCount(run.written!.draft.question.stem);
+  const usual = (run: SlotRun) => stemLengths(ctx.checks.profile, run.slot).usual;
+  const long = models.full ? writing.filter((run) => run.written && !run.ended && !hasErrors(run.findings) && /^(short_answer|multiple_choice)$/.test(run.slot.form) && words(run) > LONG_STEM * usual(run)) : [];
+  const ask = (run: SlotRun): Finding => ({ level: 'error', code: 'stem-over-usual', message: `The stem has ${words(run)} words, and half of the official questions of this kind have ${usual(run)} or fewer. Ask the same thing in about ${Math.round(1.1 * usual(run))} words, keeping what a player needs and the one answer it has.` });
+  const shorter = await send('repair', models.writer, WRITE_PROMPT, long.map((run) => repairRequest(`shorten-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), run.written!, [ask(run)], models.writer)), 2500);
+  for (const run of long) {
+    const reply = shorter.get(`shorten-${run.slot.id}`);
+    const before = { written: run.written!, findings: run.findings, style: run.checks.style };
+    const length = words(run);
+    const written = reply ? readWritten(reply, run.slot, newsOf(run.slot)) : null;
+    if (!written) continue;
+    run.written = { ...written, draft: tidy(written.draft).draft };
+    checkStyle(run);
+    if (!hasErrors(run.findings) && !written.timeTied && words(run) < length) run.shortened = true;
+    else {
+      run.written = before.written;
+      run.findings = before.findings;
+      run.checks.style = before.style;
+    }
   }
   const broken = (run: SlotRun) => run.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', ');
   for (const run of writing) {

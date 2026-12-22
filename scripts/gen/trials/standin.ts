@@ -108,6 +108,8 @@ export interface Script {
   rulingAfter?: Readonly<Record<string, 'key right' | 'key wrong' | 'ambiguous'>>;
   /** Ambiguous slots for which no fix is offered. */
   noFix?: ReadonlySet<string>;
+  /** Slots whose first draft is sound and far too long, and whose shorter one is sound ('sound'), broken ('broken') or no shorter ('long'). */
+  wordy?: Readonly<Record<string, 'sound' | 'broken' | 'long'>>;
   /** Drafts that say the same as an earlier one of the run: the judge calls the slot a repeat of the other. */
   sameAs?: Readonly<Record<string, string>>;
 }
@@ -146,7 +148,10 @@ export function scripted(script: Script = {}): (user: string, system: string, pa
       const line = /<slot>\n(.+)/.exec(user)![1]!;
       const slot = line.split(':')[0]!;
       const repair = user.includes('<your_draft>');
-      const broken = (script.brokenTwice ?? none).has(slot) || (!repair && (script.brokenOnce ?? none).has(slot));
+      const shorter = user.includes('Ask the same thing in about');
+      const wordy = script.wordy?.[slot];
+      const broken = (script.brokenTwice ?? none).has(slot) || (!repair && (script.brokenOnce ?? none).has(slot)) || (shorter && wordy === 'broken');
+      const padding = wordy && (!shorter || wordy === 'long') ? ' whose name is said and said again in a round of questions' : '';
       const base = { choices: { W: '', X: '', Y: '', Z: '' }, letter: '', answer: '', accept: [], reject: [], why: 'By rule.', whyNot: [], working: '', choicesInOrder: false, timeTied: false, problem: '' };
       const lab = /^Laboratory: (.+)$/m.exec(user)?.[1];
       const opening = lab ? `Scientists at ${lab} are studying ${unlike(slot, 2)}. ` : '';
@@ -159,7 +164,7 @@ export function scripted(script: Script = {}): (user: string, system: string, pa
         return { ...base, stem: `${opening}What is ${n} times 3 for the ${unlike(slot, 10 + more)} of slot ${slot}${broken ? ', which we know' : ''}?`, answer: broken ? '2/4' : String(3 * n), working: 'By rule.' };
       }
       if (line.includes('multiple choice')) return { ...base, stem: `${opening}Which of the following is the right name for the ${unlike(slot, 8 + more)} of slot ${slot}${broken ? ':' : '?'}`, choices: { W: `Rightname${slot}`, X: `Wrongname${slot}`, Y: `Othername${slot}`, Z: `Lastname${slot}` }, letter: 'W', whyNot: ['X: no.', 'Y: no.', 'Z: no.'] };
-      return { ...base, stem: `${opening}What single word names the ${unlike(slot, 12 + more)} of slot ${slot}?`, answer: broken ? '' : `ZED${slot.toUpperCase()}` };
+      return { ...base, stem: `${opening}What single word names the ${unlike(slot, 12 + more)} of slot ${slot}${padding}?`, answer: broken ? '' : `ZED${slot.toUpperCase()}` };
     }
     const fixed = user.includes('(mended)');
     const product = () => String(3 * Number(/What is (\d+) times 3/.exec(user)?.[1]));

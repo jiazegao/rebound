@@ -320,6 +320,29 @@ export async function makeRounds(plan: RunPlan, options: RoundOptions, tools: To
 
 const cents = (x: number) => Math.round(x * 10_000) / 10_000;
 
+const KEY_CHECKS = ['solve', 'solve-2', 'compute', 'source'] as const;
+
+/**
+ * Which of the key's checks doubted what, and what became of it: for each check, all it doubted and what it alone did.
+ * "Upheld" is a doubt the second look found groundless, so for the second solver "alone" says what it caught that the
+ * first did not.
+ */
+export function doubtsBy(runs: readonly SlotRun[]) {
+  const none = () => ({ questions: 0, upheld: 0, mended: 0, dropped: 0 });
+  const out = Object.fromEntries(KEY_CHECKS.map((c) => [c, { all: none(), alone: none() }])) as Record<(typeof KEY_CHECKS)[number], { all: ReturnType<typeof none>; alone: ReturnType<typeof none> }>;
+  for (const r of runs) {
+    // The first time through: a mended question's later checks are about other words.
+    const checks = r.before?.checks ?? r.checks;
+    const doubting = KEY_CHECKS.filter((c) => checks[c] && !checks[c]!.passed);
+    const end = r.outcome !== 'passed' ? 'dropped' : r.before ? 'mended' : 'upheld';
+    for (const c of doubting) for (const row of doubting.length === 1 ? [out[c].all, out[c].alone] : [out[c].all]) {
+      row.questions += 1;
+      row[end] += 1;
+    }
+  }
+  return out;
+}
+
 /** What a run did, in counts and dollars: nothing in it says what a question is about. */
 export function summarize(made: MadeRun, reference: Reference | null) {
   const placed = made.rounds.flatMap((r) => [...r.assembled.placed.values()]);
@@ -352,14 +375,20 @@ export function summarize(made: MadeRun, reference: Reference | null) {
       const cs = [...r.assembled.placed.values()];
       const mean = meanRating(cs);
       const words = (kind: 'tossup' | 'bonus') => median(cs.filter((c) => c.slot.kind === kind).map((c) => wordCount(c.draft.question.stem)));
-      return { round: r.round, placed: cs.length, of: r.slots.length, passes: r.passes.length, findings: r.assembled.findings.map(({ level, code, message }: RoundFinding) => ({ level, code, message })), meanRating: mean === null ? null : Math.round(100 * mean) / 100, doeMean: reference ? Math.round(100 * expectedRating(cs, reference)) / 100 : null, stemWords: { tossup: words('tossup'), bonus: words('bonus') } };
+      const rated = (kind: 'tossup' | 'bonus') => {
+        const m = meanRating(cs.filter((c) => c.slot.kind === kind));
+        return m === null ? null : Math.round(100 * m) / 100;
+      };
+      return { round: r.round, placed: cs.length, of: r.slots.length, passes: r.passes.length, findings: r.assembled.findings.map(({ level, code, message }: RoundFinding) => ({ level, code, message })), meanRating: mean === null ? null : Math.round(100 * mean) / 100, ratingByKind: { tossup: rated('tossup'), bonus: rated('bonus') }, doeMean: reference ? Math.round(100 * expectedRating(cs, reference)) / 100 : null, stemWords: { tossup: words('tossup'), bonus: words('bonus') } };
     }),
     ideas: { proposed: runs.reduce((a, r) => a + r.ideas.length, 0), repeats: runs.reduce((a, r) => a + r.ideas.filter((i) => i.relation === 'same' || i.relation === 'reversed').length, 0) },
     tries: runs.length,
     written: written.length,
     repaired: written.filter((r) => r.repaired).length,
+    shortened: written.filter((r) => r.shortened).length,
     fellOut: ended,
-    doubted: runs.filter((r) => r.before || r.doubts.length).length,
+    doubted: runs.filter((r) => r.before?.doubts.length || r.doubts.length).length,
+    doubtsBy: doubtsBy(runs),
     secondLooks: { made: stages['second-look']?.calls ?? 0, mended: runs.filter((r) => r.before).length, mendedAndKept: runs.filter((r) => r.before && r.outcome === 'passed').length },
     spotChecks: { made: spot.length, keyWrong: spot.filter((r) => r.ended?.reason.startsWith('The key is wrong')).length, ambiguous: spot.filter((r) => r.before || r.ended?.reason.startsWith('Ambiguous')).length },
     kept: { placed: placed.length, spares: kept - placed.length },
@@ -432,7 +461,7 @@ export async function main(argv = process.argv.slice(2), api: ModelApi = everyMo
   const before = spend.total();
   const made = await makeRounds(plan, options, { context, models: MODELS, news, records, reference, keep, log, send: sender(name, api, spend, mode, log) });
   const summary = summarize(made, reference);
-  for (const r of summary.rounds) log(`\nRound ${r.round}: ${r.placed} of ${r.of} slots filled in ${r.passes} passes. Mean rating ${r.meanRating ?? '—'} (DOE's in this mix: ${r.doeMean ?? '—'}). Stems: ${r.stemWords.tossup} and ${r.stemWords.bonus} words.${r.findings.length ? `\n  ${r.findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ' No rule of a round is broken.'}`);
+  for (const r of summary.rounds) log(`\nRound ${r.round}: ${r.placed} of ${r.of} slots filled in ${r.passes} passes. Mean rating ${r.meanRating ?? '—'} (toss-ups ${r.ratingByKind.tossup ?? '—'}, bonuses ${r.ratingByKind.bonus ?? '—'}; DOE's in this mix ${r.doeMean ?? '—'}). Stems: ${r.stemWords.tossup} and ${r.stemWords.bonus} words.${r.findings.length ? `\n  ${r.findings.map((f) => `${f.level}: ${f.message}`).join('\n  ')}` : ' No rule of a round is broken.'}`);
   log(`\n${summary.kept.placed} placed and ${summary.kept.spares} spare, from ${summary.written} written. $${summary.cost.total.toFixed(2)} in all, ${((summary.cost.perKept ?? 0) * 100).toFixed(1)} cents a kept question. This call spent $${(spend.total() - before).toFixed(2)}; stage C stands at $${spend.total().toFixed(2)}.`);
   // A small try is measured and not kept: its slots are the first of the full run, which comes to the same questions again.
   if (options.pairs === undefined) log(`Packets and review page: ${finish(made, records, summary, new Date().toISOString())}`);

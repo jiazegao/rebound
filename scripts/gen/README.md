@@ -6,9 +6,9 @@ them before a person signs them off. The plan itself is
 [docs/QUESTION-PIPELINE.md](https://github.com/jiazegao/rebound/blob/research/question-writing/docs/QUESTION-PIPELINE.md)
 on the `research/question-writing` branch.
 
-This folder holds the plan's first stage, the parts that are plain code and need no model, and its second:
-every step a model does, and the trials that measured each one on 21 and 22 November 2026 (the results are
-under "Trials"). No round has been made by it yet, and nothing here changes the site.
+This folder holds the plan's first three stages: the parts that are plain code and need no model; every step a model
+does, with the trials that measured each one (the results are under "Trials"); and, since 22 December 2026, one
+command that makes whole rounds of them, up to the page a person reviews them on. Nothing here changes the site.
 
 | Part | File | What it does |
 |---|---|---|
@@ -16,13 +16,16 @@ under "Trials"). No round has been made by it yet, and nothing here changes the 
 | House-style checks | `checks.ts`, `check.ts` | Fixes what needs no judgment, then lists what is wrong with a question or a round |
 | Library search | `search.ts` | Finds the library questions a draft might repeat, by answer and by keywords |
 | Lab table | `labs.ts`, `data/labs.json` | DOE's 17 national laboratories: current names, names they no longer have, home and news pages |
+| News items | `news.ts`, `newsRun.ts` | Dated research from the labs' own pages, which Energy questions are written from |
 | Source lists | `sources.ts`, `data/sources.json` | The sites a model may read when checking a fact, and the sites it may never use |
-| Ledger | `ledger.ts`, `types.ts` | One record per question the pipeline writes, from idea to play |
+| Ledger | `ledger.ts`, `bank.ts`, `types.ts` | One record per question the pipeline writes, from idea to play |
 | Fixed test sets | `data/eval/` | The matches and faults Rebound's November 2026 pilot found by hand |
-| Model calls | `llm.ts`, `key.ts` | The one door to the Claude API: what each call may see, what it cost, and a spending limit |
+| Model calls | `llm.ts`, `local.ts`, `key.ts` | The one door to the models, Claude's and one on this computer: what each call may see, what it cost, and a spending limit |
 | Round plan | `plan.ts` | The slots a round's questions are written to fill: category, toss-up or bonus, form, skill, topic and key letter, drawn from the style profile with a seed |
 | Model steps | `steps/` | The prompt, reply format and reading of each step a model does (the table below) |
-| The flow | `flow.ts` | Takes slots through ideas, the idea screen, writing, the house-style checks, the text screen, a blind solver and the rating |
+| The flow | `flow.ts`, `verify.ts` | Takes slots through ideas, the idea screen, writing, the house-style checks, the text screen, the checks of the key and the rating |
+| Rounds | `round.ts`, `assemble.ts` | One command from a plan to finished rounds: fills lost slots again, and puts a round together under the rules for a whole round |
+| Packet and review | `packet.ts`, `review.ts` | A round as NSB-JSON, and the page a person signs it off on |
 | Trials | `trials/` → `data/trials/` | Each model step run on a fixed test set and scored. They cost money, so they are run by hand |
 
 ## Commands
@@ -37,6 +40,12 @@ npm run gen:profile                         # rebuild data/style-profile.json af
 
 npm run gen:plan -- --level hs --tier late --seed 3   # a round's slots (free)
 
+npm run gen:news                            # collect research from the labs' news pages (a cent or two)
+npm run gen:news -- --count                 # how many items are open, by area of science and by lab (free)
+npx tsx scripts/gen/round.ts --name hs-late-1 --pairs 6   # the first six pairs of a round, to see what a question costs (paid)
+npx tsx scripts/gen/round.ts --name hs-late-1             # two whole rounds (paid)
+npm run gen:review -- --read decisions-hs-late-1.json     # put a person's decisions in the ledger (free)
+
 npm run gen:key                             # is the Claude API key there, and does it work? (one tiny paid call)
 npm run gen:trial:judge -- --limit 20       # the duplicate judge on the pilot's labelled drafts (paid)
 npm run gen:trial:doe -- --sample           # the make-up of the DOE sample (free)
@@ -47,6 +56,9 @@ npm run gen:trial:checks -- --compute       # numeric answers worked again in co
 npm run gen:trial:checks -- --source        # facts checked against the allowed sites (paid)
 npm run gen:trial:checks -- --second        # the second look on wrong and right keys (paid)
 npm run gen:trial:writers -- --limit 8      # two writers on the same slots, by questions per dollar (paid)
+
+npx tsx scripts/gen/trials/blind.ts --name hs-late-1 --test    # a run's questions among DOE's, answered blind (paid)
+npx tsx scripts/gen/trials/blind.ts --name hs-late-1 --audit   # are they new? judged by a model that did not screen them
 
 npx tsx scripts/gen/trials/retest.ts               # the 5.6 models: what each step sends and costs (free)
 npx tsx scripts/gen/trials/retest.ts --preflight   # does the API take every step's request? (free: it counts tokens)
@@ -151,7 +163,13 @@ wording changed afterwards cannot be released on old checks (`releaseBlockers`).
 
 This repository is public, and a question read before it is played is spoiled. So the ledger and unreleased
 rounds live outside it: in `private-data/gen/` (ignored by git), or wherever the `REBOUND_BANK` environment
-variable points.
+variable points. Make that folder a checkout of a private repository: November's replies were lost for want of one.
+
+A question may be released when the style, originality and both solvers' checks have passed on its words as they
+stand, with a recomputation for one that is worked out and a source for a fact, and a person has approved it. A doubt of
+a solver, of the recomputation or of the source check no longer stands in the way once the second look has ruled the
+key right on the same words. One that is worked out is known by the skill its slot asked for: a fifth of DOE's Math
+answers, such as "(–2, 7)", are not plain numbers.
 
 ## Model calls, the key and the spending limit
 
@@ -172,7 +190,15 @@ nothing else, so the solver cannot be shown the answer by accident.
   with no recorded price is refused.
 - **Nothing is sent past the limit.** A trial stops when the recorded spending reaches its limit: $40 for
   the whole of stage B unless `--budget` says otherwise. A batch is not sent unless its forecast fits. The
-  limit set on the Claude Console account is the backstop.
+  limit set on the Claude Console account is the backstop. Stage C has money of its own: with `--stage c` a trial's
+  calls are marked as that stage's, and only those count toward its limit, $30. `round.ts` always counts there.
+- **A saved reply counts only for the words it was given to.** Replies are kept by request id, and when a run is
+  repeated an id can come to ask something else. Each reply carries a hash of what was asked, and is asked for again
+  when that has changed.
+- **One model runs on this computer** (`local.ts`): the second blind solver, Qwen 4 35B A3B, behind the address most
+  local servers share. It costs nothing. Set `REBOUND_SOLVER_URL` when it is not at the address in the file. The server
+  answers with whatever model it has loaded, so every reply is checked for the name of the model that gave it, and a
+  run stops when another one answers.
 - **Batches** cost half and usually finish within the hour. A batch's id is saved before anything else, and
   replies are saved as they arrive, so a run that is stopped or repeated never pays for the same answer twice.
   A changed prompt starts a new folder of replies; an unchanged one reuses what it has.
@@ -206,6 +232,26 @@ how often DOE asks them at the level, half as much again for topics it asks only
 fills more than two slots of a round. Multiple-choice slots are given their key letters in turn, so the keys
 are spread evenly whatever is written.
 
+## News items
+
+DOE's Energy questions open with research at a national laboratory: 88% of its 2019–22 high school ones are tagged as
+such, and 96% of those in late rounds. So each of ours starts from a dated item on a lab's own news page.
+
+`npm run gen:news` opens the page where each lab lists its articles, reads the newest, and has Haiku 5.5 say in two
+sentences of its own what the research is, in what area of science, and what school science stands behind it. Awards,
+appointments, funding and events are dropped, and so is anything older than two years. The writer sees the two
+sentences and never the article, so no wording of a page can reach a question.
+
+It reads politely: one request at a time to a site, at least four seconds apart or as long as the site's robots.txt
+asks, under a plain name, and only what robots.txt allows. A lab whose site refuses is left out, and nothing tries to
+get round that. On 22 December 2026 ten labs' sites could be read. Four have no news page in the table because they
+refuse automated requests; Jefferson Lab's answered 403 that day; Livermore's and Los Alamos's list their articles with
+a script. The plan also named energy.gov, which is not read: an opening sentence is best checked on the lab's own page.
+
+An item is used for one question and never again. Because lab research is a single topic, a round's Energy questions
+are kept varied by area of science instead (materials, biology, particles, the sky and so on): no area and no lab fills
+more than two of the six slots. The slot takes its item's topic. `makeDrafts` refuses an Energy slot without an item.
+
 ## The model steps
 
 | Plan step | File | Model to start with | What it is given | What it returns |
@@ -219,11 +265,20 @@ are spread evenly whatever is written.
 | 7. Match the answer | `steps/match.ts` | Haiku 5.5 | The question, its answer line, and a solver's short answer that the answer checker did not accept | Whether a judge would take it: accept, reject or unsure |
 | 7. Recompute | `steps/compute.ts` | Sonnet 5.5, with code | A numeric question as read | The answer worked in code, and whether the values given can all be true |
 | 7. Source | `steps/source.ts` | Sonnet 5.5, with search | The question and its answer line | Supported, contradicted or not found, with the search tool's own citation |
-| 7. Second look | `steps/second.ts` | Opus 5.5, with search or code | The question, its answer line and what the checks found | Key right, key wrong or ambiguous, and a fix for an ambiguous one |
+| 7. Second look | `steps/second.ts` | Opus 5.5, with search or code | The question, its answer line and what the checks found; an Energy question's news item | Key right, key wrong or ambiguous, and a fix for an ambiguous one |
 | 8. Rate | `steps/rate.ts` | Sonnet 5.5 | The question, with DOE questions of each tier | A score from 1 to 5 |
 
 A checker never sees the writer's reasons, and is never the writer's own model or another of its family: a newer
-Sonnet is likely to share an older one's blind spots, so `makeDrafts` compares families (`modelFamily`), not ids.
+Sonnet is likely to share an older one's blind spots, so `makeDrafts` compares families (`modelFamily`), not ids. The
+two blind solvers must not be of one family either.
+
+There is one exception, decided by the user on 22 December 2026: the source check may be done by a newer model of the
+writer's family, though never by the writer itself. Its "supported" counts only with a page's own words from an approved
+site, so it rests on the page and not on what the model remembers.
+
+Stage C runs Sonnet 5.5 as writer, Haiku 5.5 for the idea screen and the matcher, Opus 5.6 for the text screen, the
+first solver, the recomputation, the second look and the rating, Sonnet 5.6 for the source check, and Qwen 4 as the
+second solver (`MODELS` in `round.ts`).
 
 `steps/brief.ts` builds what the writer is told about a slot: how hard the round is meant to be, in DOE's own
 words for where each event's questions come from; a few DOE questions of that level, tier and category; and
@@ -237,8 +292,16 @@ Some of this was decided when the steps were written, and the rest when they met
   again in code at step 7, blind, which is where a wrong one is caught either way.
 - **A reply that searches or runs code cannot be held to a JSON shape.** Those steps end their reply with a
   JSON object or two fixed lines, read from the end of the text.
-- **Energy questions wait for the news collector.** The idea and writing steps take a lab news item, and
-  the collector that gathers them is not built yet.
+- **The writer is told a length to stay within.** Told only DOE's usual length and the longest allowed, it took the
+  first for a floor: stems ran a quarter over DOE's. It is now given nine tenths of DOE's median to stay within, and
+  told what to leave out. On the same 36 ideas (22 December 2026, Sonnet 5.5) the median toss-up went from 27.5 words to
+  21 and the median bonus from 31 to 27. The line is in the request, not the instructions, so the prompt's version is
+  the one the trials measured. A sound draft that still has more than 1.3 times DOE's median is asked for once more,
+  shorter, and the shorter one is kept only if it is sound too. Shorter is not harder: the rater scored the 36 old and
+  new versions 0.03 ± 0.05 apart. It also scored them 3.9, where Sonnet 5.5's own ideas get 2.5 to 3. The 36 ideas were
+  Sonnet 5.6's, so what makes a question hard is the idea, not the writing.
+- **An Energy question's opening is checked too.** The source check is given the news item and asked, in the request,
+  for one more line: whether the opening sentence is true to it.
 - **A judgment comes after its reasons.** A model writes the fields of its reply in order. Sonnet 5.5 did no
   thinking on the judge's task, and when the relation came first it twice named one relation and then argued
   for another. The judge now names up to three library questions and, for each, what it tests, the comparison
@@ -264,13 +327,52 @@ Some of this was decided when the steps were written, and the rest when they met
 
 ## The flow
 
-`makeDrafts` (`flow.ts`) takes a list of slots through steps 2 to 8 as far as one blind solver and the
-rating, a stage at a time, so each stage can go as one batch. A draft falls out at the stage that fails it,
-with the reason. One that comes through with a doubt on it (the solver gave another form of the answer, named
-a second answer, or reported a fault) is marked for the second look: only a failed check rejects a question.
+`makeDrafts` (`flow.ts`) takes a list of slots through steps 2 to 8, a stage at a time, so each stage can go as one
+batch. A draft falls out at the stage that fails it, with the reason. Ideas and drafts are held against the library,
+against our own questions (the bank's, and those of the rounds being made) and against the drafts before them: of two
+drafts on one fact, the later is dropped.
 
-Still to be joined on: the second solver, the recomputation, the source check and the second look (their
-steps are built and have trials of their own), the assembly of a round, and the ledger.
+The key's checks (`verify.ts`) run side by side: both blind solvers; a recomputation for what is worked out; a search
+for a source for every fact, and for every Energy question's opening. What any of them doubts is written down in a plain
+sentence, and any doubt sends the question to the second look. So does one clean question in ten, picked with a seed, to
+measure how often all the checks are wrong together. "Key right" passes, "key wrong" is dropped, and "ambiguous" is
+mended once with the fix offered and goes through steps 5 to 7 again; a second failure drops it.
+
+The time a question needs is settled without the second look, which rules on right and wrong: when two checks put it at
+more than twice the time allowed, it is dropped, and one such opinion is a remark for the reviewer. Of 168 DOE
+questions both solvers had answered when the rule was set, none would have been dropped by it.
+
+Without `models.full` the flow stops at one blind solver, which is how stage B's trials ran it.
+
+## Making rounds
+
+`round.ts` is the one command: plan, news items, the flow, refills, assembly, ledger, packets and review page. A name is
+a run. Its plan is written down the first time, news items and all, and every reply is kept, so the same command picks
+up a run that was stopped and pays only for what is missing.
+
+**Refills.** A slot whose question fell out is tried again with the spare idea its writer gave, then with new ideas in
+an easier form, then once more on another topic. An Energy slot takes another news item each time. The writer is told
+which answers were tried. Each round also gets a spare question for every category, toss-ups and bonuses by turns.
+
+**Assembly** (`assemble.ts`) puts each slot's question in its place and swaps in spares while that breaks fewer rules:
+
+- no two questions of the run's rounds share an answer or its key term (numbers may come twice);
+- at least four topics in a category and at most two questions on each, an Energy question's topic being its area;
+- at most half the calculations reuse a DOE question's method, and none has its numbers;
+- the mean rating within a quarter point of what the same rater gave DOE's questions, weighted by category, since DOE's
+  late Energy questions are rated half a point above the rest; and at least three questions rated 4 or more;
+- the median toss-up and the median bonus within a fifth of DOE's length;
+- everything `checkRound` asks.
+
+A slot whose question still breaks a rule is filled again while it has tries left; what remains is reported.
+
+**The packet** is NSB-JSON, with each question's bank id, sources and reviewer under `x-rebound`. Until a person has
+approved every question in it, the round says that it is waiting for review.
+
+**The review page** is one file that works without a network. It shows a question as it is read, keeps the answer back
+until it is asked for, then shows why it is right, its sources, what every check found, and the closest DOE questions.
+It times each question. `gen:review --read` puts the decisions in the ledger: an approval holds only for the words that
+were approved.
 
 ## Trials
 
@@ -289,6 +391,7 @@ Use `--limit` first: a small run shows what a call really costs, and writes no s
 | `trials/checks.ts --second` | The same wrong and disputed keys with what a solver said; right keys with a solver who was wrong; spot checks | Whether the second look overturns a wrong key and upholds a right one |
 | `trials/writers.ts` | 60 slots of planned late rounds, Energy left out, filled by Opus 5.5 and by Sonnet 5.5 | Questions that come through per dollar, for each writer's whole set-up |
 
+| `trials/blind.ts` | A run's rounds among as many DOE questions of rounds 11 and later, matched by category and kind | That they are as sound, as hard and as new as they have to be |
 | `trials/match.ts` | 150 ACCEPT entries and 150 DO NOT ACCEPT entries from DOE's answer lines, each put to the matcher with its own list hidden | That it refuses the near misses DOE refuses |
 
 The writer comparison checks each writer's drafts with a different model, since a checker is never the

@@ -336,6 +336,30 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     expect(by.b05!.spotCheck).toBeUndefined();
   }, 60_000);
 
+  it('asks once for a shorter version of a sound draft that runs long, and keeps it only if it is sound and shorter', async () => {
+    const { send, asked } = sender({ wordy: { t03: 'sound', b01: 'broken', b05: 'long' } });
+    const { runs } = await makeDrafts(slots, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    const shorten = asked.repair!.filter((r) => r.id.startsWith('shorten-'));
+    expect(shorten.map((r) => r.id)).toEqual(expect.arrayContaining(['shorten-t03', 'shorten-b01']));
+    expect(shorten[0]!.user).toMatch(/The stem has \d+ words, and half of the official questions of this kind have \d+ or fewer/);
+    expect(by.t03!).toMatchObject({ outcome: 'passed', shortened: true, repaired: false });
+    expect(by.t03!.written!.draft.question.stem).not.toContain('said again');
+    // A shorter draft that breaks a rule, or is no shorter, is thrown away and the first one stands.
+    for (const id of ['b01', 'b05']) {
+      expect(by[id]!.shortened, id).toBeUndefined();
+      expect(by[id]!.outcome).toBe('passed');
+      expect(by[id]!.written!.draft.question.stem).toContain('said again');
+      expect(by[id]!.checks.style).toMatchObject({ passed: true, textHash: questionHash(by[id]!.written!.draft.question) });
+    }
+    // A list question is as long as its list.
+    expect(shorten.some((r) => /shorten-(b02|b03)/.test(r.id))).toBe(false);
+    // Stage B's trials measured the flow without this, and still run it so.
+    const plain = sender({ wordy: { t03: 'sound' } });
+    await makeDrafts(slots, models, { ...base, send: plain.send });
+    expect(plain.asked.repair).toBeUndefined();
+  }, 60_000);
+
   it('starts at the writing where the idea is chosen beforehand', async () => {
     const { send, asked } = sender({});
     const start = new Map([['t01', { answer: 'A spare', fact: 'A spare fact about cells.', cue: 'By its cue.' }]]);
