@@ -1,0 +1,241 @@
+{
+ "about": "The toss-up slots of a run's plan filled again with the instructions of the date below, as far as the rating (scripts/gen/trials/tossups.ts), beside DOE's late toss-ups and the run's own as the same rater scored them. The text screen and the solver were the model on this computer. The questions are unreleased and are not in this file.",
+ "name": "pilot",
+ "run": "2026-12-22",
+ "prompts": {
+  "ideas": {
+   "plain": "04ba86ae",
+   "deep": "47f24528"
+  },
+  "write": "7efb91be",
+  "rate": "fc0f1544"
+ },
+ "mix": {
+  "easy": 0.5,
+  "middle": 0.3
+ },
+ "slots": 46,
+ "triedAgain": 17,
+ "ideas": {
+  "proposed": 246,
+  "repeats": 128,
+  "rated": {
+   "open": {
+    "mean": 2.53,
+    "spread": [
+     4,
+     54,
+     20,
+     17,
+     0
+    ]
+   },
+   "chosen": {
+    "mean": 2.61,
+    "spread": [
+     0,
+     18,
+     10,
+     5,
+     0
+    ]
+   },
+   "withoutAnAim": {
+    "mean": 2.6,
+    "spread": [
+     1,
+     22,
+     9,
+     8,
+     0
+    ]
+   }
+  }
+ },
+ "fellOut": {
+  "idea-screen": 2
+ },
+ "through": 44,
+ "rating": {
+  "mean": 2.39,
+  "doeInThisMix": 2.38,
+  "spread": [
+   8,
+   19,
+   10,
+   6,
+   1
+  ],
+  "rated4or5": 7
+ },
+ "doe": {
+  "questions": 88,
+  "mean": 2.4,
+  "spread": [
+   13,
+   43,
+   19,
+   10,
+   3
+  ]
+ },
+ "theRunsOwn": {
+  "questions": 46,
+  "mean": 2.83,
+  "spread": [
+   4,
+   14,
+   15,
+   12,
+   1
+  ]
+ },
+ "byReach": {
+  "deep": {
+   "n": 21,
+   "mean": 2.81
+  },
+  "plain": {
+   "n": 23,
+   "mean": 2
+  }
+ },
+ "bySubject": {
+  "biology": {
+   "n": 8,
+   "mean": 1.75
+  },
+  "chemistry": {
+   "n": 8,
+   "mean": 2.63
+  },
+  "earth_space": {
+   "n": 8,
+   "mean": 2.38
+  },
+  "energy": {
+   "n": 6,
+   "mean": 3.17
+  },
+  "math": {
+   "n": 8,
+   "mean": 2.25
+  },
+  "physics": {
+   "n": 6,
+   "mean": 2.33
+  }
+ },
+ "byForm": {
+  "identify_all": {
+   "n": 2,
+   "mean": 2
+  },
+  "multiple_choice": {
+   "n": 12,
+   "mean": 2.5
+  },
+  "short_answer": {
+   "n": 30,
+   "mean": 2.37
+  }
+ },
+ "bySkill": {
+  "application": {
+   "n": 16,
+   "mean": 2.19
+  },
+  "computation": {
+   "n": 12,
+   "mean": 2.58
+  },
+  "recall": {
+   "n": 16,
+   "mean": 2.44
+  }
+ },
+ "doubted": 3,
+ "shortened": 10,
+ "stemWords": 23,
+ "marks": {
+  "meanWithin": true,
+  "hardWithin": true
+ },
+ "cost": {
+  "total": 1.94,
+  "stages": {
+   "ideas": {
+    "model": "claude-sonnet-5-5",
+    "calls": 60,
+    "inputTokens": 220769,
+    "outputTokens": 40220,
+    "searches": 0,
+    "cost": 0.7052
+   },
+   "idea-screen": {
+    "model": "claude-haiku-5-5",
+    "calls": 246,
+    "inputTokens": 1253119,
+    "outputTokens": 274805,
+    "searches": 0,
+    "cost": 0.2285
+   },
+   "idea-rate": {
+    "model": "qwen4-35b-a3b-ud-q4_k_xl",
+    "calls": 118,
+    "inputTokens": 142067,
+    "outputTokens": 24626,
+    "searches": 0,
+    "cost": 0
+   },
+   "write": {
+    "model": "claude-sonnet-5-5",
+    "calls": 48,
+    "inputTokens": 277125,
+    "outputTokens": 21661,
+    "searches": 0,
+    "cost": 0.5393
+   },
+   "repair": {
+    "model": "claude-sonnet-5-5",
+    "calls": 17,
+    "inputTokens": 104007,
+    "outputTokens": 8317,
+    "searches": 0,
+    "cost": 0.1799
+   },
+   "text-screen": {
+    "model": "claude-opus-5-6",
+    "calls": 48,
+    "inputTokens": 167316,
+    "outputTokens": 65149,
+    "searches": 0,
+    "cost": 0
+   },
+   "solve": {
+    "model": "claude-opus-5-6",
+    "calls": 44,
+    "inputTokens": 48064,
+    "outputTokens": 16902,
+    "searches": 0,
+    "cost": 0
+   },
+   "match": {
+    "model": "claude-haiku-5-5",
+    "calls": 3,
+    "inputTokens": 4054,
+    "outputTokens": 396,
+    "searches": 0,
+    "cost": 0.0005
+   },
+   "rate": {
+    "model": "claude-opus-5-6",
+    "calls": 44,
+    "inputTokens": 77656,
+    "outputTokens": 4127,
+    "searches": 0,
+    "cost": 0.2866
+   }
+  }
+ }
+}

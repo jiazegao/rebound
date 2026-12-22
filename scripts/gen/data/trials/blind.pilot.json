@@ -1,0 +1,164 @@
+{
+ "about": "The blind test of a run's rounds (scripts/gen/trials/blind.ts --test): its questions and as many of DOE's from rounds 11 and later of the 2014–22 sets, matched by category and kind, shuffled together, answered by both solvers and rated by the pipeline's rater, each question alone. \"ruled\" is the second look at every question of ours that either solver now doubted. The questions are unreleased and are not in this file.",
+ "name": "pilot",
+ "run": "2026-12-22",
+ "solvers": {
+  "first": "claude-opus-5-6",
+  "second": "qwen4-35b-a3b-ud-q4_k_xl"
+ },
+ "ours": {
+  "questions": 92,
+  "firstSolver": {
+   "agrees": 0.989,
+   "disagrees": 0,
+   "doubted": 0.033,
+   "difficulty": 2.04,
+   "seconds": 3.22
+  },
+  "secondSolver": {
+   "agrees": 0.989,
+   "disagrees": 1,
+   "doubted": 0.076,
+   "difficulty": 1.72,
+   "seconds": 6.24
+  },
+  "bothDisagree": 0,
+  "onlySecondDoubts": 6,
+  "rating": {
+   "mean": 2.75,
+   "shares": [
+    0.098,
+    0.326,
+    0.326,
+    0.228,
+    0.022
+   ]
+  }
+ },
+ "doe": {
+  "questions": 92,
+  "firstSolver": {
+   "agrees": 0.957,
+   "disagrees": 2,
+   "doubted": 0.076,
+   "difficulty": 1.85,
+   "seconds": 3.56
+  },
+  "secondSolver": {
+   "agrees": 0.946,
+   "disagrees": 3,
+   "doubted": 0.152,
+   "difficulty": 1.85,
+   "seconds": 5.92
+  },
+  "bothDisagree": 2,
+  "onlySecondDoubts": 8,
+  "rating": {
+   "mean": 2.41,
+   "shares": [
+    0.098,
+    0.522,
+    0.272,
+    0.087,
+    0.022
+   ]
+  }
+ },
+ "ratingGap": 0.34,
+ "ruled": {
+  "asked": 9,
+  "keyRight": 9,
+  "keyWrong": 0,
+  "ambiguous": 0,
+  "unread": 0
+ },
+ "formerLabNames": 0,
+ "calls": {
+  "first": {
+   "calls": 196,
+   "outcomes": {
+    "ok": 195,
+    "refused": 1,
+    "cut-off": 0,
+    "error": 0
+   },
+   "refusals": {
+    "bio": 1
+   },
+   "batch": false,
+   "meanTokens": {
+    "input": 95,
+    "cacheRead": 1705,
+    "cacheWrite": 44,
+    "output": 246,
+    "thinking": 78
+   },
+   "searches": 0,
+   "cost": 1.0795,
+   "costPerCall": 0.005507
+  },
+  "second": {
+   "calls": 206,
+   "outcomes": {
+    "ok": 206,
+    "refused": 0,
+    "cut-off": 0,
+    "error": 0
+   },
+   "batch": false,
+   "meanTokens": {
+    "input": 991,
+    "cacheRead": 89,
+    "cacheWrite": 34,
+    "output": 658,
+    "thinking": 557
+   },
+   "searches": 0,
+   "cost": 0.0028,
+   "costPerCall": 0.000014
+  },
+  "rate": {
+   "calls": 184,
+   "outcomes": {
+    "ok": 184,
+    "refused": 0,
+    "cut-off": 0,
+    "error": 0
+   },
+   "batch": false,
+   "meanTokens": {
+    "input": 122,
+    "cacheRead": 1542,
+    "cacheWrite": 81,
+    "output": 102,
+    "thinking": 2
+   },
+   "searches": 0,
+   "cost": 0.5944,
+   "costPerCall": 0.00323
+  },
+  "secondLook": {
+   "calls": 9,
+   "outcomes": {
+    "ok": 9,
+    "refused": 0,
+    "cut-off": 0,
+    "error": 0
+   },
+   "refusals": {
+    "bio": 1
+   },
+   "batch": false,
+   "meanTokens": {
+    "input": 296,
+    "cacheRead": 3203,
+    "cacheWrite": 14559,
+    "output": 893,
+    "thinking": 268
+   },
+   "searches": 6,
+   "cost": 0.8924,
+   "costPerCall": 0.099152
+  }
+ }
+}

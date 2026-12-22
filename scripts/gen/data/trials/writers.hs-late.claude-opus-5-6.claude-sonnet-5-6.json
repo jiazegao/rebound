@@ -1,0 +1,336 @@
+{
+ "about": "Two writers on the same slots (scripts/gen/trials/writers.ts), each through ideas, the idea screen, writing, the house-style checks with one repair, the text screen, one blind solver and the difficulty rating. \"passed\" came through with no doubt raised; \"toSecondLook\" came through with one for the second look to settle. A checker is never the writer's own model, so the two set-ups are checked by different models: \"oneCheckersView\" has each checker solve and rate both sets, its own writing included, so that they can be compared on one scale; a \"yardstick\" is a model that wrote and checked nothing here, and rated an earlier run too. \"refusals\" counts what the model asked first declined; a 5.6 model's fallback was asked instead, and Haiku 5.5 has none. The questions themselves are unreleased and are not in this file.",
+ "level": "HS",
+ "tier": "late",
+ "slots": 60,
+ "ideaJudge": "claude-haiku-5-5",
+ "run": "2026-12-22",
+ "mode": "live",
+ "yardstick": "claude-opus-5-5",
+ "writers": [
+  {
+   "writer": "claude-opus-5-6",
+   "checker": "claude-sonnet-5-6",
+   "slots": 60,
+   "ideas": {
+    "proposed": 180,
+    "byRelation": {
+     "related": 157,
+     "new": 6,
+     "template": 11,
+     "reversed": 2,
+     "same": 4
+    },
+    "repeats": 0.033,
+    "slotsWithNoIdeaLeft": 0
+   },
+   "written": 60,
+   "style": {
+    "passedFirstTime": 60,
+    "repaired": 0,
+    "failedTwice": 0,
+    "notWritten": 0
+   },
+   "textScreen": {
+    "repeats": 0,
+    "relationsOfTheRest": {
+     "template": 1,
+     "related": 47,
+     "new": 12
+    }
+   },
+   "solver": {
+    "unanswered": 0,
+    "passed": 60,
+    "toSecondLook": 0
+   },
+   "passed": 60,
+   "passedShare": 1,
+   "passedBySubject": {
+    "biology": 12,
+    "chemistry": 12,
+    "earth_space": 12,
+    "math": 12,
+    "physics": 12
+   },
+   "difficulty": {
+    "ratedBy": "claude-sonnet-5-6",
+    "passed": 3.43,
+    "through": 3.43
+   },
+   "stemWordsMedian": {
+    "tossup": 24,
+    "bonus": 33
+   },
+   "refusals": {},
+   "cost": {
+    "total": 4.3912,
+    "writing": 3.1994,
+    "checking": 1.1917,
+    "perSlot": 0.0732,
+    "perPassed": 0.0732,
+    "passedPerDollar": 13.66,
+    "stages": {
+     "ideas": {
+      "model": "claude-opus-5-6",
+      "calls": 44,
+      "inputTokens": 148131,
+      "outputTokens": 78562,
+      "thinkingTokens": 38683,
+      "cost": 1.8287
+     },
+     "idea-screen": {
+      "model": "claude-haiku-5-5",
+      "calls": 180,
+      "inputTokens": 871119,
+      "outputTokens": 180336,
+      "thinkingTokens": 89153,
+      "cost": 0.1516
+     },
+     "write": {
+      "model": "claude-opus-5-6",
+      "calls": 60,
+      "inputTokens": 331095,
+      "outputTokens": 34848,
+      "thinkingTokens": 12188,
+      "cost": 1.3708
+     },
+     "text-screen": {
+      "model": "claude-sonnet-5-6",
+      "calls": 60,
+      "inputTokens": 271323,
+      "outputTokens": 29237,
+      "thinkingTokens": 10802,
+      "cost": 0.6713
+     },
+     "solve": {
+      "model": "claude-sonnet-5-6",
+      "calls": 60,
+      "inputTokens": 113141,
+      "outputTokens": 16770,
+      "thinkingTokens": 11281,
+      "cost": 0.2168
+     },
+     "match": {
+      "model": "claude-haiku-5-5",
+      "calls": 2,
+      "inputTokens": 2688,
+      "outputTokens": 129,
+      "thinkingTokens": 0,
+      "cost": 0.0004
+     },
+     "rate": {
+      "model": "claude-sonnet-5-6",
+      "calls": 60,
+      "inputTokens": 104301,
+      "outputTokens": 8715,
+      "thinkingTokens": 2167,
+      "cost": 0.1517
+     }
+    }
+   }
+  },
+  {
+   "writer": "claude-sonnet-5-6",
+   "checker": "claude-opus-5-6",
+   "slots": 60,
+   "ideas": {
+    "proposed": 177,
+    "byRelation": {
+     "related": 146,
+     "new": 7,
+     "template": 15,
+     "same": 6,
+     "none": 1,
+     "reversed": 2
+    },
+    "repeats": 0.045,
+    "slotsWithNoIdeaLeft": 1
+   },
+   "written": 59,
+   "style": {
+    "passedFirstTime": 59,
+    "repaired": 0,
+    "failedTwice": 0,
+    "notWritten": 0
+   },
+   "textScreen": {
+    "repeats": 0,
+    "relationsOfTheRest": {
+     "template": 0,
+     "related": 49,
+     "new": 10
+    }
+   },
+   "solver": {
+    "unanswered": 0,
+    "passed": 59,
+    "toSecondLook": 0
+   },
+   "passed": 59,
+   "passedShare": 0.983,
+   "passedBySubject": {
+    "biology": 11,
+    "chemistry": 12,
+    "earth_space": 12,
+    "math": 12,
+    "physics": 12
+   },
+   "difficulty": {
+    "ratedBy": "claude-opus-5-6",
+    "passed": 3.93,
+    "through": 3.93
+   },
+   "stemWordsMedian": {
+    "tossup": 23,
+    "bonus": 27
+   },
+   "refusals": {
+    "idea-screen": {
+     "bio": 1
+    }
+   },
+   "cost": {
+    "total": 3.6276,
+    "writing": 1.7239,
+    "checking": 1.9037,
+    "perSlot": 0.0605,
+    "perPassed": 0.0615,
+    "passedPerDollar": 16.26,
+    "stages": {
+     "ideas": {
+      "model": "claude-sonnet-5-6",
+      "calls": 44,
+      "inputTokens": 148131,
+      "outputTokens": 72603,
+      "thinkingTokens": 40424,
+      "cost": 0.8836
+     },
+     "idea-screen": {
+      "model": "claude-haiku-5-5",
+      "calls": 177,
+      "inputTokens": 843542,
+      "outputTokens": 172331,
+      "thinkingTokens": 86766,
+      "cost": 0.1453
+     },
+     "write": {
+      "model": "claude-sonnet-5-6",
+      "calls": 59,
+      "inputTokens": 320634,
+      "outputTokens": 51806,
+      "thinkingTokens": 31570,
+      "cost": 0.8402
+     },
+     "text-screen": {
+      "model": "claude-opus-5-6",
+      "calls": 59,
+      "inputTokens": 255589,
+      "outputTokens": 23520,
+      "thinkingTokens": 167,
+      "cost": 1.1715
+     },
+     "solve": {
+      "model": "claude-opus-5-6",
+      "calls": 59,
+      "inputTokens": 110868,
+      "outputTokens": 12350,
+      "thinkingTokens": 3415,
+      "cost": 0.3429
+     },
+     "rate": {
+      "model": "claude-opus-5-6",
+      "calls": 59,
+      "inputTokens": 101745,
+      "outputTokens": 6702,
+      "thinkingTokens": 101,
+      "cost": 0.2441
+     }
+    }
+   }
+  }
+ ],
+ "oneCheckersView": [
+  {
+   "checker": "claude-sonnet-5-6",
+   "sets": [
+    {
+     "writer": "claude-opus-5-6",
+     "itsOwnWriting": false,
+     "sameFamily": false,
+     "questions": 60,
+     "withADoubt": 0,
+     "withADoubtShare": 0,
+     "meanRating": 3.43,
+     "rated": 60,
+     "costOfThisView": 0
+    },
+    {
+     "writer": "claude-sonnet-5-6",
+     "itsOwnWriting": true,
+     "sameFamily": true,
+     "questions": 59,
+     "withADoubt": 0,
+     "withADoubtShare": 0,
+     "meanRating": 3.68,
+     "rated": 59,
+     "costOfThisView": 0.3504
+    }
+   ]
+  },
+  {
+   "checker": "claude-opus-5-6",
+   "sets": [
+    {
+     "writer": "claude-opus-5-6",
+     "itsOwnWriting": true,
+     "sameFamily": true,
+     "questions": 60,
+     "withADoubt": 0,
+     "withADoubtShare": 0,
+     "meanRating": 3.7,
+     "rated": 60,
+     "costOfThisView": 0.4954
+    },
+    {
+     "writer": "claude-sonnet-5-6",
+     "itsOwnWriting": false,
+     "sameFamily": false,
+     "questions": 59,
+     "withADoubt": 0,
+     "withADoubtShare": 0,
+     "meanRating": 3.93,
+     "rated": 59,
+     "costOfThisView": 0
+    }
+   ]
+  },
+  {
+   "checker": "claude-opus-5-5",
+   "sets": [
+    {
+     "writer": "claude-opus-5-6",
+     "itsOwnWriting": false,
+     "sameFamily": true,
+     "questions": 60,
+     "withADoubt": 1,
+     "withADoubtShare": 0.017,
+     "meanRating": 3.83,
+     "rated": 60,
+     "costOfThisView": 0.6556
+    },
+    {
+     "writer": "claude-sonnet-5-6",
+     "itsOwnWriting": false,
+     "sameFamily": false,
+     "questions": 59,
+     "withADoubt": 0,
+     "withADoubtShare": 0,
+     "meanRating": 4.07,
+     "rated": 59,
+     "costOfThisView": 0.5022
+    }
+   ]
+  }
+ ]
+}

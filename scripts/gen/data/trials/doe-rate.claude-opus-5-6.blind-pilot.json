@@ -1,0 +1,744 @@
+{
+ "about": "The rater's scores for the DOE questions set beside a run in its blind test (scripts/gen/trials/blind.ts --test), as in doe-rate.*.json: rounds 11 and later of the 2014–22 sets. Rounds are held to these and the trial's together.",
+ "name": "pilot",
+ "model": "claude-opus-5-6",
+ "prompt": "fc0f1544",
+ "results": [
+  {
+   "id": "doe-hs-08-r11-b09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-08-r11-b11",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-08-r11-b14",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r11-t23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r12-t04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-08-r13-t04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r13-t23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r14-b12",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-08-r14-b23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-08-r15-b10",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-08-r15-t05",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 5
+  },
+  {
+   "id": "doe-hs-08-r16-b11",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r16-t01",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-08-r17-b20",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-09-r11-t06",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r12-b03",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r12-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-09-r12-b09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r12-b19",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-09-r12-t07",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r12-t12",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r13-b02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-09-r15-t08",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r16-t08",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-09-r16-t09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-09-r17-t02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-10-r11-b17",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r11-t14",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r12-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-10-r12-b09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r12-b21",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r12-t19",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r13-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 5
+  },
+  {
+   "id": "doe-hs-10-r14-b15",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-10-r14-b19",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-10-r14-b22",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r14-b23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r15-t05",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-10-r15-t08",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r16-b08",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r16-b18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-10-r16-t10",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-10-r17-b12",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-10-r17-t08",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-11-r11-t04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r13-b05",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r13-b09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-11-r13-b23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-11-r14-t02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r15-b02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r15-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r15-t14",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r15-t20",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r16-b01",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-11-r16-t02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-11-r16-t05",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-11-r16-t06",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-12-r11-b06",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-12-r11-t02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-12-r11-t07",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-12-r12-t06",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-12-r12-t15",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-12-r13-t11",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-12-r13-t13",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-12-r13-t17",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-12-r14-b06",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-12-r15-b18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-12-r17-b02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-12-r17-b23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "bonus",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-15-r11-b07",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "bonus",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-15-r11-b18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-15-r11-t17",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r11-t19",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "tossup",
+   "score": 1
+  },
+  {
+   "id": "doe-hs-15-r12-b09",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r12-t04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r12-t07",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r13-b20",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r13-t12",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r14-b07",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r15-t10",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-15-r16-b18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-15-r16-t23",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-15-r17-b18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 4
+  },
+  {
+   "id": "doe-hs-17-r11-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-17-r11-t14",
+   "level": "HS",
+   "tier": "late",
+   "subject": "energy",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-17-r12-t04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "math",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-17-r12-t14",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-17-r13-b04",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "bonus",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-17-r14-b02",
+   "level": "HS",
+   "tier": "late",
+   "subject": "biology",
+   "kind": "bonus",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-17-r14-t15",
+   "level": "HS",
+   "tier": "late",
+   "subject": "chemistry",
+   "kind": "tossup",
+   "score": 3
+  },
+  {
+   "id": "doe-hs-17-r15-t15",
+   "level": "HS",
+   "tier": "late",
+   "subject": "earth_space",
+   "kind": "tossup",
+   "score": 2
+  },
+  {
+   "id": "doe-hs-17-r15-t18",
+   "level": "HS",
+   "tier": "late",
+   "subject": "physics",
+   "kind": "tossup",
+   "score": 4
+  }
+ ]
+}

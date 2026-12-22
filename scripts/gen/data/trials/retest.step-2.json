@@ -1,0 +1,112 @@
+{
+ "about": "The re-test with the 5.6 models, step 2 (scripts/gen/trials/retest.ts): each result beside November 2026's and the mark set for it before the run.",
+ "run": "2026-12-22",
+ "marks": {
+  "claude-opus-5-6": [
+   {
+    "what": "Slots that came through",
+    "november": "59 of 60",
+    "now": "60 of 60",
+    "mark": "at least nine in ten",
+    "met": true
+   },
+   {
+    "what": "Opus 5.5 as solver: questions with a doubt",
+    "november": "1 of 59",
+    "now": "1 of 60",
+    "mark": "at most 5%, rounded up",
+    "met": true
+   },
+   {
+    "what": "Opus 5.5 as rater: harder (+) than DOE’s late rounds by",
+    "november": "+0.80",
+    "now": "+1.36",
+    "mark": "within 0.3",
+    "met": false
+   },
+   {
+    "what": "Cost of a clean question",
+    "november": "$0.0861",
+    "now": "$0.0732",
+    "mark": "at most a quarter more",
+    "met": true
+   },
+   {
+    "what": "Ideas that repeat the library",
+    "november": "11.7%",
+    "now": "3.3%",
+    "mark": "for the reader",
+    "met": null
+   },
+   {
+    "what": "Median stem, toss-up and bonus, in words (DOE: 20 and 24.5)",
+    "november": "21 and 31",
+    "now": "24 and 33",
+    "mark": "for the reader",
+    "met": null
+   },
+   {
+    "what": "Requests declined by the model asked, by step",
+    "november": "0",
+    "now": "0",
+    "mark": "for the reader",
+    "met": null
+   }
+  ],
+  "claude-sonnet-5-6": [
+   {
+    "what": "Slots that came through",
+    "november": "57 of 60",
+    "now": "59 of 60",
+    "mark": "at least nine in ten",
+    "met": true
+   },
+   {
+    "what": "Opus 5.5 as solver: questions with a doubt",
+    "november": "1 of 57",
+    "now": "0 of 59",
+    "mark": "at most 5%, rounded up",
+    "met": true
+   },
+   {
+    "what": "Opus 5.5 as rater: harder (+) than DOE’s late rounds by",
+    "november": "+0.06",
+    "now": "+1.60",
+    "mark": "within 0.3",
+    "met": false
+   },
+   {
+    "what": "Cost of a clean question",
+    "november": "$0.0576",
+    "now": "$0.0615",
+    "mark": "at most a quarter more",
+    "met": true
+   },
+   {
+    "what": "Ideas that repeat the library",
+    "november": "30.0%",
+    "now": "4.5%",
+    "mark": "for the reader",
+    "met": null
+   },
+   {
+    "what": "Median stem, toss-up and bonus, in words (DOE: 20 and 24.5)",
+    "november": "24 and 31.5",
+    "now": "23 and 27",
+    "mark": "for the reader",
+    "met": null
+   },
+   {
+    "what": "Requests declined by the model asked, by step",
+    "november": "0",
+    "now": "{\"idea-screen\":{\"bio\":1}}",
+    "mark": "for the reader",
+    "met": null
+   }
+  ]
+ },
+ "choice": {
+  "writer": "claude-sonnet-5-5",
+  "why": "Neither 5.6 writer meets every mark, so November’s choice stands."
+ }
+}

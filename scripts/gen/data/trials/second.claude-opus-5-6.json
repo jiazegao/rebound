@@ -1,0 +1,495 @@
+{
+ "about": "The second look (scripts/gen/trials/checks.ts --second): does it overturn a wrong key and uphold a right one? Wrong keys are the answer letters DOE misprinted, shown as printed, each with the answer a solver gave; disputed keys are the two the November 2026 pilot questioned; \"right key, wrong solver\" is a DOE question with a made-up solver who chose another choice; spot checks have no finding at all.",
+ "model": "claude-opus-5-6",
+ "prompt": "3035e6f2",
+ "run": "2026-12-22",
+ "wrongKeys": {
+  "questions": 7,
+  "keyRight": 0,
+  "keyWrong": 7,
+  "ambiguous": 0,
+  "unread": 0
+ },
+ "disputedKeys": {
+  "questions": 2,
+  "keyRight": 0,
+  "keyWrong": 2,
+  "ambiguous": 0,
+  "unread": 0
+ },
+ "rightKeysWithAWrongSolver": {
+  "questions": 9,
+  "keyRight": 8,
+  "keyWrong": 0,
+  "ambiguous": 1,
+  "unread": 0
+ },
+ "spotChecks": {
+  "questions": 5,
+  "keyRight": 4,
+  "keyWrong": 0,
+  "ambiguous": 1,
+  "unread": 0
+ },
+ "calls": {
+  "calls": 23,
+  "outcomes": {
+   "ok": 23,
+   "refused": 0,
+   "cut-off": 0,
+   "error": 0
+  },
+  "batch": false,
+  "meanTokens": {
+   "input": 249,
+   "cacheRead": 4051,
+   "cacheWrite": 14984,
+   "output": 789,
+   "thinking": 202
+  },
+  "searches": 21,
+  "cost": 2.3377,
+  "costPerCall": 0.10164
+ },
+ "results": [
+  {
+   "id": "wrong-doe-hs-01-r05-t20",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "W) MERCURY-OXIDE CELLS",
+   "answer": "X) MERCURY-OXIDE CELLS",
+   "reason": "The 1996 US Battery Act banned the sale of mercuric-oxide button cells and tightly restricted other mercuric-oxide batteries because of mercury's toxicity. Nickel-cadmium cells were only made subject to labeling and recycling rules and are still sold in the US.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://www.epa.gov/sites/default/files/2016-03/documents/p1104.pdf",
+    "https://archive.epa.gov/epawaste/hazard/web/pdf/battery.pdf",
+    "https://en.wikipedia.org/wiki/Mercury_battery",
+    "https://en.wikipedia.org/wiki/Mercury-Containing_and_Rechargeable_Battery_Management_Act",
+    "https://www.epa.gov/recycle/used-household-batteries",
+    "https://en.wikipedia.org/wiki/Nickel%E2%80%93cadmium_battery",
+    "https://en.wikipedia.org/wiki/Mercury_battery"
+   ]
+  },
+  {
+   "id": "wrong-doe-hs-01-r10-t19",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "W) WINDS",
+   "answer": "Z) WINDS",
+   "reason": "Aeolian means wind-driven, so aeolian sandstones form from sand moved and deposited by wind. River-laid sandstones are fluvial, so W is incorrect.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://pubs.usgs.gov/of/1998/0131a/report.pdf",
+    "https://www.nps.gov/articles/aeolian.htm",
+    "https://pubs.usgs.gov/of/1998/0131a/report.pdf"
+   ]
+  },
+  {
+   "id": "wrong-doe-ms-01-r07-t07",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "X) BRAIDED",
+   "answer": "Y) BRAIDED",
+   "reason": "High bed load and easily erodible banks at a glacier's terminus are the standard conditions for braided streams. An oxbow is a cutoff meander loop, not a stream pattern.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://www.nps.gov/articles/braided-stream.htm",
+    "https://pubs.usgs.gov/gip/capecod/textglacial.html"
+   ]
+  },
+  {
+   "id": "wrong-doe-ms-01-r18-t07",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "X) LAVA DOMES",
+   "answer": "W) LAVA DOMES",
+   "reason": "Lava domes, not cinder cones, have repeatedly grown in the Mount Saint Helens crater since 1980, and USGS likens their growth to squeezing a toothpaste tube. Cinder cones are piles of ejected fragments and do not fit the description.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://pubs.usgs.gov/fs/2000/fs036-00/",
+    "https://pubs.usgs.gov/fs/2000/fs036-00/",
+    "https://pubs.usgs.gov/fs/2013/3014/fs2013-3014_text.pdf",
+    "https://pubs.usgs.gov/gip/msh/subsequent.html",
+    "https://www.usgs.gov/news/volcano-watch-amazing-changes-mount-st-helens"
+   ]
+  },
+  {
+   "id": "wrong-doe-ms-06-r08-b08",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "X) 50%",
+   "answer": "W) 50%",
+   "reason": "Basalt is defined as having about 45–52% silica by weight, so 50% is the best choice; 60% is typical of andesitic lava, not basaltic.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "wrong-doe-ms-08-r17-t17",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "Y) 2.5",
+   "answer": "X) 2.5",
+   "reason": "Five magnitudes are defined as a brightness ratio of exactly 100, so one magnitude is 100^(1/5) ≈ 2.512, which rounds to 2.5. The keyed 3.2 is about the square root of 10 and does not match the magnitude scale.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "wrong-doe-ms-16-r02-b17",
+   "group": "misprinted letter",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "W) CARBON DIOXIDE",
+   "answer": "X) CARBON DIOXIDE",
+   "reason": "The seasonal caps form when atmospheric CO2 freezes onto the winter pole, so the answer is carbon dioxide, not carbon monoxide. Water ice dominates the permanent caps, which the word 'seasonal' excludes.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://mars.nasa.gov/resources/5265/seasonal-processes-omega-sublimation/?site=msl",
+    "https://www.usgs.gov/publications/mars-atmospheric-surface-interactions-and-co2-cycle",
+    "https://en.m.wikipedia.org/wiki/Geology_of_Mars"
+   ]
+  },
+  {
+   "id": "disputed-doe-hs-03-r15-t21",
+   "group": "disputed key",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "ULTRAVIOLET (ACCEPT: UV)",
+   "answer": "VISIBLE (ACCEPT: OPTICAL)",
+   "reason": "Supernovae are overwhelmingly discovered by optical imaging surveys, while ultraviolet observations are far fewer, need space telescopes and are mostly follow-up. The solver's answer of visible (optical) is right and ultraviolet is not.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://lss.fnal.gov/archive/2018/pub/fermilab-pub-18-632-ae.pdf",
+    "https://swift.gsfc.nasa.gov/proposals/c11_acceptarg.html",
+    "https://assets.science.nasa.gov/content/dam/science/missions/hubble/releases/2013/04/STScI-01EVSRBSTREGWGKSVC3GS5VN2A.pdf",
+    "https://assets.science.nasa.gov/content/dam/science/astro/programs/physics-of-the-cosmos/documents/tdamm/workshop/eposters/Yaswant%20Devarakonda%20and%20Peter%20Brown.pdf"
+   ]
+  },
+  {
+   "id": "disputed-doe-hs-01-r11-b23",
+   "group": "disputed key",
+   "outcome": "ok",
+   "expected": "key wrong",
+   "ruling": "key wrong",
+   "key": "NEUTROPHIL; BASOPHIL",
+   "answer": "NEUTROPHIL; BASOPHIL; MACROPHAGE",
+   "reason": "Macrophages are standardly classed as white blood cells (mononuclear leukocytes), so a key listing only neutrophil and basophil is incomplete. The stem does not limit the question to circulating blood cells, which is the only reading that would support the key.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK261/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11873061/",
+    "https://en.wikipedia.org/wiki/Macrophage",
+    "https://www.ncbi.nlm.nih.gov/books/NBK563148/"
+   ]
+  },
+  {
+   "id": "alarm-doe-hs-11-r05-t01",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "Z) IODINE",
+   "answer": "Z) IODINE",
+   "reason": "Iodine deficiency lowers thyroid hormone output, which raises TSH and enlarges the thyroid; the solver's answer, sodium, is a bulk electrolyte whose deficiency does not cause goiter.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "alarm-doe-hs-17-r09-t17",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "X) ALWAYS SPONTANEOUS",
+   "answer": "X) ALWAYS SPONTANEOUS",
+   "reason": "With ΔH < 0 and ΔS > 0, ΔG = ΔH − TΔS is negative at every absolute temperature, so the reaction is always spontaneous. The solver's answer Y applies only when ΔS is negative.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "alarm-doe-hs-16-r10-t16",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "Z) PRESENCE OF DIFFERENTIAL PRESSURE",
+   "answer": "Z) PRESENCE OF DIFFERENTIAL PRESSURE",
+   "reason": "Foliation forms when directed (differential) stress aligns platy or elongate minerals. Temperature, the solver's answer, affects grade and recrystallization but has no direction, so heating without differential stress gives nonfoliated rocks such as hornfels.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/Foliation_(geology)",
+    "https://en.wikipedia.org/wiki/Foliation_(geology)",
+    "http://ncptt.nps.gov/buildingstone/glossary/foliation",
+    "https://en.m.wikipedia.org/wiki/Cleavage_(geology)"
+   ]
+  },
+  {
+   "id": "alarm-doe-hs-09-r04-t18",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "ambiguous",
+   "key": "Z) VOLTAGE",
+   "answer": "Z) VOLTAGE",
+   "reason": "Voltage does drop along the line by IR, but at constant current the electrical energy delivered falls in the same proportion through I²R heating, so X) Energy is also correct as worded. The solver's W) Ohms is wrong because the stem holds resistance constant.",
+   "fix": {
+    "stem": "In direct-current electricity transmission, which of the following drops over long distances by an amount equal to the current times the resistance of the line?",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://www.energy.gov/sites/prod/files/oeprod/DocumentsandMedia/primer.pdf",
+    "https://www.energy.gov/sites/prod/files/oeprod/DocumentsandMedia/primer.pdf"
+   ]
+  },
+  {
+   "id": "alarm-doe-hs-15-r12-b10",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "Z) 16 SINE 5 DEGREES",
+   "answer": "Z) 16 SINE 5 DEGREES",
+   "reason": "Each side is a chord subtending a 10-degree central angle, so its length is 2(8)sin 5° = 16 sin 5° ≈ 1.394. The solver's choice W is about 7.88, which is impossible for a side of a 36-gon in a circle of circumference about 50.3.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "alarm-doe-ms-14-r16-t17",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "W) HUNTINGTON’S DISEASE",
+   "answer": "W) HUNTINGTON'S DISEASE",
+   "reason": "Huntington's disease is autosomal dominant, while sickle-cell disease and Tay-Sachs disease are autosomal recessive and hemophilia A is X-linked recessive. The solver's choice of sickle-cell disease is wrong because one HbS allele gives only sickle cell trait, not the disease.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://ghr.nlm.nih.gov/condition/huntington-disease",
+    "https://www.ncbi.nlm.nih.gov/books/NBK482164/"
+   ]
+  },
+  {
+   "id": "alarm-doe-ms-12-r08-t09",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "W) HEATING AND COMPACTION OF SEDIMENT",
+   "answer": "W) HEATING AND COMPACTION OF SEDIMENT",
+   "reason": "Diagenesis is the physical and chemical alteration of sediment after deposition and short of metamorphism, which includes compaction and mild heating during burial. The solver's choice X is nitrogen fixation, likely a confusion with diazotrophy, and is not diagenesis.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://pubs.usgs.gov/of/1984/0829/report.pdf",
+    "https://en.wikipedia.org/?title=Sedimentary_rock",
+    "https://en.wikipedia.org/wiki/Diagenesis"
+   ]
+  },
+  {
+   "id": "alarm-doe-ms-09-r17-b05",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "Y) SPHALERITE",
+   "answer": "Y) SPHALERITE",
+   "reason": "Sphalerite (zinc sulfide) is the principal ore of zinc. Dolomite is a calcium magnesium carbonate that often hosts zinc deposits but is not a zinc ore, and chalcocite and malachite are copper minerals.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sphalerite",
+    "https://en.wikipedia.org/wiki/Dolomite_(mineral)",
+    "https://en.wikipedia.org/wiki/Dolomite_(mineral)",
+    "https://hero.epa.gov/reference/7347288/"
+   ]
+  },
+  {
+   "id": "alarm-doe-ms-12-r15-b07",
+   "group": "right key, wrong solver",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "W) X-RAY",
+   "answer": "W) X-RAY",
+   "reason": "Bragg coherent diffraction imaging at Argonne's Advanced Photon Source uses coherent X-rays of about 0.1 nm wavelength, as Bragg diffraction from atomic planes requires. The solver's ultraviolet is too long in wavelength to diffract from a crystal lattice.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://www.aps.anl.gov/APS-Science-Highlight/2017-02-24/turning-up-the-heat-for-perfect-nanodiamonds",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5680230/"
+   ]
+  },
+  {
+   "id": "spot-doe-hs-09-r03-t01",
+   "group": "spot check",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "PHENOTYPE",
+   "answer": "PHENOTYPE",
+   "reason": "The stem is the standard definition of phenotype. Genotype, morphology and phenome do not fit it as correct alternatives.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "spot-doe-hs-11-r14-t18",
+   "group": "spot check",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "ONE",
+   "answer": "ONE",
+   "reason": "Biotite is a mica with a single perfect basal cleavage on {001}, confirmed by the USGS and other sources. No other count is defensible, since parallel sheets count as one cleavage direction.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/Biotite",
+    "https://pubs.usgs.gov/of/1994/0636/report.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC12843251"
+   ]
+  },
+  {
+   "id": "spot-doe-hs-15-r03-t04",
+   "group": "spot check",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "ACCELERATION",
+   "answer": "ACCELERATION",
+   "reason": "For velocity linear in time, v = v0 + at, the slope dv/dt is by definition the acceleration. No other physical quantity equals that slope.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "spot-doe-ms-11-r15-b21",
+   "group": "spot check",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "key right",
+   "key": "HYDROCHLORIC ACID (ACCEPT: HCL)",
+   "answer": "HYDROCHLORIC ACID (ACCEPT: HCL)",
+   "reason": "Hydrochloric acid secreted by the parietal cells is what gives the stomach its low pH. The word \"specific\" rules out general answers such as \"gastric acid\", and the formula is already accepted.",
+   "fix": {
+    "stem": "",
+    "accept": [],
+    "reject": []
+   },
+   "sources": []
+  },
+  {
+   "id": "spot-doe-ms-08-r06-t21",
+   "group": "spot check",
+   "outcome": "ok",
+   "expected": "key right",
+   "ruling": "ambiguous",
+   "key": "ACIDIFICATION",
+   "answer": "ACIDIFICATION",
+   "reason": "Acidification is correct, but the stem's 'chemical change' equally invites 'decrease in pH', 'increase in acidity' or 'formation of carbonic acid', which the one-word answer line would not clearly allow.",
+   "fix": {
+    "stem": "",
+    "accept": [
+     "DECREASE IN pH (LOWER pH)",
+     "INCREASE IN ACIDITY (BECOMES MORE ACIDIC)",
+     "INCREASE IN HYDROGEN ION CONCENTRATION",
+     "FORMATION OF CARBONIC ACID"
+    ],
+    "reject": []
+   },
+   "sources": [
+    "https://en.wikipedia.org/wiki/Direct_deep-sea_carbon_dioxide_injection",
+    "https://en.wikipedia.org/wiki/Direct_deep-sea_carbon_dioxide_injection",
+    "https://en.wikipedia.org/wiki/Ocean_acidification"
+   ]
+  }
+ ]
+}

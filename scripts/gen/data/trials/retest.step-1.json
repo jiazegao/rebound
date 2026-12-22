@@ -1,0 +1,122 @@
+{
+ "about": "The re-test with the 5.6 models, step 1 (scripts/gen/trials/retest.ts): each result beside November 2026's and the mark set for it before the run.",
+ "run": "2026-12-22",
+ "marks": {
+  "claude-opus-5-6": [
+   {
+    "what": "Wrong or disputed keys caught",
+    "november": "9 of 9",
+    "now": "9 of 9",
+    "mark": "all of them",
+    "met": true
+   },
+   {
+    "what": "Agrees with DOE’s key, on November’s 240",
+    "november": "97.1%",
+    "now": "98.3%",
+    "mark": "no more than 3 points lower",
+    "met": true
+   },
+   {
+    "what": "Right keys it would send to the second look",
+    "november": "8.3%",
+    "now": "7.9%",
+    "mark": "no more than 5 points higher",
+    "met": true
+   },
+   {
+    "what": "Biology questions declined",
+    "november": "0",
+    "now": "0 of 200",
+    "mark": "at most 2",
+    "met": true
+   },
+   {
+    "what": "Other questions declined",
+    "november": "0",
+    "now": "0 of 200",
+    "mark": "at most 1",
+    "met": true
+   },
+   {
+    "what": "Questions with no answer for another reason",
+    "november": "not recorded",
+    "now": "0 of 400",
+    "mark": "at most 4",
+    "met": true
+   },
+   {
+    "what": "As rater: tells DOE’s HS late questions from early ones",
+    "november": "62.4%",
+    "now": "62.9%",
+    "mark": "at least 58% (a coin gives 50%)",
+    "met": true
+   },
+   {
+    "what": "As rater: DOE’s HS late rounds without Energy, mean",
+    "november": "2.47",
+    "now": "2.53",
+    "mark": "for step 2",
+    "met": null
+   }
+  ],
+  "claude-sonnet-5-6": [
+   {
+    "what": "Wrong or disputed keys caught",
+    "november": "9 of 9",
+    "now": "8 of 9",
+    "mark": "all of them",
+    "met": false
+   },
+   {
+    "what": "Agrees with DOE’s key, on November’s 240",
+    "november": "97.5%",
+    "now": "98.8%",
+    "mark": "no more than 3 points lower",
+    "met": true
+   },
+   {
+    "what": "Right keys it would send to the second look",
+    "november": "21.3%",
+    "now": "12.1%",
+    "mark": "no more than 5 points higher",
+    "met": true
+   },
+   {
+    "what": "Biology questions declined",
+    "november": "0",
+    "now": "0 of 200",
+    "mark": "at most 2",
+    "met": true
+   },
+   {
+    "what": "Other questions declined",
+    "november": "0",
+    "now": "0 of 200",
+    "mark": "at most 1",
+    "met": true
+   },
+   {
+    "what": "Questions with no answer for another reason",
+    "november": "1 of 1200",
+    "now": "0 of 400",
+    "mark": "at most 4",
+    "met": true
+   },
+   {
+    "what": "As rater: tells DOE’s HS late questions from early ones",
+    "november": "63.3%",
+    "now": "63.3%",
+    "mark": "at least 58% (a coin gives 50%)",
+    "met": true
+   },
+   {
+    "what": "As rater: DOE’s HS late rounds without Energy, mean",
+    "november": "2.54",
+    "now": "2.41",
+    "mark": "for step 2",
+    "met": null
+   }
+  ]
+ }
+}
