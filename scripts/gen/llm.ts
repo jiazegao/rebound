@@ -1,6 +1,7 @@
 /**
- * The pipeline's one door to the Claude API. Every model step builds `ModelRequest`s and gets `ModelReply`s
- * back; nothing else in scripts/gen talks to the network. That keeps three promises in one place:
+ * The pipeline's one door to the models. Every model step builds `ModelRequest`s and gets `ModelReply`s
+ * back; what sends them is a `ModelApi`: the Claude API here, and a model on this computer in local.ts. That
+ * keeps three promises in one place:
  *
  *  - **A request holds only what its step may see.** A blind solver's request has the question and nothing
  *    else, because the request is the whole of what the model is given.
@@ -20,6 +21,7 @@
  * ANTHROPIC_BASE_URL points at the session's own service, which the SDK would otherwise pick up.
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -51,6 +53,12 @@ const WORKSPACE_HEADER = 'anthropic-workspace-id';
 /** The day the prices below were read from https://platform.claude.com/docs/en/about-claude/pricing. */
 export const PRICES_CHECKED = '2026-12-21';
 
+/** The model on this computer that solves second (local.ts), by the name its server gives it. */
+export const LOCAL_MODEL = 'qwen4-35b-a3b-ud-q4_k_xl';
+
+/** Whether a model runs on this computer: it costs nothing, takes no batches and answers one call at a time. */
+export const isLocal = (model: string): boolean => model === LOCAL_MODEL;
+
 /** Dollars per million tokens. Haiku 5.5's are for prompts up to 100,000 tokens, which every step's are. */
 export const PRICES: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {
   'claude-fable-5-2': { input: 8, output: 40, cacheWrite: 10, cacheRead: 0.2 },
@@ -59,6 +67,7 @@ export const PRICES: Record<string, { input: number; output: number; cacheWrite:
   'claude-sonnet-5-6': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
+  [LOCAL_MODEL]: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
 };
 /** Dollars per web search ($10 per 1,000), on top of the tokens the results take. Not halved in a batch. */
 export const SEARCH_PRICE = 0.01;
@@ -196,9 +205,21 @@ export interface ModelReply {
   schemaFailed?: true;
   /** Set when this is the fallback's reply: who declined first, and why. */
   declinedBy?: Declined;
+  /** The hash of what was asked (`askedHash`): a saved reply to other words is not used again. Replies saved before December 2026 have none. */
+  asked?: string;
 }
 
 type Params = Anthropic.MessageCreateParamsNonStreaming;
+
+/**
+ * A short fingerprint of a request's whole content, whatever model is asked. Replies are kept by request id, and the
+ * same id can come to ask something else: a call that failed is tried again when a run is restarted, and what it
+ * answers changes what the later stages ask. A saved reply counts only for the words it was given to.
+ */
+export function askedHash(request: ModelRequest): string {
+  const { step, effort, system, user, schema, search, code, maxTokens } = request;
+  return createHash('sha256').update(JSON.stringify([step, effort, system, user, schema ?? null, search ?? null, code ?? false, maxTokens])).digest('hex').slice(0, 16);
+}
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -310,7 +331,10 @@ export interface ModelApi {
   batchResults(id: string): Promise<BatchResult[]>;
 }
 
-/** The key was refused, or the account cannot pay: nothing more should be sent. */
+/**
+ * Nothing more should be sent: the key was refused, the account cannot pay, or a service cannot be reached at all.
+ * Any `ModelApi` may throw it, and a run then stops, where another error costs one call.
+ */
 export class KeyError extends Error {}
 
 /** The name of the variable the key was found in, or null when there is no key. */
@@ -349,6 +373,7 @@ export function needsWorkspace(err: unknown): boolean {
 }
 
 function explain(err: unknown): { note: string; fatal: boolean } {
+  if (err instanceof KeyError) return { note: err.message, fatal: true };
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return { note: 'The Claude API refused the key.', fatal: true };
   if (needsWorkspace(err)) return { note: `The key is for a whole organization, so each request must name a workspace. Run "npm run gen:key" once, which finds it, or set ${WORKSPACE_VARIABLE}.`, fatal: true };
   if (err instanceof Anthropic.BadRequestError && /credit balance|billing/i.test(err.message)) return { note: `The account cannot pay for this call: ${err.message}`, fatal: true };
@@ -366,7 +391,8 @@ export class BudgetError extends Error {}
 
 /**
  * What has been spent, kept as one line per call in a file, and the limit it may not pass. The file outlives a
- * run, so a limit covers everything recorded in it.
+ * run, so a limit covers everything recorded in it. With a `stage`, each line carries the stage's name and only
+ * that stage's lines count toward the limit: a stage is given money of its own, and one file still holds every call.
  */
 export class Spend {
   private spent = 0;
@@ -374,10 +400,15 @@ export class Spend {
     readonly file: string,
     /** Dollars. */
     readonly limit: number,
+    readonly stage?: string,
   ) {
     if (!(limit >= 0)) throw new Error('A spending limit must be a number of dollars, zero or more.');
     if (existsSync(file)) {
-      for (const line of readFileSync(file, 'utf8').split('\n')) if (line.trim()) this.spent += (JSON.parse(line) as { cost: number }).cost;
+      for (const line of readFileSync(file, 'utf8').split('\n')) {
+        if (!line.trim()) continue;
+        const entry = JSON.parse(line) as { cost: number; stage?: string };
+        if (!stage || entry.stage === stage) this.spent += entry.cost;
+      }
     }
   }
 
@@ -400,7 +431,7 @@ export class Spend {
   record(reply: ModelReply): void {
     if (reply.cost === 0 && reply.outcome === 'error') return;
     mkdirSync(path.dirname(this.file), { recursive: true });
-    appendFileSync(this.file, `${JSON.stringify({ at: reply.at, step: reply.step, id: reply.id, model: reply.model, batch: reply.batch, usage: reply.usage, cost: reply.cost })}\n`);
+    appendFileSync(this.file, `${JSON.stringify({ at: reply.at, step: reply.step, id: reply.id, model: reply.model, batch: reply.batch, usage: reply.usage, cost: reply.cost, ...(this.stage ? { stage: this.stage } : {}) })}\n`);
     this.spent += reply.cost;
   }
 }
@@ -467,7 +498,8 @@ export async function askAll(api: ModelApi, requests: readonly ModelRequest[], o
     while (next < requests.length && !stopped) {
       const i = next++;
       const request = requests[i]!;
-      if (options.spend.room() <= 0) {
+      // A model on this computer costs nothing, so no limit holds it back.
+      if (options.spend.room() <= 0 && !isLocal(request.model)) {
         replies[i] = failed(request, false, 'Not sent: the spending limit was reached.');
         continue;
       }
@@ -591,20 +623,27 @@ function fallbackFor(reply: ModelReply | undefined): string | null {
 
 /**
  * Answer every request once. Replies are saved as they arrive; a request already answered (or refused, or
- * cut off) is not sent again when the run is restarted, and one that failed is tried again. A reply that broke
- * its JSON shape is asked for once more at once, and with `fallback` a refused request goes to another model.
+ * cut off) is not sent again when the run is restarted, and one that failed is tried again. So is one whose saved
+ * reply was given to other words than it now has. A reply that broke its JSON shape is asked for once more at once,
+ * and with `fallback` a refused request goes to another model.
  */
 export async function run(api: ModelApi, requests: readonly ModelRequest[], options: RunOptions): Promise<Map<string, ModelReply>> {
   mkdirSync(options.dir, { recursive: true });
   const file = path.join(options.dir, 'replies.jsonl');
   const saved = savedReplies(file);
+  const hashes = new Map(requests.map((r) => [r.id, askedHash(r)]));
+  for (const r of requests) {
+    const asked = saved.get(r.id)?.asked;
+    if (asked && asked !== hashes.get(r.id)) saved.delete(r.id);
+  }
   const todo = requests.filter((r) => {
     const reply = saved.get(r.id);
     return !reply || reply.outcome === 'error';
   });
   const log = options.log ?? (() => {});
   if (todo.length < requests.length) log(`${requests.length - todo.length} of ${requests.length} already answered.`);
-  const onReply = (reply: ModelReply) => {
+  const onReply = (given: ModelReply) => {
+    const reply: ModelReply = { ...given, asked: hashes.get(given.id) };
     appendFileSync(file, `${JSON.stringify(reply)}\n`);
     saved.set(reply.id, reply);
   };

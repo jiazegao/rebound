@@ -120,10 +120,10 @@ describe.skipIf(!libraryBuilt())('the writer comparison without the API', () => 
     const target = slots[0]!.id;
     const answer = scripted();
     const asked: string[] = [];
-    // The 5.6 models decline anything about the first slot.
+    // The 5.6 models decline anything about the first slot. (Its draft is also among those the others' drafts are held against.)
     const api = standIn((user, system, params) => {
       asked.push(params.model);
-      return params.model.endsWith('5-6') && new RegExp(`(?<![0-9])${target}\\b`).test(user) ? new Refused('bio') : answer(user, system);
+      return params.model.endsWith('5-6') && new RegExp(`(?<![0-9])${target}\\b`).test(user.split('\n<library>')[0]!) ? new Refused('bio') : answer(user, system);
     });
     const summary = await writersTrial(library, { level: 'HS', tier: 'late', slots: 60, writers: ['claude-opus-5-6', 'claude-sonnet-5-6'], yardstick: 'claude-opus-5-5' }, trialArgs({ model: '', mode: 'live' }, ['--limit', '6']), api);
     for (const w of summary.writers) {

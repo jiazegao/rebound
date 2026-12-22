@@ -134,11 +134,20 @@ function ideaText(idea: Idea): string {
   return [`Answer: ${idea.answer}`, `Fact tested: ${idea.fact}`, `How the question points to it: ${idea.cue}`, ...(idea.method ? [`Method and numbers: ${idea.method}`] : [])].join('\n');
 }
 
+/**
+ * What the writer is told about length. Told only the usual length and the longest, it ran a quarter over DOE's
+ * median (November 2026): it took the usual length for a floor. So it is given a length to stay within, a little
+ * under DOE's median, and is told what to leave out.
+ */
+export function lengthLine({ usual, most }: WriteContext['lengths']): string {
+  return `Stem length: ${Math.round(0.9 * usual)} words or fewer if the question can be asked in that. Half of the official questions of this kind have ${usual} words or fewer, and none of yours may have more than ${most}. Leave out any setting, definition or second sentence a player does not need, and count the words.`;
+}
+
 function userText(slot: Slot, idea: Idea, context: WriteContext): string {
   const form = slot.form === 'multiple_choice' ? ` Put the right choice on ${slot.letter ?? 'any letter'}, unless the choices are numbers.` : '';
   return [
     `<level>\n${tierBrief(slot.level, slot.tier)}\n</level>`,
-    `<slot>\n${slotLine(slot)}\nSkill: ${SKILL_MEANING[slot.skill]}.${form}\nStem length: usually about ${context.lengths.usual} words; never more than ${context.lengths.most}.\n</slot>`,
+    `<slot>\n${slotLine(slot)}\nSkill: ${SKILL_MEANING[slot.skill]}.${form}\n${lengthLine(context.lengths)}\n</slot>`,
     `<idea>\n${ideaText(idea)}\n</idea>`,
     ...(context.news ? [`<news_item>\n${newsText(context.news)}\n</news_item>`] : []),
     `<official_questions_at_this_level>\n${examplesText(context.examples)}\n</official_questions_at_this_level>`,

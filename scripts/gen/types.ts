@@ -53,6 +53,10 @@ export interface NewsItem {
   title: string;
   /** Two sentences on the research. */
   summary: string;
+  /** The Energy topic it fits best (src/core/taxonomy.ts): the topic of a slot it is given to. */
+  topic?: string;
+  /** The area of science it is in: an Energy topic, or one of the areas of lab research ("energy.doe-labs.materials"). A round's Energy questions are kept varied by it. */
+  area?: string;
 }
 
 /** Where a fact comes from. */
@@ -96,8 +100,8 @@ export type Status =
   | 'released' // given to a team or published
   | 'retired'; // withdrawn after release
 
-/** The checks a question passes through, by the plan's steps: 5, 6, 7 (four of them) and 8. */
-export type CheckName = 'style' | 'original' | 'solve' | 'compute' | 'source' | 'second-look' | 'difficulty';
+/** The checks a question passes through, by the plan's steps: 5, 6, 7 (five of them, "solve-2" by another company's model) and 8. */
+export type CheckName = 'style' | 'original' | 'solve' | 'solve-2' | 'compute' | 'source' | 'second-look' | 'difficulty';
 
 export interface CheckResult {
   passed: boolean;
@@ -141,6 +145,14 @@ export interface BankRecord {
   /** How it was written: the run, the time, the writer (a model id or a person) and the prompt version. */
   made: { run: string; at: string; by: string; prompt?: string };
   checks: Partial<Record<CheckName, CheckResult>>;
+  /** The writer's own reasons, for the reviewer. No check is shown them. */
+  reasons?: { why: string; whyNot: string[]; working: string; problem: string };
+  /** What no check decides and the reviewer should know. */
+  remarks?: string[];
+  /** The question before the second look mended it, with what the checks said of it then. */
+  before?: { question: QuestionText; doubts: string[]; fix: { stem: string; accept: string[]; reject: string[] }; reason: string; checks: Partial<Record<CheckName, CheckResult>> };
+  /** The round it is in, from the day it is placed there, and its place: "b07" is that round's seventh bonus. */
+  place?: { round: string; slot: string };
   review?: Review;
   /** Where it went: the packet or set, its place there ("r01-b07"), and when. */
   released: Array<{ packet: string; as: string; at: string }>;

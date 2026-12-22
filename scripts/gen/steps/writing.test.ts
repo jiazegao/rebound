@@ -152,7 +152,7 @@ describe('writing a question', () => {
     expect(r.step).toBe('write');
     expect(r.user).toContain('t07: Biology toss-up; multiple choice; application; topic: Genetics');
     expect(r.user).toContain('Put the right choice on Y, unless the choices are numbers.');
-    expect(r.user).toContain('Stem length: usually about 20 words; never more than 37.');
+    expect(r.user).toContain('Stem length: 18 words or fewer if the question can be asked in that. Half of the official questions of this kind have 20 words or fewer, and none of yours may have more than 37.');
     expect(r.user).toContain('<idea>\nAnswer: Epistasis\nFact tested: One gene can mask');
     expect(r.user).toContain('<library_questions_near_this_idea>\n[doe-hs-09-r03-t11]');
     expect(writeRequest('x', bonus, idea, { ...context, near: [] }, 'claude-opus-5-5').user).toContain('(the search found none)');

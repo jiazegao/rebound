@@ -30,6 +30,10 @@ export interface Lab {
   former?: FormerName[];
   home: string;
   news?: string;
+  /** The page that lists the lab's articles, when it is not `news` ("{year}" stands for this year). */
+  list?: string;
+  /** What an article's address looks like on the lab's site, as a pattern for its path and query: the collector reads only these. */
+  articles?: string;
   note?: string;
 }
 

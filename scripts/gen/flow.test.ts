@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { chooseIdeas, draftQuery, ideaGroups, makeDrafts, type FlowContext, type ScreenedIdea, type Stage } from './flow';
+import { answerKey, chooseIdeas, draftQuery, ideaGroups, makeDrafts, type FlowContext, type FlowModels, type ScreenedIdea, type Stage } from './flow';
+import { questionHash } from './hash';
 import { loadLabs } from './labs';
 import { libraryBuilt, loadLibrary, topicsById } from './library';
-import { NO_USAGE, type ModelReply, type ModelRequest } from './llm';
+import { LOCAL_MODEL, NO_USAGE, type ModelReply, type ModelRequest } from './llm';
 import { loadProfile } from './profile';
 import { buildIndex } from './search';
-import { scripted, type Script } from './trials/standin';
-import type { Slot } from './types';
+import { loadSources } from './sources';
+import { Said, scripted, type Script } from './trials/standin';
+import type { NewsItem, QuestionText, Slot } from './types';
 
 const slot = (id: string, more: Partial<Slot> = {}): Slot => ({ id, level: 'HS', tier: 'late', kind: id.includes('t') ? 'tossup' : 'bonus', subject: 'biology', form: 'short_answer', skill: 'recall', topic: 'biology.genetics', ...more });
 const idea = (answer: string, relation: ScreenedIdea['relation'], dropped?: string): ScreenedIdea => ({ idea: { answer, fact: `About ${answer}.`, cue: 'A cue.' }, relation, match: '', reason: '', ...(dropped ? { dropped } : {}) });
@@ -52,10 +54,11 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     const answer = scripted(script);
     const asked: Partial<Record<Stage, ModelRequest[]>> = {};
     const send: FlowContext['send'] = async (stage, _model, _prompt, requests) => {
-      asked[stage] = requests;
+      asked[stage] = [...(asked[stage] ?? []), ...requests];
       return new Map(requests.map((r): [string, ModelReply] => {
-        const json = answer(r.user, r.system);
-        return [r.id, { id: r.id, step: r.step, model: r.model, at: '2026-11-21T00:00:00.000Z', outcome: 'ok', text: JSON.stringify(json), json, citations: [], codeRuns: 0, usage: { ...NO_USAGE, input: 1000, output: 100 }, batch: false, cost: 0.01 }];
+        const made = answer(r.user, r.system, { model: r.model });
+        const said = made instanceof Said ? { text: made.text, citations: made.citations, codeRuns: made.codeRuns } : { text: JSON.stringify(made), json: made, citations: [], codeRuns: 0 };
+        return [r.id, { id: r.id, step: r.step, model: r.model, at: '2026-11-21T00:00:00.000Z', outcome: 'ok', ...said, usage: { ...NO_USAGE, input: 1000, output: 100 }, batch: false, cost: 0.01 }];
       }));
     };
     return { send, asked };
@@ -87,7 +90,7 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     expect(asked.repair).toBeUndefined();
     // The key is moved to the letter the plan asked for.
     expect(runs[0]!.written!.draft.question.answerLetter).toBe('Y');
-    expect(runs[0]!.written!.draft.question.choices!.Y).toBe('Rightname');
+    expect(runs[0]!.written!.draft.question.choices!.Y).toBe('Rightnamet01');
     expect(runs[3]!.written!.draft.question.answer).toBe('1, 3');
     expect(runs.every((r) => r.judgment?.relation === 'new' && r.doubts.length === 0)).toBe(true);
     // No anchors were given, so nothing was rated.
@@ -160,5 +163,199 @@ describe.skipIf(!libraryBuilt())('the flow from slots to checked drafts', () => 
     // A newer model of the writer's family is no better: it shares the family's blind spots.
     await expect(makeDrafts(slots, { ...models, checker: 'claude-opus-5-6' }, { ...base, send })).rejects.toThrow(/of its family/);
     await expect(makeDrafts([slot('t01'), slot('t01')], models, { ...base, send })).rejects.toThrow(/same id/);
+  });
+
+  it('drops the later of two drafts that ask the same thing, and only while the earlier one stands', async () => {
+    const { send, asked } = sender({ sameAs: { b01: 't01', t03: 't02', b03: 't03' }, textRepeats: new Set(['t02']) });
+    const { runs } = await makeDrafts(slots, models, { ...base, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(by.t01!.outcome).toBe('passed');
+    expect(by.b01!.ended).toEqual({ stage: 'text-screen', reason: 'Another of our own questions already asks it (same with t01): The same fact.' });
+    // t02 repeats the library and falls, so t03 is not dropped for being like it; and b03 is, for being like t03.
+    expect(by.t02!.ended!.reason).toMatch(/^The library already asks it/);
+    expect(by.t03!.outcome).toBe('passed');
+    expect(by.t03!.judgment!.closest.map((c) => c.id)).not.toContain('t02');
+    expect(by.b03!.ended!.reason).toContain('same with t03');
+    // A draft is held against those before it, never against those after it.
+    const shown = Object.fromEntries(asked['text-screen']!.map((r) => [r.id, [...r.user.matchAll(/^\[([tb]\d\d)\]/gm)].map((m) => m[1])]));
+    expect(shown['tj-t01']).toEqual([]);
+    expect(shown['tj-b01']).toEqual(['t01']);
+    expect(shown['tj-b05']!.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('screens ideas and drafts against our own questions too, and takes no answer one of them has', async () => {
+    const mine: QuestionText = { kind: 'tossup', subject: 'biology', format: 'short_answer', stem: 'What gene is the test answer of an earlier round, with zebra quartz words?', answer: 'ANSWER 3 OF SLOT T01', accept: [], reject: [] };
+    const { send, asked } = sender({ sameAs: { b01: 'rb-hs-000001' } });
+    const { runs } = await makeDrafts(slots, models, { ...base, send, others: [{ id: 'rb-hs-000001', question: mine, topic: 'biology.genetics' }] });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(asked.ideas![0]!.user).toContain('answer 3 of slot t01');
+    expect(asked['idea-screen']!.some((r) => r.user.includes('[rb-hs-000001]'))).toBe(true);
+    // The scripted judge likes a slot's third idea best; t01's is the earlier question's answer, so its second is taken.
+    expect(by.t01!.chosen!.answer).toBe('Answer 2 of slot t01');
+    expect(by.b01!.ended?.reason ?? '').toMatch(/Another of our own questions already asks it \(same with rb-hs-000001\)/);
+    expect(answerKey('42')).toBe('');
+    expect(answerKey('ALL')).toBe('');
+    expect(answerKey('1, 3')).toBe('');
+    expect(answerKey('Mitochondria')).toBe('mitochondria');
+  }, 60_000);
+
+  /* The key's checks, joined (verify.ts). */
+
+  const all: FlowModels = { writer: 'claude-sonnet-5-5', ideaJudge: 'claude-haiku-5-5', matcher: 'claude-haiku-5-5', checker: 'claude-opus-5-6', full: { secondSolver: LOCAL_MODEL, recompute: 'claude-opus-5-6', source: 'claude-sonnet-5-6', secondLook: 'claude-opus-5-6' } };
+  const item: NewsItem = { id: 'oak-ridge-2026-12-01-abc123', lab: 'Oak Ridge National Laboratory', date: '2026-12-01', url: 'https://www.ornl.gov/news/test', title: 'A test item', summary: 'Scientists tested a thing. It worked by rule.', topic: 'energy.doe-labs' };
+  const whole = { ...base, sources: loadSources(), news: new Map([[item.id, item]]), anchors: () => ({ early: [], late: [] }) };
+  const nine = [...slots, slot('t07', { subject: 'math', topic: 'math.algebra', skill: 'computation' }), slot('t04', { subject: 'energy', topic: 'energy.doe-labs', newsId: item.id }), slot('b04', { subject: 'energy', topic: 'energy.doe-labs', skill: 'computation', newsId: item.id })];
+
+  it('passes a question both solvers, and the calculation or a page, agree with, and records every check', async () => {
+    const { send, asked } = sender({});
+    const { runs, costs } = await makeDrafts(nine, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(runs.map((r) => [r.slot.id, r.outcome, r.ended])).toEqual(nine.map((s) => [s.id, 'passed', undefined]));
+    // Both solvers are sent the same words, and nothing but the question.
+    expect(asked['solve-2']!.map((r) => r.user)).toEqual(asked.solve!.map((r) => r.user));
+    expect(asked['solve-2']!.every((r) => r.model === LOCAL_MODEL && !r.user.includes('ANSWER'))).toBe(true);
+    // Calculations are worked in code and facts looked up; an Energy question is looked up either way, for its opening.
+    expect(asked.compute!.map((r) => r.id)).toEqual(['compute-t07', 'compute-b04']);
+    expect(asked.source!.map((r) => r.id)).toEqual([...slots.map((s) => `source-${s.id}`), 'source-t04', 'source-b04']);
+    expect(asked['second-look']).toBeUndefined();
+    // Every Energy request carries its item, and the question it gave passes the check for a dated source.
+    for (const stage of ['ideas', 'write', 'source'] as const) for (const r of asked[stage]!.filter((x) => /[tb]04/.test(x.id))) expect(r.user, r.id).toContain('A test item');
+    expect(asked.source!.filter((r) => r.user.includes('OPENING:')).map((r) => r.id)).toEqual(['source-t04', 'source-b04']);
+    expect(by.t04!.written!.draft).toMatchObject({ sources: [{ url: item.url, published: '2026-12-01' }], asOf: '2026-12-01' });
+    expect(by.t04!.findings.filter((f) => f.level === 'error')).toEqual([]);
+    expect(by.t04!.source!.opening).toBe('true');
+    // A record of each check, on the words as they stand.
+    const names = ['style', 'original', 'solve', 'solve-2'];
+    expect(Object.keys(by.t01!.checks).sort()).toEqual([...names, 'source', 'difficulty'].sort());
+    expect(Object.keys(by.t07!.checks).sort()).toEqual([...names, 'compute', 'difficulty'].sort());
+    for (const run of runs) for (const check of Object.values(run.checks)) expect(check).toMatchObject({ passed: true, textHash: questionHash(run.written!.draft.question) });
+    expect(by.t01!.checks['solve-2']).toMatchObject({ by: LOCAL_MODEL, prompt: expect.any(String), tokens: { input: 1000, output: 100 }, details: { verdict: 'agrees', seconds: 4 } });
+    expect(costs['solve-2']).toMatchObject({ model: LOCAL_MODEL, calls: 11 });
+  }, 60_000);
+
+  it('sends every doubt to the second look in plain words, and drops what it finds wrong', async () => {
+    const { send, asked } = sender({
+      solverWrong: new Set(['b01']),
+      second: { wrong: new Set(['t02']), flags: new Set(['b01']) },
+      computeWrong: new Set(['t07']),
+      noCode: new Set(['b04']),
+      source: { t03: 'not found', b03: 'contradicted' },
+      ruling: { b01: 'key wrong', b03: 'key right' },
+    });
+    const { runs } = await makeDrafts(nine, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    const told = Object.fromEntries(asked['second-look']!.map((r) => [r.id, /<what_the_checks_found>\n([\s\S]*?)\n<\/what_the_checks_found>/.exec(r.user)![1]!]));
+    expect(Object.keys(told).sort()).toEqual(['second-b01', 'second-b03', 'second-b04', 'second-t02', 'second-t03', 'second-t07']);
+    expect(told['second-b01']).toBe('- A solver who saw only the question answered something else, with confidence 3 of 5.\n- A second solver reported a fault (ambiguous): Two readings.');
+    expect(told['second-t02']).toMatch(/^- A second solver who saw only the question answered [WXYZ]\) Wrongnamet02, with confidence 3 of 5\.$/);
+    expect(told['second-t07']).toBe('- Working it out in code gave 1.');
+    expect(told['second-b04']).toBe('- No calculation in code could be made for it.');
+    expect(told['second-t03']).toBe('- No page on the approved sites was found that supports the claim "The claim of slot t03.".');
+    expect(told['second-b03']).toBe('- A search found a page that goes against the answer line. An account.');
+    // A calculation is looked at again with code, a fact with a search, and an Energy question beside its item.
+    const second = Object.fromEntries(asked['second-look']!.map((r) => [r.id, r]));
+    expect(second['second-t07']!.code).toBe(true);
+    expect(second['second-t03']!.search).toBeDefined();
+    expect(second['second-b04']!.user).toContain('the opening must be true to it');
+    // Never the writer's reasons.
+    expect(asked['second-look']!.every((r) => !r.user.includes('Worked example') && !/why/i.test(told[r.id]!))).toBe(true);
+    expect(by.b01!.ended).toEqual({ stage: 'second-look', reason: 'The key is wrong: By rule.' });
+    expect(by.b03!.outcome).toBe('passed');
+    // Upheld: the doubt stays on record as a failed check, and the second look beside it as one that passed.
+    expect(by.t02!.outcome).toBe('passed');
+    expect(by.t02!.checks['solve-2']!.passed).toBe(false);
+    expect(by.t02!.checks['second-look']).toMatchObject({ passed: true, by: 'claude-opus-5-6', details: { ruling: 'key right' } });
+    expect(by.t01!.checks['second-look']).toBeUndefined();
+  }, 60_000);
+
+  it('mends an ambiguous question once, and puts the new words through every check again', async () => {
+    const { send, asked } = sender({
+      solverFlags: new Set(['t01', 't03', 't05']),
+      falseOpening: new Set(['t04']),
+      ruling: { t01: 'ambiguous', t03: 'ambiguous', t04: 'ambiguous', t05: 'ambiguous' },
+      second: { flags: new Set() },
+      noFix: new Set(['t05']),
+      textRepeats: new Set(),
+    });
+    const { runs } = await makeDrafts(nine, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    // The opening is one of the doubts, and is mended like any other.
+    expect(asked['second-look']!.find((r) => r.id === 'second-t04')!.user).toContain('The opening sentence may not be true to the laboratory');
+    for (const id of ['t01', 't03', 't04']) {
+      expect(by[id]!.outcome, id).toBe('passed');
+      expect(by[id]!.written!.draft.question.stem).toContain('(mended)');
+      expect(by[id]!.before!.question.stem).not.toContain('(mended)');
+      expect(by[id]!.before!.ruling.ruling).toBe('ambiguous');
+      // Each check on record ran on the new words; the old ones are kept with the old question.
+      const now = questionHash(by[id]!.written!.draft.question);
+      for (const [name, check] of Object.entries(by[id]!.checks)) expect(check!.textHash, `${id} ${name}`).toBe(now);
+      expect(by[id]!.before!.checks.solve!.textHash).toBe(questionHash(by[id]!.before!.question));
+    }
+    for (const stage of ['text-screen', 'solve', 'solve-2', 'source'] as const) expect(asked[stage]!.filter((r) => r.id.endsWith('-m')).map((r) => r.id.split('-').slice(1, 2)[0]).sort(), stage).toEqual(['t01', 't03', 't04']);
+    expect(by.t05!.ended!.reason).toMatch(/^Ambiguous, and no small change would mend it/);
+  }, 60_000);
+
+  it('drops a mended question that is doubted and not upheld', async () => {
+    // The solver reports the fault in the new words as well, which the script does only for a slot named here.
+    const answer = scripted({ solverFlags: new Set(['t01', 'b01']), ruling: { t01: 'ambiguous', b01: 'ambiguous' }, rulingAfter: { t01: 'ambiguous', b01: 'key right' } });
+    const asked: Partial<Record<Stage, ModelRequest[]>> = {};
+    const send: FlowContext['send'] = async (stage, _m, _p, requests) => {
+      asked[stage] = [...(asked[stage] ?? []), ...requests];
+      return new Map(requests.map((r): [string, ModelReply] => {
+        let made = answer(r.user, r.system, { model: r.model });
+        if (stage === 'solve' && r.id.endsWith('-m')) made = { ...(made as object), problems: [{ kind: 'ambiguous', note: 'Still two readings.' }] };
+        const said = made instanceof Said ? { text: made.text, citations: made.citations, codeRuns: made.codeRuns } : { text: JSON.stringify(made), json: made, citations: [], codeRuns: 0 };
+        return [r.id, { id: r.id, step: r.step, model: r.model, at: '2026-11-21T00:00:00.000Z', outcome: 'ok', ...said, usage: NO_USAGE, batch: false, cost: 0 }];
+      }));
+    };
+    const { runs } = await makeDrafts(slots, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(by.t01!.ended).toEqual({ stage: 'second-look', reason: 'Mended once, and then ruled ambiguous: By rule.' });
+    expect(by.b01!.outcome).toBe('passed');
+    expect(asked['second-look']!.map((r) => r.id)).toEqual(['second-t01', 'second-b01', 'second-t01-m', 'second-b01-m']);
+  }, 60_000);
+
+  it('settles the time itself: two checks that find a question far too slow drop it, and one is a remark', async () => {
+    const { send, asked } = sender({ slow: new Set(['t01', 'b01']), second: { slow: new Set(['t01']) } });
+    const { runs } = await makeDrafts(slots, all, { ...whole, send });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(by.t01!.ended).toEqual({ stage: 'solve', reason: 'Too long for the time: 2 checks put it at about 90 and 90 seconds, and 5 are allowed.' });
+    expect(by.b01!).toMatchObject({ outcome: 'passed', doubts: [], remarks: ['One check thought it needs about 90 seconds; 20 are allowed.'] });
+    expect(asked['second-look']).toBeUndefined();
+  }, 60_000);
+
+  it('gives a clean question the second look when it is picked for a spot check, and drops it if the key is wrong', async () => {
+    const { send, asked } = sender({ solverFlags: new Set(['b05']), ruling: { t02: 'key wrong' } });
+    const { runs } = await makeDrafts(slots, all, { ...whole, send, spotCheck: (s) => ['t02', 't03', 'b05'].includes(s.id) });
+    const by = Object.fromEntries(runs.map((r) => [r.slot.id, r]));
+    expect(asked['second-look']!.map((r) => r.id)).toEqual(['second-t02', 'second-t03', 'second-b05']);
+    expect(asked['second-look']![0]!.user).toContain('This is a spot check.');
+    expect(by.t02!).toMatchObject({ outcome: 'ended', spotCheck: true });
+    expect(by.t03!).toMatchObject({ outcome: 'passed', spotCheck: true });
+    // One that is doubted goes there anyway, and is no measure of the clean ones.
+    expect(by.b05!.spotCheck).toBeUndefined();
+  }, 60_000);
+
+  it('starts at the writing where the idea is chosen beforehand', async () => {
+    const { send, asked } = sender({});
+    const start = new Map([['t01', { answer: 'A spare', fact: 'A spare fact about cells.', cue: 'By its cue.' }]]);
+    const { runs } = await makeDrafts(slots.slice(0, 3), all, { ...whole, send, start });
+    expect(asked.ideas!.map((r) => r.id)).toEqual(['ideas-b01', 'ideas-t02']);
+    expect(asked.write![0]!.user).toContain('Fact tested: A spare fact about cells.');
+    expect(runs[0]!).toMatchObject({ outcome: 'passed', ideas: [], chosen: { answer: 'A spare' } });
+  }, 60_000);
+
+  it('refuses an Energy slot with no news item, and checkers that are kin', async () => {
+    const { send, asked } = sender({});
+    await expect(makeDrafts([slot('t04', { subject: 'energy', topic: 'energy.solar' })], all, { ...whole, send })).rejects.toThrow(/Energy slot t04 has no news item/);
+    await expect(makeDrafts([slot('t04', { subject: 'energy', topic: 'energy.solar', newsId: 'lost' })], all, { ...whole, send })).rejects.toThrow(/no news item/);
+    const but = (more: Partial<NonNullable<FlowModels['full']>>) => makeDrafts(slots, { ...all, full: { ...all.full!, ...more } }, { ...whole, send });
+    await expect(but({ recompute: 'claude-sonnet-5-6' })).rejects.toThrow(/recomputation must not be done by the writer/);
+    await expect(but({ secondLook: 'claude-sonnet-5-6' })).rejects.toThrow(/second look must not/);
+    await expect(but({ secondSolver: 'claude-opus-5-5' })).rejects.toThrow(/second solver must be of another family than the first/);
+    // The source check may be a newer model of the writer's family, by the user's decision, and never the writer itself.
+    await expect(but({ source: 'claude-sonnet-5-5' })).rejects.toThrow(/source check must not be done by the writer itself/);
+    await expect(makeDrafts(slots, all, { ...whole, sources: undefined, send })).rejects.toThrow(/source lists/);
+    expect(asked).toEqual({});
   });
 });

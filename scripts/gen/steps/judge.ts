@@ -23,6 +23,12 @@ export interface Compared {
   relation: Exclude<Relation, 'new'>;
 }
 
+/** The verdict that follows from the comparisons: the closest relation, and among equals the first the judge listed. */
+export function judgmentFrom(closest: Compared[], tests: string): Judgment {
+  const best = [...closest].sort((a, b) => RELATIONS.indexOf(a.relation) - RELATIONS.indexOf(b.relation))[0];
+  return { relation: best?.relation ?? 'new', match: best?.id ?? '', reason: best?.compare ?? 'Nothing the search found is close.', tests, closest };
+}
+
 export interface Judgment {
   /** The closest relation the judge found. */
   relation: Relation;
@@ -131,7 +137,5 @@ export function readJudgment(reply: ModelReply, library: readonly Listed[]): Jud
     const named = text(raw.id).replace(/^\[|\]$/g, '').trim();
     closest.push({ id: library.some((l) => l.id === named) ? named : '', tests: text(raw.tests), compare: text(raw.compare), relation: raw.relation as Compared['relation'] });
   }
-  // The closest relation wins; among equals, the first the judge listed.
-  const best = [...closest].sort((a, b) => RELATIONS.indexOf(a.relation) - RELATIONS.indexOf(b.relation))[0];
-  return { relation: best?.relation ?? 'new', match: best?.id ?? '', reason: best?.compare ?? 'Nothing the search found is close.', tests: text(j.tests), closest };
+  return judgmentFrom(closest, text(j.tests));
 }

@@ -7,11 +7,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BANK_DIR } from '../ledger';
 import { DATA_DIR } from '../library';
-import { BudgetError, KeyError, refusalsIn, run, Spend, tally, type ModelApi, type ModelReply, type ModelRequest } from '../llm';
-import { connect } from '../workspace';
+import { BudgetError, isLocal, KeyError, refusalsIn, run, Spend, tally, type ModelApi, type ModelReply, type ModelRequest } from '../llm';
+import { everyModel } from '../workspace';
 
 /** The most the whole of stage B may spend, in dollars, unless --budget says otherwise. */
 export const STAGE_BUDGET = 40;
+
+/**
+ * Stage C has money of its own, $30, set on 22 December 2026: what was spent before does not count toward it.
+ * `--stage c` counts a trial there, with that limit.
+ */
+export const STAGE_C = { name: 'stage-c', budget: 30 } as const;
 
 export const SPEND_FILE = path.join(BANK_DIR, 'spend.jsonl');
 export const TRIALS_DIR = path.join(DATA_DIR, 'trials');
@@ -22,6 +28,8 @@ export interface TrialArgs {
   /** Only the first so many items: a small paid run to measure before the full one. */
   limit: number;
   budget: number;
+  /** Count the spending to this stage alone, and hold only its own to the budget. */
+  stage?: string;
   flags: Set<string>;
 }
 
@@ -33,9 +41,11 @@ export function trialArgs(defaults: { model: string; mode: 'live' | 'batch' }, a
   const mode = value('mode') ?? defaults.mode;
   if (mode !== 'live' && mode !== 'batch') throw new Error('--mode is live or batch.');
   const limit = Number(value('limit') ?? 0);
-  const budget = Number(value('budget') ?? STAGE_BUDGET);
+  const named = value('stage')?.toLowerCase();
+  if (named !== undefined && named !== 'c') throw new Error('--stage is c: stage C is the only one with money of its own.');
+  const budget = Number(value('budget') ?? (named ? STAGE_C.budget : STAGE_BUDGET));
   if (!Number.isInteger(limit) || limit < 0 || !(budget > 0)) throw new Error('--limit is a whole number and --budget a number of dollars.');
-  return { model: value('model') ?? defaults.model, mode, limit, budget, flags: new Set(argv.filter((a) => a.startsWith('--')).map((a) => a.slice(2))) };
+  return { model: value('model') ?? defaults.model, mode, limit, budget, ...(named ? { stage: STAGE_C.name } : {}), flags: new Set(argv.filter((a) => a.startsWith('--')).map((a) => a.slice(2))) };
 }
 
 /** A repeatable source of random numbers (mulberry32): the same seed always gives the same sample. */
@@ -73,11 +83,14 @@ export function seedOf(text: string, base = 20261121): number {
  * `fallback` sends what the model declines to its older sibling. It is for a trial of a whole set-up, as the
  * pipeline would run it. A trial that measures one model leaves it out, and its refusals are counted.
  */
-export async function runTrial(name: string, requests: readonly ModelRequest[], args: TrialArgs, expectedOutputTokens: number, api: ModelApi = connect(), fallback = false): Promise<Map<string, ModelReply>> {
-  const spend = new Spend(SPEND_FILE, args.budget);
+export async function runTrial(name: string, requests: readonly ModelRequest[], args: TrialArgs, expectedOutputTokens: number, api: ModelApi = everyModel(), fallback = false): Promise<Map<string, ModelReply>> {
+  const spend = new Spend(SPEND_FILE, args.budget, args.stage);
   const before = spend.total();
-  console.log(`${name}: ${requests.length} requests, ${args.mode}. Spent so far: $${before.toFixed(2)} of the $${args.budget.toFixed(2)} limit.`);
-  const replies = await run(api, requests, { dir: path.join(BANK_DIR, 'runs', name), mode: args.mode, spend, expectedOutputTokens, concurrency: 6, pollMs: 30_000, fallback, log: (line) => console.log(`  ${line}`) });
+  // A model on this computer takes no batches and answers one call at a time.
+  const here = requests.length > 0 && requests.every((r) => isLocal(r.model));
+  const mode = here ? 'live' : args.mode;
+  console.log(`${name}: ${requests.length} requests, ${here ? 'on this computer' : mode}. Spent so far: $${before.toFixed(2)} of the $${args.budget.toFixed(2)} limit${args.stage ? ` of ${args.stage}` : ''}.`);
+  const replies = await run(api, requests, { dir: path.join(BANK_DIR, 'runs', name), mode, spend, expectedOutputTokens, concurrency: here ? 1 : 6, pollMs: 30_000, fallback, log: (line) => console.log(`  ${line}`) });
   const mine = requests.map((r) => replies.get(r.id)).filter((r): r is ModelReply => !!r);
   const t = tally(mine);
   console.log(`  ${t.outcomes.ok} answered, ${t.outcomes.refused} refused, ${t.outcomes['cut-off']} cut off, ${t.outcomes.error} failed. This run cost $${(spend.total() - before).toFixed(3)}; these replies cost $${t.cost.toFixed(3)} in all.`);

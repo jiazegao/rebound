@@ -15,8 +15,9 @@ import type { Level, Question } from '../../../src/core/schema';
 import type { LabTable } from '../labs';
 import { lastJsonObject, type ModelReply, type ModelRequest } from '../llm';
 import { allowedDomains, sourceStatus, type SourceLists } from '../sources';
-import { isNumericAnswer } from '../text';
-import type { QuestionText, SourceRef } from '../types';
+import { isWorkedOut } from '../text';
+import type { NewsItem, QuestionText, Skill, SourceRef } from '../types';
+import { newsText } from './ideas';
 import { asReadWithAnswer, LEVEL_NAME, promptVersion } from './show';
 
 type Shown = Pick<Question, 'kind' | 'subject' | 'format' | 'stem' | 'answer' | 'accept' | 'reject'> & Partial<Pick<Question, 'choices' | 'answerLetter'>>;
@@ -63,12 +64,14 @@ export const SECOND_PROMPT = promptVersion(secondSystem('HS'));
 
 /**
  * `findings` are the earlier checks' results in plain sentences ("A solver answered X) Mitochondrion, with
- * confidence 4."), and must not carry the writer's reasons. An empty list makes it a spot check.
+ * confidence 4."), and must not carry the writer's reasons. An empty list makes it a spot check. `skill` says whether
+ * the question is a calculation, when a round plan asked for one, and `news` is an Energy question's item.
  */
-export function secondLookRequest(id: string, question: Shown | QuestionText, level: Level, findings: readonly string[], lists: SourceLists, labs: LabTable, model: string): ModelRequest {
+export function secondLookRequest(id: string, question: Shown | QuestionText, level: Level, findings: readonly string[], lists: SourceLists, labs: LabTable, model: string, more: { skill?: Skill; news?: NewsItem } = {}): ModelRequest {
   const found = findings.length ? findings.map((f) => `- ${f}`).join('\n') : 'Nothing: every earlier check passed. This is a spot check.';
-  const user = `<question>\n${asReadWithAnswer(question)}\n</question>\n\n<what_the_checks_found>\n${found}\n</what_the_checks_found>`;
-  const tool = isNumericAnswer(question) ? { code: true } : { search: { domains: allowedDomains(lists, labs), maxUses: SECOND_SEARCHES } };
+  const item = more.news ? `\n\n<news_item>\n${newsText(more.news)}\nPage: ${more.news.url}\n</news_item>\n\nThe question opens with this item's research, and the opening must be true to it. If it is not, rule the question ambiguous and give a reworded stem whose opening is.` : '';
+  const user = `<question>\n${asReadWithAnswer(question)}\n</question>\n\n<what_the_checks_found>\n${found}\n</what_the_checks_found>${item}`;
+  const tool = isWorkedOut(question, more.skill) ? { code: true } : { search: { domains: allowedDomains(lists, labs), maxUses: SECOND_SEARCHES } };
   return { id, step: 'second-look', model, effort: 'high', system: secondSystem(level), user, ...tool, maxTokens: 12000 };
 }
 

@@ -14,7 +14,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ask, KEY_VARIABLES, KeyError, keyVariable, needsWorkspace, PRICES, WORKSPACE_VARIABLE } from './llm';
+import { ask, isLocal, KEY_VARIABLES, KeyError, keyVariable, needsWorkspace, PRICES, WORKSPACE_VARIABLE } from './llm';
 import { connect, rememberWorkspace } from './workspace';
 
 /**
@@ -78,7 +78,7 @@ export async function checkKey(log: (line: string) => void = console.log): Promi
       api = connect();
       await listModels();
     }
-    const wanted = Object.keys(PRICES);
+    const wanted = Object.keys(PRICES).filter((m) => !isLocal(m));
     const missing = wanted.filter((m) => !available.has(m) && ![...available].some((id) => id.startsWith(`${m}-`)));
     log(`The key is accepted. It can use ${available.size} models${missing.length ? `, but not: ${missing.join(', ')}` : `, including the pipeline's ${wanted.length}`}.`);
     const reply = await ask(api, { id: 'key-check', step: 'key-check', model: 'claude-haiku-5-5', effort: 'low', system: 'Reply with the one word you are asked for and nothing else.', user: 'Say the word: ready', maxTokens: 300 });

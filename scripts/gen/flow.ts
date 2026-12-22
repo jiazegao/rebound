@@ -1,32 +1,39 @@
 /**
- * From slots to checked drafts: plan steps 2 to 8, as far as one blind solver and the difficulty rating. Each
- * stage sends every slot's request together, so a stage can go as one batch, and what a stage finds decides
- * what the next one asks.
+ * From slots to checked questions: plan steps 2 to 8. Each stage sends every slot's request together, so a stage can
+ * go as one batch, and what a stage finds decides what the next one asks.
  *
- *   ideas → idea screen → write → house-style checks (one repair) → text screen → blind solve → answer match → rating
+ *   ideas → idea screen → write → house-style checks (one repair) → text screen → the key's checks → rating
  *
- * A slot's draft either falls out at a stage, with the reason, or comes through. One that comes through with
- * a doubt on it (the solver gave another form of the answer, named a second answer, or reported a fault) is
- * marked for the second look: only a failed check rejects a question.
+ * The key's checks are in verify.ts: two blind solvers, the recomputation or the source, and the second look for
+ * whatever they doubt. A question it calls ambiguous is mended once, and goes through the checks again.
  *
- * Not here yet: the second solver, the recomputation, the source check and the second look itself (their
- * steps are built and tried on their own), and the assembly of a round. Stage C joins them up.
+ * A slot's draft either falls out at a stage, with the reason, or comes through. Every check leaves a record on the
+ * words it ran on, for the ledger. Without `models.full` the flow stops at one blind solver, as stage B's trials did,
+ * and a draft with a doubt on it is marked for a second look that is not made.
+ *
+ * Filling the slots that fall out, and putting a round together, are round.ts and assemble.ts.
  */
 import type { Question } from '../../src/core/schema';
 import { checkQuestion, hasErrors, tidy, type CheckContext, type Finding } from './checks';
 import type { LibraryQuestion } from './library';
 import { addUsage, modelFamily, NO_USAGE, refusalsIn, type ModelReply, type ModelRequest, type Usage } from './llm';
-import { nearCopies, neighbours, TOP, type Query, type SearchIndex } from './search';
+import { buildIndex, nearCopies, neighbours, TOP, type Query, type SearchIndex } from './search';
+import type { SourceLists } from './sources';
 import { levelExamples, stemLengths, takenAnswers } from './steps/brief';
 import { ideaQuery, IDEAS_PROMPT, ideasRequest, readIdeas } from './steps/ideas';
-import { isRepeat, JUDGE_PROMPT, judgeRequest, readJudgment, type Judgment, type Listed, type Relation } from './steps/judge';
+import { isRepeat, JUDGE_PROMPT, judgeRequest, judgmentFrom, readJudgment, type Judgment, type Listed, type Relation } from './steps/judge';
+import type { Match } from './steps/match';
 import { RATE_PROMPT, rateRequest, readRating, type Anchors } from './steps/rate';
+import type { SecondLook } from './steps/second';
 import { onOneLine } from './steps/show';
-import { MATCH_PROMPT, matchRequest, readMatch, settled, type Match } from './steps/match';
-import { compare, readSolution, SOLVE_PROMPT, solveRequest, unacceptedAnswers, type Solution } from './steps/solve';
+import type { Solution } from './steps/solve';
+import type { SourceCheck } from './steps/source';
 import { readWritten, repairRequest, WRITE_PROMPT, writeRequest, type WriteContext, type Written } from './steps/write';
-import { plain } from './text';
-import type { Idea, QuestionText, Slot } from './types';
+import { isNumber, plain } from './text';
+import type { CheckName, CheckResult, Idea, NewsItem, QuestionText, Slot } from './types';
+import { checkKeys, lookAgain, mended, noteCheck } from './verify';
+
+export { otherAnswersToAsk, solverDoubts } from './verify';
 
 export interface FlowModels {
   /** Proposes the ideas and writes the questions. */
@@ -37,9 +44,34 @@ export interface FlowModels {
   matcher: string;
   /** Screens the finished text, solves blind and rates. Never a model of the writer's family. */
   checker: string;
+  /** The rest of the key's checks (verify.ts). */
+  full?: FullChecks;
 }
 
-export type Stage = 'ideas' | 'idea-screen' | 'write' | 'repair' | 'text-screen' | 'solve' | 'match' | 'rate';
+export interface FullChecks {
+  /** Solves blind too: another company's model, so that it shares no blind spots with the first solver or the writer. */
+  secondSolver: string;
+  /** Works every calculation again, in code. */
+  recompute: string;
+  /**
+   * Looks for a page that supports each fact. The one checker that may be of the writer's family, though never the
+   * writer itself (the user's decision, 22 December 2026): its "supported" counts only with a page's own words from an
+   * approved site, so it rests on the page and not on what the model remembers.
+   */
+  source: string;
+  /** Rules on what the others doubt. */
+  secondLook: string;
+}
+
+export type Stage = 'ideas' | 'idea-screen' | 'write' | 'repair' | 'text-screen' | 'solve' | 'solve-2' | 'match' | 'compute' | 'source' | 'second-look' | 'rate';
+
+/** A question of our own that a new one may not repeat. */
+export interface OwnQuestion {
+  /** Its bank id, or its place in a round being made. */
+  id: string;
+  question: QuestionText;
+  topic?: string;
+}
 
 export interface FlowContext {
   library: readonly LibraryQuestion[];
@@ -58,10 +90,24 @@ export interface FlowContext {
   salt: string;
   /** Library questions never shown to the writer: those held back as tests. */
   exclude?: ReadonlySet<string>;
+  /** Our own questions that drafts are screened against besides the library: the bank's, and those of the rounds being made. */
+  others?: readonly OwnQuestion[];
+  /** The news items, by id. An Energy slot names the one it is written from, and has to have one. */
+  news?: ReadonlyMap<string, NewsItem>;
+  /** Where the searching checks may look: needed with `models.full`. */
+  sources?: SourceLists;
+  /** Whether a clean question gets the second look all the same, to measure how often the checks are wrong together. */
+  spotCheck?: (slot: Slot) => boolean;
+  /** Ideas chosen beforehand, by slot id: such a slot starts at the writing. */
+  start?: ReadonlyMap<string, Idea>;
+  /** Answers tried for a slot before and lost: its writer is told that they are used up. */
+  avoid?: ReadonlyMap<string, readonly string[]>;
 }
 
 /** How many of the library questions near an idea the writer is shown as cues already used. */
 export const NEAR_SHOWN = 12;
+/** How many of our own questions nearest a draft the judge is shown, after the library's. */
+export const OWN_SHOWN = 5;
 
 export interface ScreenedIdea {
   idea: Idea;
@@ -87,12 +133,24 @@ export interface SlotRun {
   solution?: Solution | null;
   /** The matcher's ruling, when the answer checker did not accept the solver's short answer. */
   match?: Match | null;
+  /** What the second solver, another company's model, made of it. */
+  second?: Solution | null;
+  source?: SourceCheck | null;
   rating?: number | null;
-  /** 'passed': through every stage clean. 'second-look': through, with a doubt to settle. 'ended': fell out. */
+  /** 'passed': through every check, or upheld by the second look. 'second-look': one was needed and none was made. 'ended': fell out. */
   outcome: 'passed' | 'second-look' | 'ended';
   ended?: { stage: Stage | 'style'; reason: string };
-  /** The doubts a second look would be asked to settle. */
+  /** The doubts a second look is asked to settle. */
   doubts: string[];
+  /** What the reviewer should know and no check decides. */
+  remarks: string[];
+  /** Clean, and given a second look all the same. */
+  spotCheck?: true;
+  ruling?: SecondLook | null;
+  /** Every check made on the words the question has now. */
+  checks: Partial<Record<CheckName, CheckResult>>;
+  /** The question before it was mended, with what was found then. */
+  before?: { question: QuestionText; doubts: string[]; ruling: SecondLook; checks: Partial<Record<CheckName, CheckResult>> };
 }
 
 export interface StageCost {
@@ -112,6 +170,22 @@ export interface FlowResult {
 const RANK: Record<Relation, number> = { new: 0, related: 1, template: 2, reversed: 3, same: 3 };
 
 const list = (ctx: FlowContext, q: Query): Listed[] => neighbours(ctx.index, q, TOP).map((n) => ({ id: n.id, line: onOneLine(n.id, ctx.byId.get(n.id)!) }));
+
+/** Our own questions as search takes them, and the nearest of them to a draft, as a judge is shown them. */
+function ownSearch(own: readonly OwnQuestion[]) {
+  const index = buildIndex(own.map((o) => ({ id: o.id, ...draftQuery(o.question) })));
+  const byId = new Map(own.map((o) => [o.id, o.question]));
+  return {
+    index,
+    near: (q: Query, allowed: (id: string) => boolean = () => true): Listed[] =>
+      own.length === 0
+        ? []
+        : neighbours(index, q, 2 * OWN_SHOWN)
+            .filter((n) => allowed(n.id))
+            .slice(0, OWN_SHOWN)
+            .map((n) => ({ id: n.id, line: onOneLine(n.id, byId.get(n.id)!) })),
+  };
+}
 
 /** A written question as search takes it. */
 export function draftQuery(q: QuestionText): Query {
@@ -151,49 +225,40 @@ export function chooseIdeas(ideas: ScreenedIdea[], taken: Set<string>): { chosen
   return { ...(picked[0] ? { chosen: picked[0] } : {}), ...(picked[1] ? { spare: picked[1] } : {}) };
 }
 
-/** How many of a solver's other answers are put to the matcher: a solver that lists more is listing forms. */
-export const OTHER_ANSWERS_ASKED = 3;
-
-/**
- * The other answers of a solver that the matcher is asked about. A solver names "another answer that could be
- * defended" for one DOE question in five, and a third of those are the answer line's own answer in other
- * words. For a short answer, each one the answer checker refuses goes to the matcher, and only those it does
- * not accept are counted. For multiple choice another answer is another choice, and is counted as it stands.
- */
-export function otherAnswersToAsk(question: QuestionText, solution: Solution): string[] {
-  return question.format === 'short_answer' ? unacceptedAnswers(question, solution).slice(0, OTHER_ANSWERS_ASKED) : [];
+/** Refuse a set-up in which a model would check work of its own family, or two solvers would share theirs. */
+function checkModels(models: FlowModels): void {
+  const writer = modelFamily(models.writer);
+  if (modelFamily(models.checker) === writer) throw new Error('The checker must not be the writer’s model, or another of its family: a model shares its own blind spots.');
+  if (!models.full) return;
+  const { secondSolver, recompute, source, secondLook } = models.full;
+  for (const [what, model] of [['second solver', secondSolver], ['recomputation', recompute], ['second look', secondLook]] as const) {
+    if (modelFamily(model) === writer) throw new Error(`The ${what} must not be done by the writer’s model, or another of its family.`);
+  }
+  if (source === models.writer) throw new Error('The source check must not be done by the writer itself.');
+  if (modelFamily(secondSolver) === modelFamily(models.checker)) throw new Error('The second solver must be of another family than the first: two of one family can share a wrong belief.');
 }
 
-/**
- * The doubts a blind solver's reply raises about a question, each in a sentence the second look can be shown:
- * an answer that is not the key's, another answer it thinks defensible, a fault it reports, or far too long
- * a working for the time allowed. `others` are the other answers to count: by default every one the answer
- * checker would mark wrong, and in the flow only those the matcher too finds different (`otherAnswersToAsk`).
- */
-export function solverDoubts(slot: Pick<Slot, 'kind'>, question: QuestionText, solution: Solution, match: Match | null, others: readonly string[] = unacceptedAnswers(question, solution)): string[] {
-  const doubts: string[] = [];
-  const said = question.format === 'multiple_choice' ? `${solution.letter}) ${solution.answer}` : solution.answer;
-  const verdict = settled(compare(question, solution), match);
-  if (verdict === 'disagrees') doubts.push(`A solver who saw only the question answered ${said}, with confidence ${solution.confidence} of 5.`);
-  if (verdict === 'close') doubts.push(`A solver answered ${said}, which could not be matched to the answer line for certain.`);
-  for (const other of others) doubts.push(`A solver thought "${other}" could also be defended.`);
-  for (const p of solution.problems) doubts.push(`A solver reported a fault (${p.kind}): ${p.note}`);
-  const allowed = slot.kind === 'tossup' ? 5 : 20;
-  if (solution.seconds > 2 * allowed) doubts.push(`A solver thought it needs about ${Math.round(solution.seconds)} seconds; ${allowed} are allowed.`);
-  return doubts;
-}
+/** A word answer in the form two answers are compared in, or '' for a number or a list's item numbers, which may well come twice. */
+export const answerKey = (answer: string): string => (isNumber(answer) || /^(all|none|\d)\b/i.test(answer.trim()) ? '' : plain(answer));
 
 export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx: FlowContext): Promise<FlowResult> {
-  if (modelFamily(models.checker) === modelFamily(models.writer)) throw new Error('The checker must not be the writer’s model, or another of its family: a model shares its own blind spots.');
+  checkModels(models);
+  if (models.full && !ctx.sources) throw new Error('The searching checks need the source lists.');
   if (new Set(slots.map((s) => s.id)).size !== slots.length) throw new Error('Two slots have the same id.');
-  const runs: SlotRun[] = slots.map((slot) => ({ slot, ideas: [], repaired: false, findings: [], outcome: 'ended', doubts: [] }));
+  const newsOf = (slot: Slot): NewsItem | undefined => (slot.newsId ? ctx.news?.get(slot.newsId) : undefined);
+  for (const slot of slots) if (slot.subject === 'energy' && !newsOf(slot)) throw new Error(`The Energy slot ${slot.id} has no news item to be written from (news.ts, assignNews).`);
+
+  const runs: SlotRun[] = slots.map((slot) => ({ slot, ideas: [], repaired: false, findings: [], outcome: 'ended', doubts: [], remarks: [], checks: {} }));
   const bySlot = new Map(runs.map((r) => [r.slot.id, r]));
   const costs: FlowResult['costs'] = {};
   const send = async (stage: Stage, model: string, prompt: string, requests: ModelRequest[], expected: number) => {
     if (requests.length === 0) return new Map<string, ModelReply>();
     const replies = await ctx.send(stage, model, prompt, requests, expected);
     const mine = requests.map((r) => replies.get(r.id)).filter((r): r is ModelReply => !!r);
-    costs[stage] = { model, calls: mine.length, usage: mine.reduce((u, r) => addUsage(u, r.usage), NO_USAGE), cost: mine.reduce((c, r) => c + r.cost, 0), refusals: refusalsIn(mine) };
+    const before = costs[stage] ?? { model, calls: 0, usage: NO_USAGE, cost: 0, refusals: {} };
+    const refusals = { ...before.refusals };
+    for (const [category, n] of Object.entries(refusalsIn(mine))) refusals[category] = (refusals[category] ?? 0) + n;
+    costs[stage] = { model, calls: before.calls + mine.length, usage: mine.reduce((u, r) => addUsage(u, r.usage), before.usage), cost: mine.reduce((c, r) => c + r.cost, before.cost), refusals };
     return replies;
   };
   const end = (run: SlotRun, stage: NonNullable<SlotRun['ended']>['stage'], reason: string) => {
@@ -201,14 +266,23 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     run.ended = { stage, reason };
   };
   const failed = (reply: ModelReply | undefined) => (reply ? `${reply.outcome}${reply.note ? `: ${reply.note}` : ''}` : 'no reply');
+  const others = ctx.others ?? [];
+  const own = ownSearch(others);
 
-  /* Step 2: ideas. */
+  /* Step 2: ideas, for the slots that have none yet. */
   const examples = (slot: Slot, count: number) => levelExamples(ctx.library, slot, count, ctx.salt, ctx.exclude);
-  const groups = ideaGroups(slots);
+  const groups = ideaGroups(slots.filter((s) => !ctx.start?.has(s.id)));
+  const takenIn = (group: readonly Slot[]) => {
+    const { level, topic } = group[0]!;
+    const tried = group.flatMap((s) => ctx.avoid?.get(s.id) ?? []);
+    const ours = others.filter((o) => o.topic === topic && answerKey(o.question.answer)).map((o) => o.question.answer);
+    return [...new Set([...tried, ...ours].map((a) => a.toLowerCase()))].concat(takenAnswers(ctx.library, ctx.topicOf, level, topic));
+  };
   const ideaRequests = groups.map((group) => {
     const kinds = [...new Map(group.map((s) => [s.kind, s])).values()];
     const shown = kinds.flatMap((s) => examples(s, kinds.length === 1 ? 4 : 2));
-    return ideasRequest(`ideas-${group.map((s) => s.id).join('-')}`, group, { examples: shown, taken: takenAnswers(ctx.library, ctx.topicOf, group[0]!.level, group[0]!.topic) }, models.writer);
+    const news = newsOf(group[0]!);
+    return ideasRequest(`ideas-${group.map((s) => s.id).join('-')}`, group, { examples: shown, taken: takenIn(group), ...(news ? { news } : {}) }, models.writer);
   });
   const ideaReplies = await send('ideas', models.writer, IDEAS_PROMPT, ideaRequests, 2500);
   groups.forEach((group, g) => {
@@ -222,8 +296,9 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     }
   });
 
-  /* Step 3: screen the ideas against the library, and against each other. */
-  const screens = runs.flatMap((run) => run.ideas.map((screened, n) => ({ run, screened, listed: list(ctx, ideaQuery(screened.idea)), id: `ij-${run.slot.id}-${n + 1}` })));
+  /* Step 3: screen the ideas against the library and our own questions, and against each other. */
+  const beside = (q: Query) => [...list(ctx, q), ...own.near(q)];
+  const screens = runs.flatMap((run) => run.ideas.map((screened, n) => ({ run, screened, listed: beside(ideaQuery(screened.idea)), id: `ij-${run.slot.id}-${n + 1}` })));
   const screenReplies = await send('idea-screen', models.ideaJudge, JUDGE_PROMPT, screens.map((s) => judgeRequest(s.id, s.screened.idea, s.listed, models.ideaJudge)), 400);
   for (const s of screens) {
     const reply = screenReplies.get(s.id);
@@ -235,9 +310,16 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     Object.assign(s.screened, { relation: judgment.relation, match: judgment.match, reason: judgment.reason });
     if (isRepeat(judgment.relation)) s.screened.dropped = `The library already asks it (${judgment.relation}${judgment.match ? ` with ${judgment.match}` : ''}).`;
   }
-  const answersTaken = new Set<string>();
+  // An answer one of our own questions has is taken from the start, so two rounds do not share it.
+  const answersTaken = new Set(others.map((o) => answerKey(o.question.answer)).filter(Boolean));
   const nearIdea = new Map<string, Listed[]>();
   for (const run of runs) {
+    const given = ctx.start?.get(run.slot.id);
+    if (given) {
+      run.chosen = given;
+      nearIdea.set(run.slot.id, beside(ideaQuery(given)).slice(0, NEAR_SHOWN));
+      continue;
+    }
     if (run.ended) continue;
     const { chosen, spare } = chooseIdeas(run.ideas, answersTaken);
     if (!chosen) {
@@ -251,17 +333,22 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
 
   /* Step 4: write. Step 5: the house-style checks, with one repair. */
   const writing = runs.filter((r) => r.chosen);
-  const contextOf = (run: SlotRun): WriteContext => ({ examples: examples(run.slot, 3), near: nearIdea.get(run.slot.id) ?? [], lengths: stemLengths(ctx.checks.profile, run.slot) });
-  const take = (run: SlotRun, reply: ModelReply | undefined): boolean => {
-    const written = reply ? readWritten(reply, run.slot) : null;
+  const contextOf = (run: SlotRun): WriteContext => {
+    const news = newsOf(run.slot);
+    return { examples: examples(run.slot, 3), near: nearIdea.get(run.slot.id) ?? [], lengths: stemLengths(ctx.checks.profile, run.slot), ...(news ? { news } : {}) };
+  };
+  const checkStyle = (run: SlotRun) => {
+    run.findings = checkQuestion(run.written!.draft, ctx.checks);
+    noteCheck(run, 'style', !hasErrors(run.findings), 'code', undefined, undefined, run.findings);
+  };
+  const take = (run: SlotRun, reply: ModelReply | undefined): void => {
+    const written = reply ? readWritten(reply, run.slot, newsOf(run.slot)) : null;
     if (!written) {
       if (!run.written) end(run, 'write', failed(reply));
-      return false;
+      return;
     }
-    const tidied = tidy(written.draft);
-    run.written = { ...written, draft: tidied.draft };
-    run.findings = checkQuestion(tidied.draft, ctx.checks);
-    return true;
+    run.written = { ...written, draft: tidy(written.draft).draft };
+    checkStyle(run);
   };
   const writeReplies = await send('write', models.writer, WRITE_PROMPT, writing.map((run) => writeRequest(`write-${run.slot.id}`, run.slot, run.chosen!, contextOf(run), models.writer)), 2500);
   for (const run of writing) take(run, writeReplies.get(`write-${run.slot.id}`));
@@ -272,62 +359,91 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     // A repair that cannot be read leaves the first draft, and its errors, standing.
     take(run, repairReplies.get(`repair-${run.slot.id}`));
   }
+  const broken = (run: SlotRun) => run.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', ');
   for (const run of writing) {
     if (!run.written || run.ended) continue;
     if (run.written.timeTied) end(run, 'write', 'The writer says the answer may change with time.');
-    else if (hasErrors(run.findings)) end(run, 'style', run.findings.filter((f) => f.level === 'error').map((f) => f.code).join(', '));
+    else if (hasErrors(run.findings)) end(run, 'style', broken(run));
   }
 
-  /* Step 6: screen the finished text. */
-  const written = runs.filter((r) => r.written && !r.ended);
-  const textScreens: Array<{ run: SlotRun; listed: Listed[] }> = [];
-  for (const run of written) {
-    const query = draftQuery(run.written!.draft.question);
-    const copies = nearCopies(ctx.index, query);
-    if (copies.length) end(run, 'text-screen', `Nearly a copy of ${copies[0]!.id}.`);
-    else textScreens.push({ run, listed: list(ctx, query) });
-  }
-  const textReplies = await send('text-screen', models.checker, JUDGE_PROMPT, textScreens.map((s) => judgeRequest(`tj-${s.run.slot.id}`, s.run.written!.draft.question, s.listed, models.checker)), 500);
-  for (const s of textScreens) {
-    const reply = textReplies.get(`tj-${s.run.slot.id}`);
-    s.run.judgment = reply ? readJudgment(reply, s.listed) : null;
-    if (!s.run.judgment) end(s.run, 'text-screen', `No judgment (${failed(reply)}).`);
-    else if (isRepeat(s.run.judgment.relation)) end(s.run, 'text-screen', `The library already asks it (${s.run.judgment.relation}${s.run.judgment.match ? ` with ${s.run.judgment.match}` : ''}): ${s.run.judgment.reason}`);
-  }
+  /* Step 6: screen the finished text against the library, our own questions and the drafts before it. */
+  const screenText = async (drafts: SlotRun[], again = '') => {
+    // Of two drafts on one fact only the later is dropped, so each is held against those that stand before it.
+    const place = new Map(runs.map((r, i) => [r.slot.id, i]));
+    const standing = runs.filter((r) => r.written && !r.ended);
+    const ours = ownSearch([...others, ...standing.map((r) => ({ id: r.slot.id, question: r.written!.draft.question }))]);
+    const fallen = new Set<string>();
+    const screening = drafts.map((run) => {
+      const query = draftQuery(run.written!.draft.question);
+      const earlier = (id: string) => id !== run.slot.id && (!place.has(id) || place.get(id)! < place.get(run.slot.id)! || !drafts.some((d) => d.slot.id === id));
+      const copy = nearCopies(ctx.index, query)[0] ?? nearCopies(ours.index, query).find((c) => earlier(c.id));
+      return { run, copy, listed: copy ? [] : [...list(ctx, query), ...ours.near(query, earlier)] };
+    });
+    const asked = screening.filter((s) => !s.copy);
+    const replies = await send('text-screen', models.checker, JUDGE_PROMPT, asked.map((s) => judgeRequest(`tj-${s.run.slot.id}${again}`, s.run.written!.draft.question, s.listed, models.checker)), 500);
+    for (const s of screening) {
+      if (s.copy) {
+        end(s.run, 'text-screen', `Nearly a copy of ${s.copy.id}.`);
+        noteCheck(s.run, 'original', false, 'code', undefined, undefined, { copyOf: s.copy });
+        fallen.add(s.run.slot.id);
+        continue;
+      }
+      const reply = replies.get(`tj-${s.run.slot.id}${again}`);
+      const said = reply ? readJudgment(reply, s.listed) : null;
+      // A draft that has itself just been dropped is no reason to drop this one.
+      s.run.judgment = said && said.closest.some((c) => fallen.has(c.id)) ? judgmentFrom(said.closest.filter((c) => !fallen.has(c.id)), said.tests) : said;
+      const judgment = s.run.judgment;
+      if (!judgment) end(s.run, 'text-screen', `No judgment (${failed(reply)}).`);
+      else if (isRepeat(judgment.relation)) end(s.run, 'text-screen', `${place.has(judgment.match) || others.some((o) => o.id === judgment.match) ? 'Another of our own questions' : 'The library'} already asks it (${judgment.relation}${judgment.match ? ` with ${judgment.match}` : ''}): ${judgment.reason}`);
+      noteCheck(s.run, 'original', !s.run.ended, models.checker, reply, JUDGE_PROMPT, judgment ?? { unread: failed(reply) });
+      if (s.run.ended) fallen.add(s.run.slot.id);
+    }
+  };
+  await screenText(runs.filter((r) => r.written && !r.ended));
 
-  /* Step 7, first part: one blind solver. */
+  /* Step 7: is the key right, and the only answer? */
   const screened = runs.filter((r) => r.judgment && !r.ended);
-  const solveReplies = await send('solve', models.checker, SOLVE_PROMPT, screened.map((run) => solveRequest(`solve-${run.slot.id}`, run.written!.draft.question, run.slot.level, models.checker)), 900);
-  for (const run of screened) {
-    const reply = solveReplies.get(`solve-${run.slot.id}`);
-    run.solution = reply ? readSolution(reply) : null;
-    if (run.solution) continue;
-    // A solver that gave no answer has not found a fault: the question goes on, with the doubt recorded.
-    run.doubts.push(`A solver gave no answer (${failed(reply)}).`);
-    run.outcome = 'second-look';
-  }
-  const solved = screened.filter((r) => r.solution);
-  // Where the answer checker does not accept a short answer, a small model says whether a judge would.
-  const disputed = solved.filter((run) => run.written!.draft.question.format === 'short_answer' && compare(run.written!.draft.question, run.solution!) !== 'agrees');
-  // The same model says whether another answer the solver names is only the answer line's in other words.
-  const asked = solved.flatMap((run) => otherAnswersToAsk(run.written!.draft.question, run.solution!).map((answer, i) => ({ run, answer, id: `other-${run.slot.id}-${i + 1}` })));
-  const matchReplies = await send(
-    'match',
-    models.matcher,
-    MATCH_PROMPT,
-    [...disputed.map((run) => matchRequest(`match-${run.slot.id}`, run.written!.draft.question, run.solution!.answer, run.slot.level, models.matcher)), ...asked.map((a) => matchRequest(a.id, a.run.written!.draft.question, a.answer, a.run.slot.level, models.matcher))],
-    150,
-  );
-  for (const run of disputed) {
-    const reply = matchReplies.get(`match-${run.slot.id}`);
-    run.match = reply ? readMatch(reply) : null;
-  }
-  for (const run of solved) {
-    const question = run.written!.draft.question;
-    // An other answer stays a doubt unless the matcher accepts it as the answer line's own.
-    const others = question.format === 'short_answer' ? asked.filter((a) => a.run === run && (matchReplies.get(a.id) ? readMatch(matchReplies.get(a.id)!) : null)?.verdict !== 'accept').map((a) => a.answer) : unacceptedAnswers(question, run.solution!);
-    run.doubts.push(...solverDoubts(run.slot, question, run.solution!, run.match ?? null, others));
-    run.outcome = run.doubts.length ? 'second-look' : 'passed';
+  await checkKeys(screened, models, ctx, send);
+  if (!models.full) for (const run of screened) run.outcome = run.doubts.length ? 'second-look' : 'passed';
+  else {
+    const open = screened.filter((r) => !r.ended);
+    for (const run of open) if (!run.doubts.length && ctx.spotCheck?.(run.slot)) run.spotCheck = true;
+    const clean = (run: SlotRun) => !run.doubts.length && !run.spotCheck;
+    await lookAgain(open.filter((r) => !clean(r)), models, ctx, send);
+    const toMend: SlotRun[] = [];
+    for (const run of open) {
+      const ruling = run.ruling;
+      if (clean(run) || ruling?.ruling === 'key right') run.outcome = 'passed';
+      else if (!ruling) end(run, 'second-look', 'The second look gave no ruling.');
+      else if (ruling.ruling === 'key wrong') end(run, 'second-look', `The key is wrong: ${ruling.reason}`);
+      else {
+        const question = mended(run.written!.draft.question, ruling.fix);
+        if (!question) {
+          end(run, 'second-look', `Ambiguous, and no small change would mend it: ${ruling.reason}`);
+          continue;
+        }
+        run.before = { question: run.written!.draft.question, doubts: run.doubts, ruling, checks: run.checks };
+        run.checks = {};
+        run.doubts = [];
+        delete run.ruling;
+        run.written = { ...run.written!, draft: tidy({ ...run.written!.draft, question }).draft };
+        checkStyle(run);
+        if (hasErrors(run.findings)) end(run, 'style', `Mended, and then: ${broken(run)}`);
+        else toMend.push(run);
+      }
+    }
+    /* Mended once: steps 5 to 7 again, on the new words. A second failure drops it. */
+    if (toMend.length) {
+      await screenText(toMend, '-m');
+      const left = toMend.filter((r) => !r.ended);
+      await checkKeys(left, models, ctx, send, '-m');
+      const still = left.filter((r) => !r.ended);
+      await lookAgain(still.filter((r) => r.doubts.length), models, ctx, send, '-m');
+      for (const run of still) {
+        if (!run.doubts.length || run.ruling?.ruling === 'key right') run.outcome = 'passed';
+        else end(run, 'second-look', `Mended once, and ${run.ruling ? `then ruled ${run.ruling.ruling}: ${run.ruling.reason}` : 'the second look gave no ruling on it.'}`);
+      }
+    }
   }
 
   /* Step 8: rate the difficulty of what came through. */
@@ -336,7 +452,10 @@ export async function makeDrafts(slots: readonly Slot[], models: FlowModels, ctx
     const rateReplies = await send('rate', models.checker, RATE_PROMPT, through.map((run) => rateRequest(`rate-${run.slot.id}`, run.written!.draft.question, run.slot.level, ctx.anchors!(run.slot), models.checker)), 300);
     for (const run of through) {
       const reply = rateReplies.get(`rate-${run.slot.id}`);
-      run.rating = (reply && readRating(reply)?.score) ?? null;
+      const rating = reply ? readRating(reply) : null;
+      run.rating = rating?.score ?? null;
+      // One rating decides nothing: it counts in the average of a round (assemble.ts).
+      noteCheck(run, 'difficulty', true, models.checker, reply, RATE_PROMPT, rating ?? { unread: failed(reply) });
     }
   }
   return { runs, costs };

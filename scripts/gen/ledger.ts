@@ -6,13 +6,15 @@
  * ledger lives outside it: by default in private-data/gen/ (ignored by git), which can be a checkout of a
  * private repository. Set REBOUND_BANK to keep it somewhere else.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LETTERS, type Level } from '../../src/core/schema';
-import { isNumericAnswer } from './text';
-import type { BankRecord, CheckName, QuestionText } from './types';
+import type { Level } from '../../src/core/schema';
+import { questionHash } from './hash';
+import { isWorkedOut } from './text';
+import type { BankRecord, CheckName } from './types';
+
+export { questionHash };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** Where runs, the ledger and unreleased rounds are kept. */
@@ -40,25 +42,6 @@ export function nextNumber(records: readonly BankRecord[], level: Level): number
     if (id && id.level === level) max = Math.max(max, id.n);
   }
   return max + 1;
-}
-
-const squeeze = (s: string) => s.replace(/\s+/g, ' ').trim();
-
-/**
- * A short fingerprint of the words a player hears and is judged against: the stem, the choices, the answer
- * and its ACCEPT and DO NOT ACCEPT lists. Every check records it, so a check made on other words is known
- * to be out of date. Notes and spacing do not change it; any change of wording does.
- */
-export function questionHash(q: QuestionText): string {
-  const parts = [
-    squeeze(q.stem),
-    q.format === 'multiple_choice' ? LETTERS.map((l) => squeeze(q.choices?.[l] ?? '')) : null,
-    squeeze(q.answer),
-    q.format === 'multiple_choice' ? (q.answerLetter ?? null) : null,
-    q.accept.map(squeeze),
-    q.reject.map(squeeze),
-  ];
-  return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
 }
 
 /** Read a ledger file; a file that does not exist yet is an empty ledger. */
@@ -123,8 +106,11 @@ export function staleChecks(record: BankRecord): CheckName[] {
   return (Object.keys(record.checks) as CheckName[]).filter((name) => record.checks[name]!.textHash !== now);
 }
 
-/** The checks every question needs before release; a numeric answer also needs "compute", any other "source". */
-const ALWAYS: CheckName[] = ['style', 'original', 'solve'];
+/** The checks every question needs before release; one that is worked out also needs "compute", any other "source". */
+const ALWAYS: CheckName[] = ['style', 'original', 'solve', 'solve-2'];
+
+/** Checks whose doubts the second look settles: when it has ruled the key right on the same words, they no longer stand in the way. */
+const SETTLED_BY_SECOND_LOOK: ReadonlySet<CheckName> = new Set<CheckName>(['solve', 'solve-2', 'compute', 'source']);
 
 /**
  * Why a question may not be released yet (an empty list means it may): a check that is missing, failed or
@@ -133,15 +119,17 @@ const ALWAYS: CheckName[] = ['style', 'original', 'solve'];
 export function releaseBlockers(record: BankRecord): string[] {
   const out: string[] = [];
   const hash = questionHash(record.question);
-  const needed = [...ALWAYS, isNumericAnswer(record.question) ? ('compute' as const) : ('source' as const)];
+  const needed = [...ALWAYS, isWorkedOut(record.question, record.slot?.skill) ? ('compute' as const) : ('source' as const)];
+  const second = record.checks['second-look'];
+  const settled = (name: CheckName) => SETTLED_BY_SECOND_LOOK.has(name) && !!second && second.passed && second.textHash === hash;
   for (const name of needed) {
     const check = record.checks[name];
     if (!check) out.push(`The "${name}" check has not run.`);
     else if (check.textHash !== hash) out.push(`The "${name}" check ran on earlier wording.`);
-    else if (!check.passed) out.push(`The "${name}" check failed.`);
+    else if (!check.passed && !settled(name)) out.push(`The "${name}" check failed.`);
   }
   for (const name of Object.keys(record.checks) as CheckName[]) {
-    if (!needed.includes(name) && record.checks[name]!.textHash === hash && !record.checks[name]!.passed) out.push(`The "${name}" check failed.`);
+    if (!needed.includes(name) && record.checks[name]!.textHash === hash && !record.checks[name]!.passed && !settled(name)) out.push(`The "${name}" check failed.`);
   }
   if (!record.review || (record.review.decision !== 'approved' && record.review.decision !== 'edited')) out.push('No person has approved it.');
   if (record.status === 'rejected' || record.status === 'retired') out.push(`It is ${record.status}${record.ended ? `: ${record.ended.reason}` : ''}.`);

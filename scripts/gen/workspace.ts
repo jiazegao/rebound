@@ -4,11 +4,14 @@
  * The id comes from the REBOUND_ANTHROPIC_WORKSPACE_ID environment variable, or from the file where
  * `npm run gen:key` remembers the workspace it found. An id is no secret, but it names the account, so the
  * file is in the bank folder (ledger.ts), outside the repository.
+ *
+ * `everyModel` is what a run uses: the Claude API for Claude's models and this computer for the second solver.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BANK_DIR } from './ledger';
-import { claudeApi, WORKSPACE_VARIABLE } from './llm';
+import { claudeApi, isLocal, WORKSPACE_VARIABLE, type ModelApi } from './llm';
+import { localApi } from './local';
 
 export const WORKSPACE_FILE = path.join(BANK_DIR, 'workspace.json');
 
@@ -32,4 +35,24 @@ export function rememberWorkspace(workspace: { id: string; name: string }, file 
 /** The Claude API with the key from the environment, in the workspace that was named or found. */
 export function connect() {
   return claudeApi(undefined, workspaceId());
+}
+
+/**
+ * Every model the pipeline uses behind one `ModelApi`: each request goes where its model runs. Neither service is
+ * set up before it is needed, so a run of the local model alone needs no key.
+ */
+export function everyModel(claude: () => ModelApi = connect, local: () => ModelApi = localApi): ModelApi {
+  let remote: ModelApi | undefined;
+  let here: ModelApi | undefined;
+  const cloud = () => (remote ??= claude());
+  const of = (model: string) => (isLocal(model) ? (here ??= local()) : cloud());
+  return {
+    create: async (params) => of(params.model).create(params),
+    batchCreate: async (requests) => {
+      const mine = requests.find((r) => isLocal(r.params.model));
+      return (mine ? of(mine.params.model) : cloud()).batchCreate(requests);
+    },
+    batchEnded: async (id) => cloud().batchEnded(id),
+    batchResults: async (id) => cloud().batchResults(id),
+  };
 }

@@ -30,6 +30,8 @@ export interface SourceCheck {
   sources: SourceRef[];
   /** The checker's account of what the pages say. */
   note: string;
+  /** An Energy question: whether its opening sentence is true to the news item it was written from. */
+  opening?: 'true' | 'false' | 'unsure';
 }
 
 export const sourceSystem = (level: Level) => `You check facts in practice questions written for the National Science Bowl, a buzzer competition in science and mathematics for ${LEVEL_NAME[level]} teams. You are given one question with its answer line. Find out whether trustworthy pages support the fact the answer line depends on.
@@ -58,8 +60,13 @@ VERDICT: supported | contradicted | not found
 
 export const SOURCE_PROMPT = promptVersion(sourceSystem('HS'));
 
+/** Asked of an Energy question besides, in the request itself: the instructions above stay the ones the trials measured. */
+const ASK_OPENING = `This question opens with the laboratory's research. Compare the opening sentence with the news item, and with the laboratory's own page if a search finds it. Then end with a third line after the other two:
+OPENING: true | false | unsure
+It is false when the sentence says something the item does not support, or names the laboratory wrongly.`;
+
 export function sourceRequest(id: string, question: Shown | QuestionText, level: Level, lists: SourceLists, labs: LabTable, model: string, news?: NewsItem): ModelRequest {
-  const user = `<question>\n${asReadWithAnswer(question)}\n</question>${news ? `\n\n<news_item>\n${newsText(news)}\nPage: ${news.url}\n</news_item>` : ''}`;
+  const user = `<question>\n${asReadWithAnswer(question)}\n</question>${news ? `\n\n<news_item>\n${newsText(news)}\nPage: ${news.url}\n</news_item>\n\n${ASK_OPENING}` : ''}`;
   return { id, step: 'source', model, effort: 'medium', system: sourceSystem(level), user, search: { domains: allowedDomains(lists, labs), maxUses: SOURCE_SEARCHES }, maxTokens: 6000 };
 }
 
@@ -77,8 +84,9 @@ export function readSourceCheck(reply: ModelReply, lists: SourceLists, labs: Lab
     seen.add(`${c.url}\n${c.quote}`);
     sources.push({ title: c.title, url: c.url, ...(c.quote ? { quote: c.quote } : {}), checked: today });
   }
-  const note = reply.text.replace(/^[\s*_]*(CLAIM|VERDICT)[\s*_]*:.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
+  const opening = /^[\s*_]*OPENING[\s*_]*:[\s*_]*(true|false|unsure)\b/im.exec(reply.text)?.[1]?.toLowerCase() as SourceCheck['opening'];
+  const note = reply.text.replace(/^[\s*_]*(CLAIM|VERDICT|OPENING)[\s*_]*:.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
   // "Supported" must come with a page: without one it is the model's memory, which is what this check is not.
   const verdict: SourceVerdict = said === 'contradicted' ? 'contradicted' : said === 'supported' && sources.length > 0 ? 'supported' : 'not-found';
-  return { verdict, claim, sources, note };
+  return { verdict, claim, sources, note, ...(opening ? { opening } : {}) };
 }

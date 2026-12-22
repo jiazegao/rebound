@@ -6,6 +6,7 @@
 import { normalizeForFingerprint } from '../../src/core/fingerprint';
 import { parseNumber } from '../../src/core/judge/numbers';
 import { LETTERS, type Question } from '../../src/core/schema';
+import type { Skill } from './types';
 
 /** Pronunciation and reading guides, which a moderator sees but does not read: "[ves-TIB-u-lar]". */
 const GUIDE = /\[[^\]]*\]/g;
@@ -79,6 +80,16 @@ export function isNumericAnswer(q: Answered): boolean {
   if (isIdentifyAll(q.stem) || isRank(q.stem)) return false;
   if (q.format === 'multiple_choice') return !!q.choices && LETTERS.every((l) => isNumber(q.choices![l] ?? ''));
   return isNumber(q.answer);
+}
+
+/**
+ * Whether a question's answer is worked out, so that it is checked by calculating again in code, or is a fact, to be
+ * checked against a page. A calculation is one whatever its answer looks like: "(–2, 7)" and "x² + 10x + 74" are not
+ * numbers, and one in five of DOE's Math answers is of that kind. A number that is only remembered (how many chambers
+ * a heart has) is a fact. Without a round plan to say which skill was asked for, a numeric answer counts as worked out.
+ */
+export function isWorkedOut(q: Answered, skill?: Skill): boolean {
+  return skill === 'computation' || (skill !== 'recall' && isNumericAnswer(q));
 }
 
 /** The middle value of a list (the mean of the middle two when the count is even); 0 for an empty list. */
