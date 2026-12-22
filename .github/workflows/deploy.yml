@@ -32,7 +32,7 @@ jobs:
           # The team server (server/, deployed with Wrangler) for sharing and remote rooms. Builds without it, such as local
           # ones, ask for the server address on the Share and Join forms instead.
           VITE_SERVER_URL: https://rebound-server.hanjian.workers.dev
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -44,4 +44,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
