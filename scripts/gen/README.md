@@ -393,7 +393,6 @@ Use `--limit` first: a small run shows what a call really costs, and writes no s
 | `trials/checks.ts --source` | 40 DOE fact questions; the seven misprinted letters as printed; the two disputed keys; the pilot's five questions that name a renamed lab | Whether a search supports a right key, contradicts a wrong one, and notices the new name |
 | `trials/checks.ts --second` | The same wrong and disputed keys with what a solver said; right keys with a solver who was wrong; spot checks | Whether the second look overturns a wrong key and upholds a right one |
 | `trials/writers.ts` | 60 slots of planned late rounds, Energy left out, filled by Opus 5.5 and by Sonnet 5.5 | Questions that come through per dollar, for each writer's whole set-up |
-
 | `trials/blind.ts` | A run's rounds among as many DOE questions of rounds 11 and later, matched by category and kind | That they are as sound, as hard and as new as they have to be |
 | `trials/match.ts` | 150 ACCEPT entries and 150 DO NOT ACCEPT entries from DOE's answer lines, each put to the matcher with its own list hidden | That it refuses the near misses DOE refuses |
 
@@ -674,6 +673,87 @@ cents, against Opus 5.6's 17.7 on the same 24. With Sonnet 5.6 on this step and 
 costs about 13 cents and a round about $6. Ten right keys are too few to show a rare false alarm. When a Sonnet
 writes, this is also a check by the writer's family, which the rule above does not allow without an exception.
 
+### A second solver from another company, 22 December 2026
+
+Qwen 4 35B A3B (a four-bit build of it) runs on the user's own computer, answers in about four seconds and costs
+nothing. On the tests the Claude models took:
+
+| | Qwen 4 | Opus 5.6 | Sonnet 5.6 |
+|---|---|---|---|
+| Wrong or disputed keys caught | 9 of 9 | 9 | 8 |
+| Agrees with DOE's key, on November's 240 | 97.9% | 98.3% | 98.8% |
+| Right keys it would send to the second look | 10.8% | 7.9% | 12.1% |
+
+On the 400 of the screen it agrees with 95.8% and doubts 12.5%. It and Opus 5.6 do not doubt the same questions: 46 and
+50 of the 400, and 28 of them the same. As a duplicate judge it threw away 53 of the pilot's 55 repeats (the bar was
+52) and kept 38 of the 56 others; after the second reading of the labels, 64 of 65 and 47 of 50. That makes it a strict
+auditor of originality, for nothing.
+
+Its server only makes sure that a reply is JSON, so `local.ts` checks the shape. Six of its first 840 replies were out of
+shape, none of them in the pilot below.
+
+### The second pilot, 22 December 2026
+
+Two high school late rounds made end to end by `round.ts` (run `pilot`, seed 301), with Sonnet 5.5 writing. The first
+six pairs were made alone, as a try, before the rest.
+
+| Step | What came of it |
+|---|---|
+| Ideas | 339 proposed; 109 (32%) repeated a library question or one of ours |
+| Slots tried, refills included | 118, for 104 to fill: 8 lost at the idea screen and one with no idea |
+| Written | 109. One broke a house rule and was mended; 21 ran long and were shortened |
+| Text screen | 5 dropped as repeats |
+| The key's checks | 12 doubted: 7 upheld by the second look, 4 mended, 1 dropped for a wrong key |
+| Spot checks of clean questions | 12: no wrong key, and one ambiguous, which was mended |
+| Kept | 103: 92 placed and 11 spare. No rule of a round was broken |
+
+A question that was kept cost **16.3 cents**, $16.83 in all: the source check 35%, the second look 19%, the text screen
+16%, writing with its ideas 17%. Opus 5.6 declined two requests about biology, both on one question, and Opus 5.5
+declined one of them too.
+
+**What the second solver added.** It doubted three questions, and each doubt was real: two were mended and one was
+dropped. But another check had doubted each of the three as well, so it caught nothing alone. Three of the first
+solver's six doubts were groundless: a refusal, a slip in arithmetic, and an answer the line already accepted. **The
+source check earned its price:** it alone found two Energy questions whose openings were not true to their news items.
+One credited a laboratory with work another group had done on its machine. Both were mended.
+
+**The blind test** (`blind.pilot.json`): the 92 questions among 92 of DOE's from rounds 11 and later, matched by category
+and kind, shuffled, each answered alone by both solvers.
+
+| | Ours | DOE's |
+|---|---|---|
+| First solver agrees with the key, doubts something | 98.9%, 3.3% (the other one it declined) | 95.7%, 7.6% |
+| Second solver agrees with the key, doubts something | 98.9%, 7.6% | 94.6%, 15.2% |
+| Both disagree with the key | 0 | 2 |
+| Mean difficulty rating | 2.75 | 2.41 |
+| Toss-ups, bonuses | 2.85, 2.65 | 2.24, 2.59 |
+
+The second look upheld all nine of ours that either solver now doubted.
+
+**The audit** (`audit.pilot.*.json`): Qwen 4 judged each question against 57 library questions on average, found by its words,
+its idea and its claim. It called two "same" and four "reversed". Fable 5.2, which had no part in any of this, was
+asked about those six without being told why, and called none a repeat.
+
+**Against the finish line** set in the plan before the pilot:
+
+| It passes when | Result |
+|---|---|
+| No key is wrong after independent checking | **Met.** None of 92 |
+| The audit finds at most two strict duplicates | **Met.** Two were called "same", and neither was confirmed |
+| The mean difficulty is within 0.3 of the DOE controls | **Missed, by 0.04.** Ours are 0.34 ± 0.14 harder |
+| No lab name or dated fact is out of date | **Met.** No former name, and all 12 Energy openings are true to their news items |
+
+The gap in difficulty is in the toss-ups (0.61 ± 0.19; the bonuses are level, 0.07 ± 0.19), most of all in Earth and Space
+and in Math. How large it is depends on which of DOE's questions are drawn: the 92 controls average 2.41, and the 84 the
+rounds were assembled against average 2.59 in the same mix. Against all 176 the gap is 0.25. The rater itself is steady:
+asked twice, it gave 88 of the 92 the same score. `assembleRound` looks at a round's average only, so toss-ups that are
+too hard can hide behind bonuses that are not.
+
+**Read by Claude, all 92.** No wrong key and no second right answer. Three questions gave their answer away in their own
+words, which no model minded; `checks.ts` now has a rule for it. A few were clipped by the request for a shorter version,
+whose wording has been changed, and one Energy question contradicted itself on a detail. These were left as they were
+and flagged for the reviewer. What a person makes of the rounds, and how long that takes, is still to come.
+
 ## Tests
 
 `npm test` runs them with the rest. The ones that read the library are skipped when `public/data/doe` has not
@@ -681,16 +761,14 @@ been built.
 
 ## What comes next
 
-Stage B is done: every step has been measured, and the plan's cost table is replaced by the one above. What
-the trials leave open:
+- **A person's review of the pilot's 92 questions**, on the page `round.ts` wrote. It gives the last figures the pilot
+  was meant to find: how many a person rejects, and the minutes a question takes.
+- **Easier toss-ups.** The next rounds should hold toss-ups and bonuses to DOE's ratings separately, and against all the
+  DOE questions the rater has scored, not 84 of them.
+- **Replacing what a reviewer rejects**: `review.ts` takes the decisions in, and nothing yet fills the gaps they leave.
+- **The second reading of the judge's test set**, and **the DOE keys that solvers dispute** (`doe-solve` and `doe-screen`
+  list them, and the blind test found two more: `doe-hs-11-r16-t06` and `doe-hs-15-r11-b07`), each want a person's eye.
+  None is an erratum before that.
 
-- **Which model writes.** Sonnet's questions match DOE's late rounds and cost less to write; Opus's are
-  harder and repeat the library less often as ideas. Stage C makes two late-tier rounds in any case, so one
-  can be made each way and the blind test can tell them apart.
-- **The rater** checks a round's average and spread, not a single question.
-- **The second reading of the judge's test set**, and **the list of DOE keys the solver disagrees with**,
-  each want a person's eye.
-
-Stage C joins the steps into one run that makes two late-tier rounds end to end: the news collector for
-Energy, the second solver, the recomputation, the source check and the second look in the flow, the assembly
-of a round, and the ledger.
+After that the plan goes on to the first team rounds, one a week (stage D), a pass over DOE's own questions (E) and a
+review of the season (F).
