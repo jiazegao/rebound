@@ -1,0 +1,36 @@
+{
+ "about": "The originality audit of a run's rounds (scripts/gen/trials/blind.ts --audit): a model that took no part in the screening judges each question against the library questions nearest to its words, its idea and its claim. \"same\" and \"reversed\" are repeats. The questions are unreleased and are not in this file.",
+ "name": "pilot",
+ "auditor": "claude-fable-5-2",
+ "onlyWhatWasFlaggedBy": "qwen4-35b-a3b-ud-q4_k_xl",
+ "prompt": "d8085766",
+ "run": "2026-12-22",
+ "questions": 6,
+ "relations": {
+  "related": 5,
+  "template": 1
+ },
+ "repeats": 0,
+ "ofThemNeverShownToTheScreen": 0,
+ "libraryQuestionsShown": 61,
+ "calls": {
+  "calls": 6,
+  "outcomes": {
+   "ok": 6,
+   "refused": 0,
+   "cut-off": 0,
+   "error": 0
+  },
+  "batch": false,
+  "meanTokens": {
+   "input": 7279,
+   "cacheRead": 0,
+   "cacheWrite": 1585,
+   "output": 511,
+   "thinking": 0
+  },
+  "searches": 0,
+  "cost": 0.5671,
+  "costPerCall": 0.094511
+ }
+}

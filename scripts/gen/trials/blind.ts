@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/gen/trials/blind.ts --name pilot --test  [--stage c]              (solvers and rater, beside DOE's questions)
  *   npx tsx scripts/gen/trials/blind.ts --name pilot --audit [--auditor <model>]      (originality)
+ *   npx tsx scripts/gen/trials/blind.ts --name pilot --audit --auditor <another> --confirm <the first>
  *
  * **--test.** For each question placed in the run's rounds a DOE question is drawn from rounds 11 and later of the
  * 2014–22 sets, of the same category and kind. The two sets are shuffled together under numbers that say nothing of
@@ -17,9 +18,12 @@
  * source check stated. Two of the pilot's 63 labelled pairs were one fact in different words, which a search over the
  * question's own words cannot find.
  *
+ * An auditor's word is not the last: judges disagree about what counts as the same fact. With --confirm a second auditor
+ * is asked about the questions the first called repeats, without being told that they were.
+ *
  * What each question is stays in the bank folder. The summary in data/trials/ has counts and costs only.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CoreSubject, Question, QuestionKind } from '../../../src/core/schema';
@@ -174,7 +178,8 @@ export function auditList(record: BankRecord, index: ReturnType<typeof buildInde
   return [...new Set(queries.flatMap((query) => neighbours(index, query, AUDIT_TOP).map((n) => n.id)))];
 }
 
-export async function audit(name: string, auditor: string, args: TrialArgs, api?: ModelApi) {
+/** `confirm` names an earlier auditor: only the questions it called repeats are asked about. */
+export async function audit(name: string, auditor: string, args: TrialArgs, api?: ModelApi, confirm?: string) {
   const screeners = new Set([MODELS.writer, MODELS.ideaJudge, MODELS.checker].map(modelFamily));
   if (screeners.has(modelFamily(auditor))) throw new Error(`${auditor} is of a family that wrote or screened these questions, so it cannot audit them.`);
   const questions: Question[] = loadLibrary().map((x) => x.question);
@@ -182,7 +187,9 @@ export async function audit(name: string, auditor: string, args: TrialArgs, api?
   const byId = new Map(questions.map((q) => [q.id, q]));
   const placed = placedOf(readLedger(), name);
   if (placed.length === 0) throw new Error(`The run "${name}" has no questions placed in a round.`);
-  const some = args.limit ? placed.slice(0, args.limit) : placed;
+  const flagged = confirm ? new Set((JSON.parse(readFileSync(path.join(BANK_DIR, 'rounds', name, `audit-${confirm}.json`), 'utf8')) as Array<{ id: string; judgment: Judgment | null }>).filter((r) => r.judgment && isRepeat(r.judgment.relation)).map((r) => r.id)) : null;
+  const asked = flagged ? placed.filter((r) => flagged.has(r.id)) : placed;
+  const some = args.limit ? asked.slice(0, args.limit) : asked;
   const lists = new Map(some.map((r) => [r.id, auditList(r, index).map((id) => ({ id, line: onOneLine(id, byId.get(id)!) }))]));
   const requests = some.map((r) => judgeRequest(r.id, r.question, lists.get(r.id)!, auditor));
   const replies = await runTrial(`blind-${name}/audit-${auditor}-${JUDGE_PROMPT}`, requests, args, 900, api);
@@ -196,6 +203,7 @@ export async function audit(name: string, auditor: string, args: TrialArgs, api?
     about: 'The originality audit of a run\'s rounds (scripts/gen/trials/blind.ts --audit): a model that took no part in the screening judges each question against the library questions nearest to its words, its idea and its claim. "same" and "reversed" are repeats. The questions are unreleased and are not in this file.',
     name,
     auditor,
+    ...(confirm ? { onlyWhatWasFlaggedBy: confirm } : {}),
     prompt: JUDGE_PROMPT,
     run: new Date().toISOString().slice(0, 10),
     questions: some.length,
@@ -207,7 +215,7 @@ export async function audit(name: string, auditor: string, args: TrialArgs, api?
   };
   keep(name, `audit-${auditor}`, some.map((r) => ({ id: r.id, judgment: judged.get(r.id) })));
   console.log(`\nAudit of ${name} by ${auditor}: ${JSON.stringify(relations)}; ${repeats.length} repeats, ${summary.ofThemNeverShownToTheScreen} of them never shown to the pipeline's own judge.`);
-  if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`audit.${name}.${auditor}`, summary))}`);
+  if (!args.limit) console.log(`Summary: ${path.relative(process.cwd(), writeSummary(`audit.${name}.${auditor}${confirm ? '.confirm' : ''}`, summary))}`);
   return { summary, repeats: repeats.map((r) => ({ record: r, judgment: judged.get(r.id)! })) };
 }
 
@@ -229,7 +237,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const name = value('name');
     if (!name) throw new Error('--name says which run to test.');
     if (args.flags.has('test')) await blindTest(name, args);
-    else if (args.flags.has('audit')) await audit(name, value('auditor', LOCAL_MODEL), args);
+    else if (args.flags.has('audit')) await audit(name, value('auditor', LOCAL_MODEL), args, undefined, value('confirm') || undefined);
     else console.error('Say which: --test or --audit.');
   });
 }

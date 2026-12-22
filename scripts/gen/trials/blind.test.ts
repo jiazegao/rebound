@@ -107,6 +107,15 @@ describe.skipIf(!libraryBuilt())('the blind test without the API', () => {
     expect(repeats.map((r) => r.record.id)).toEqual(['rb-hs-000003']);
     expect(JSON.stringify(summary)).not.toMatch(/zorv|rb-hs/);
     expect(existsSync(path.join(bank, 'rounds', 'demo', `audit-${LOCAL_MODEL}.json`))).toBe(true);
+    // A second auditor is asked only about what the first flagged, and is not told so.
+    let users: string[] = [];
+    const other = standIn((user) => (users.push(user), { tests: 'By rule.', closest: [] }));
+    const again = await audit('demo', 'claude-fable-5-2', args, other, LOCAL_MODEL);
+    expect(again.summary).toMatchObject({ questions: 1, repeats: 0, onlyWhatWasFlaggedBy: LOCAL_MODEL });
+    expect(users).toHaveLength(1);
+    expect(users[0]).toMatch(/thing 3\?/);
+    expect(users[0]).not.toMatch(/flag|repeat|audit/i);
+    users = [];
     for (const kin of ['claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5']) await expect(audit('demo', kin, args, api)).rejects.toThrow(/cannot audit/);
     await expect(blindTest('nothing', args, api)).rejects.toThrow(/no questions placed/);
   });

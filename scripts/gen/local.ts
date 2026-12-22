@@ -76,6 +76,42 @@ function toMessage(model: string, text: string, stop: string, usage: Completion[
   } as unknown as Anthropic.Message;
 }
 
+/**
+ * Whether a value has the shape asked for, as far as the steps' schemas go: objects with their required fields, lists,
+ * plain types and fixed choices. The server only makes sure that a reply is one JSON object, so a reply can come
+ * without a field (seen once in 92 on 22 December 2026) or with a choice that was not offered.
+ */
+export function fits(value: unknown, schema: Record<string, unknown>): boolean {
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return false;
+  switch (schema.type) {
+    case 'object': {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+      const fields = value as Record<string, unknown>;
+      const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+      return ((schema.required as string[] | undefined) ?? []).every((k) => k in fields) && Object.entries(properties).every(([k, s]) => !(k in fields) || fits(fields[k], s));
+    }
+    case 'array':
+      return Array.isArray(value) && value.every((v) => fits(v, (schema.items ?? {}) as Record<string, unknown>));
+    case 'integer':
+      return Number.isInteger(value);
+    case 'string':
+    case 'number':
+    case 'boolean':
+      return typeof value === schema.type;
+    default:
+      return true;
+  }
+}
+
+/** The same for a reply's text. */
+function textFits(text: string, schema: Record<string, unknown>): boolean {
+  try {
+    return fits(JSON.parse(text), schema);
+  } catch {
+    return false;
+  }
+}
+
 const errorOf = (body: Completion | null): { code: string; message: string } => {
   const e = body?.error;
   if (!e) return { code: '', message: '' };
@@ -110,7 +146,10 @@ export function localApi(options: LocalOptions = {}): ModelApi {
         if (response.ok && reply && !code) {
           if (reply.model !== params.model) throw new KeyError(`The server at ${url} has "${reply.model ?? 'an unnamed model'}" loaded, not "${params.model}". Load that model, then run this again.`);
           const choice = reply.choices?.[0];
-          return toMessage(params.model, choice?.message?.content ?? '', choice?.finish_reason === 'length' ? 'max_tokens' : 'end_turn', reply.usage);
+          const text = choice?.message?.content ?? '';
+          const schema = params.output_config?.format?.schema as Record<string, unknown> | undefined;
+          const stop = choice?.finish_reason === 'length' ? 'max_tokens' : schema && !textFits(text, schema) ? 'schema_enforcement_failed' : 'end_turn';
+          return toMessage(params.model, text, stop, reply.usage);
         }
         // The server checks the JSON shape itself and gives an error, not the text, when it is broken. llm.ts asks once more for such a reply.
         if (code === 'structured_output_failed') return toMessage(params.model, '', /finish_reason=length/.test(message) ? 'max_tokens' : 'schema_enforcement_failed', undefined);

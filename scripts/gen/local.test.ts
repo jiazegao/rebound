@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { ask, KeyError, LOCAL_MODEL, modelFamily, run, Spend, type ModelApi, type ModelRequest } from './llm';
-import { LOCAL_URL, localApi } from './local';
+import { fits, LOCAL_URL, localApi } from './local';
+import { JUDGE_SCHEMA } from './steps/judge';
+import { SOLVE_SCHEMA } from './steps/solve';
 import { everyModel } from './workspace';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'rebound-local-'));
@@ -86,6 +88,23 @@ describe('the model on this computer', () => {
     const replies = await run(api, [request()], { dir: path.join(dir, 'broken'), mode: 'live', spend: new Spend(path.join(dir, 'b.jsonl'), 0), expectedOutputTokens: 500 });
     expect(sent).toHaveLength(2);
     expect(replies.get('q1')).toMatchObject({ outcome: 'ok', json: { answer: 'carbon dioxide' } });
+  });
+
+  it('checks the shape of a reply itself, since the server only makes sure that it is JSON', async () => {
+    const { api, sent } = server({ body: completion('{"reply":"carbon dioxide"}') }, { body: completion('{"answer":"carbon dioxide"}') });
+    const replies = await run(api, [request('shape')], { dir: path.join(dir, 'shape'), mode: 'live', spend: new Spend(path.join(dir, 's.jsonl'), 0), expectedOutputTokens: 500 });
+    expect(sent).toHaveLength(2);
+    expect(replies.get('shape')).toMatchObject({ outcome: 'ok', json: { answer: 'carbon dioxide' } });
+    // A judge's reply without its list, or with a relation that is not on offer, is not a judgment.
+    const good = { tests: 'x', closest: [{ id: 'a', tests: 'y', compare: 'z', relation: 'related' }] };
+    expect(fits(good, JUDGE_SCHEMA)).toBe(true);
+    expect(fits({ tests: 'x', closest: [] }, JUDGE_SCHEMA)).toBe(true);
+    expect(fits({ tests: 'x' }, JUDGE_SCHEMA)).toBe(false);
+    expect(fits({ ...good, closest: [{ ...good.closest[0], relation: 'new' }] }, JUDGE_SCHEMA)).toBe(false);
+    const solved = { answer: '4', letter: '', confidence: 5, otherAnswers: [], problems: [], remarks: [], seconds: 3.5, difficulty: 2 };
+    expect(fits(solved, SOLVE_SCHEMA)).toBe(true);
+    expect(fits({ ...solved, confidence: 'high' }, SOLVE_SCHEMA)).toBe(false);
+    expect(fits({ ...solved, confidence: 7 }, SOLVE_SCHEMA)).toBe(false);
   });
 
   it('has no tools and takes no batches', async () => {
