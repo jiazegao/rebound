@@ -471,8 +471,11 @@ describe('a copy on the device', () => {
 
   /** The page is opened again on the same device: fresh modules, the same copy and (if any) the same session. */
   async function reopen(store: ReturnType<typeof memoryCopy>, token: string | null) {
-    // The old page is gone, and its timers (its retries of what could not be sent) with it.
+    // The old page is gone, and its timers (its retries of what could not be sent) with it. Clearing them also puts the
+    // clock back to the real date, on which the copy may be too old to use, so the test's own time is set again.
+    const now = Date.now();
     vi.clearAllTimers();
+    vi.setSystemTime(now);
     vi.resetModules();
     m = { api: await import('./api'), cloud: await import('./cloud'), store: await import('./store'), teammates: await import('./teammates') };
     m.api.setServerUrl('https://rebound.test');

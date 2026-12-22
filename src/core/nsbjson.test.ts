@@ -516,7 +516,8 @@ describe('the schema matches the TypeScript types', () => {
 
 describe('docs/NSB-JSON.md', () => {
   const spec = readFileSync(join(root, 'docs/NSB-JSON.md'), 'utf8');
-  const examples = [...spec.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]) as Record<string, unknown>).filter((x) => 'nsbjson' in x);
+  // Git on Windows may check the file out with CRLF line endings.
+  const examples = [...spec.matchAll(/```json\r?\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]) as Record<string, unknown>).filter((x) => 'nsbjson' in x);
 
   it('has an example of each kind, and every example is valid and readable', () => {
     expect(sorted(new Set(examples.map((x) => String(x.kind))))).toEqual(sorted(NSBJSON_KINDS));
