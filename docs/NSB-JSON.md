@@ -343,6 +343,7 @@ community and invitational packets usually carry no open license and stay privat
 | `erratum` | A misprint in the answer line was corrected after review (see `notes`). |
 | `answer-corrected` | The answer in the original is wrong and was replaced, `answerRaw` too, after a check by AI models; `notes` quotes the original answer and says why. |
 | `answer-doubtful` | The original answer was kept, but the same check found no clearly right one (see `notes`). |
+| `answer-outdated` | The original answer was right when it was printed, and is not any more. It was kept, and `notes` says what holds today. |
 | `text-corrected` | Math symbols lost from the original, such as a root sign, were restored by hand. |
 
 Other flags may appear; show them as they are.

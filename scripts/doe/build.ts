@@ -75,7 +75,7 @@ import {
 } from '../../src/core/importers/doe';
 import { extractTextLines } from '../../src/core/importers/pdfText';
 import { applyDoeErrata, applyDoeTextFixes, DOE_ACCEPT_ERRATA, DOE_ERRATA } from '../../src/core/importers/doeErrata';
-import { applyDoeKeyCorrections, DOE_KEY_CORRECTIONS } from '../../src/core/importers/doeKeys';
+import { applyDoeKeyCorrections, DOE_KEY_CORRECTIONS, type DoeKeyCorrection } from '../../src/core/importers/doeKeys';
 import { isPrintedPhysicalScience, physicalScienceEvidence, splitPhysicalScience } from '../../src/core/importers/doeSubjects';
 
 /** A sample set number, or the key of an unnumbered section of rounds on the page ("sample-rounds"). */
@@ -390,9 +390,10 @@ async function parseRound(cfg: LevelConfig, setId: string, entry: ManifestEntry,
     const result = parseDoeRound(lines, meta);
     applyDoeTextFixes(result.round);
     applyDoeErrata(result.round);
-    applyDoeKeyCorrections(result.round);
     const split = cfg.level === 'MS' ? splitPhysicalScience(result.round) : undefined;
-    tagRound(result.round);
+    const asPrinted = new Map(questionsOf(result.round).map((q) => [q.id, tagQuestion(q)]));
+    applyDoeKeyCorrections(result.round);
+    tagRound(result.round, asPrinted);
     let pdfInfo: RoundResult['pdfInfo'];
     if (cfg.level === 'MS') pdfInfo = { created: pdfDate(((await doc.getMetadata()).info as Record<string, unknown>).CreationDate) };
     return {
@@ -411,10 +412,16 @@ async function parseRound(cfg: LevelConfig, setId: string, entry: ManifestEntry,
   }
 }
 
-/** Topic, concepts and (Energy only) cross-subject from the rule-based tagger; absent fields are omitted. */
-function tagRound(round: Round): void {
+/**
+ * Topic, concepts and (Energy only) cross-subject from the rule-based tagger; absent fields are omitted. What a question is
+ * about does not depend on which answer is right, and a corrected one can mislead the tagger: where the two disagree, the
+ * topic that DOE's own words give (`asPrinted`) stays.
+ */
+function tagRound(round: Round, asPrinted: ReadonlyMap<string, ReturnType<typeof tagQuestion>>): void {
   for (const q of questionsOf(round)) {
-    const tags = tagQuestion(q);
+    const now = tagQuestion(q);
+    const printed = asPrinted.get(q.id);
+    const tags = printed && printed.topic !== now.topic ? printed : now;
     if (tags.topic) q.topic = tags.topic;
     if (tags.concepts.length) q.concepts = tags.concepts;
     if (tags.crossSubject) q.crossSubject = tags.crossSubject;
@@ -735,16 +742,17 @@ function buildReport(
   out.push('');
   const keys = DOE_KEY_CORRECTIONS.filter((c) => c.id.startsWith(`doe-${cfg.level.toLowerCase()}-`));
   if (keys.length) {
-    const doubtful = keys.filter((c) => !c.answerLetter && !c.answer);
+    const becomes = (c: DoeKeyCorrection) => (c.answerLetter || c.answer ? '' : c.outdated ? 'out of date' : 'doubtful');
+    const n = (what: string) => keys.filter((c) => becomes(c) === what).length;
     out.push(
       '## Answers DOE gets wrong',
       '',
-      `From \`src/core/importers/doeKeys.ts\`: ${keys.length - doubtful.length} answers replaced and ${doubtful.length} marked doubtful, after a check by AI models (the note under each answer says so).`,
+      `From \`src/core/importers/doeKeys.ts\`: ${n('')} answers replaced, ${n('doubtful')} marked doubtful and ${n('out of date')} marked out of date, after a check by AI models (the note under each answer says so).`,
       '',
     );
     for (const c of keys) {
       const q = allQuestions.find((x) => x.id === c.id);
-      out.push(`- \`${c.id}\`: DOE ${esc(c.printed)} → ${doubtful.includes(c) ? 'doubtful' : q ? esc(q.answerRaw) : '(NOT APPLIED: question missing)'} (checked ${c.checked})`);
+      out.push(`- \`${c.id}\`: DOE ${esc(c.printed)} → ${q ? becomes(c) || esc(q.answerRaw) : '(NOT APPLIED: question missing)'} (checked ${c.checked})`);
     }
     out.push('');
   }
@@ -826,6 +834,7 @@ function buildReport(
     erratum: 'a reviewed correction from src/core/importers/doeErrata.ts was applied (see the note on the question)',
     'answer-corrected': "DOE's answer is wrong and was replaced (src/core/importers/doeKeys.ts; see the note on the question)",
     'answer-doubtful': "DOE's answer was kept, but no answer is clearly right (src/core/importers/doeKeys.ts; see the note on the question)",
+    'answer-outdated': "DOE's answer was kept: it was right when printed and is not any more (src/core/importers/doeKeys.ts; see the note on the question)",
     'text-corrected': 'math symbols lost in text extraction were restored by a reviewed correction (DOE_TEXT_FIXES in src/core/importers/doeErrata.ts)',
     'answer-letter-corrected': 'printed answer letter named a different option than the printed answer text; letter follows the text',
     'answer-letter-inferred': 'the answer line printed only the text of an option; the letter is the option with that text',

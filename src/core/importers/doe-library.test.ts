@@ -145,6 +145,8 @@ describe.skipIf(!built)('the middle school library', () => {
   it('stores tags that match the current rules', () => {
     const stale = questions.filter((q) => {
       const t = tagQuestion(q);
+      // The topic of a corrected question can be the one DOE's own words give (scripts/doe/build.ts).
+      if (q.topic !== t.topic && q.flags?.includes('answer-corrected')) return false;
       return q.topic !== t.topic || JSON.stringify(q.concepts ?? []) !== JSON.stringify(t.concepts) || q.crossSubject !== t.crossSubject;
     });
     expect(stale.map((q) => q.id).slice(0, 10)).toEqual([]);

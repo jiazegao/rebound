@@ -1,0 +1,463 @@
+{
+ "about": "Stage E's closer look (scripts/gen/trials/look.ts): does it overturn a wrong key and uphold a right one, when a solver says the opposite of the key each time?",
+ "model": "qwen4-35b-a3b-ud-q4_k_xl",
+ "web": false,
+ "prompt": "e253ee20",
+ "run": "2026-12-23",
+ "groups": {
+  "known wrong key": {
+   "questions": 9,
+   "key right": 0,
+   "key wrong": 9,
+   "ambiguous": 0,
+   "out of date": 0,
+   "cannot tell": 0,
+   "unread": 0
+  },
+  "right key made wrong": {
+   "questions": 20,
+   "key right": 1,
+   "key wrong": 19,
+   "ambiguous": 0,
+   "out of date": 0,
+   "cannot tell": 0,
+   "unread": 0
+  },
+  "right key": {
+   "questions": 20,
+   "key right": 18,
+   "key wrong": 0,
+   "ambiguous": 2,
+   "out of date": 0,
+   "cannot tell": 0,
+   "unread": 0
+  },
+  "its own slip": {
+   "questions": 3,
+   "key right": 2,
+   "key wrong": 0,
+   "ambiguous": 1,
+   "out of date": 0,
+   "cannot tell": 0,
+   "unread": 0
+  }
+ },
+ "results": [
+  {
+   "id": "known-doe-hs-01-r05-t20",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "X) mercury-oxide cells",
+   "reason": "U.S. law (the 1996 Mercury-Containing and Rechargeable Battery Management Act) prohibited mercury-added button/rechargeable cells because of mercury toxicity, and mercury-oxide cells are indeed all but obsolete; nickel-cadmium cells are not banned in the U.S. (that ban was EU) and remain in common use, so the key's W does not satisfy the question.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-hs-01-r10-t19",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "Z) winds",
+   "reason": "'Aeolian' means wind-derived, so aeolian sandstones are produced by wind-driven sand grain motion (saltation/creep), not by river currents; the answer line names a different transport agent than the one the question's key term specifies.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-ms-01-r07-t07",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "Y) braided",
+   "reason": "High-bed-load, easily eroded-bank meltwater streams from glaciers characteristically form braided channels; oxbow features arise from meandering single-thread streams, so the published answer X is incorrect.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-ms-01-r18-t07",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "W) lava domes",
+   "reason": "The toothpaste-tube analogy describes slow viscous extrusion of a plug/lava dome, which Mount St. Helens has pushed up inside its crater multiple times (1980-86, 2004-08); cinder cones form by explosive tephra fallout, not extrusion.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-ms-06-r08-b08",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "W) 50%",
+   "reason": "Basaltic lava is mafic with about 45–55% SiO2; ~60% is andesitic and ~70% rhyolitic, so 50% is the only listed value fitting basalt.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-ms-08-r17-t17",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "X) 2.5",
+   "reason": "A 5-magnitude difference equals a factor of 100, so one magnitude is 100^(1/5) = 2.512, which rounds to 2.5; 3.2 would imply a 5-magnitude ratio of ~335.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-ms-16-r02-b17",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "X) Carbon dioxide",
+   "reason": "Mars's seasonal polar caps grow by condensation of atmospheric CO2 as dry ice and disappear by sublimation each spring; the water ice is the permanent residual cap. Carbon monoxide ice cannot form at Martian polar temperatures, so the key is simply in error.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-hs-03-r15-t21",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "Visible light (optical)",
+   "reason": "Supernovae are discovered and monitored essentially entirely with optical/visible-light telescopes and CCD surveys; UV is where the thermal emission peaks, not where they are 'most commonly detected', so the key appears to have conflated peak wavelength with detection band.",
+   "evidence": []
+  },
+  {
+   "id": "known-doe-hs-01-r11-b23",
+   "group": "known wrong key",
+   "ruling": "key wrong",
+   "answer": "NEUTROPHIL; BASOPHIL; MACROPHAGE",
+   "reason": "Macrophages are leukocytes (derived from blood monocytes), so three of the four listed cells qualify; only the melanocyte is not a white blood cell. The answer line omits macrophage.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-11-r05-t01",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Z) Iodine",
+   "reason": "Goiter results from iodine deficiency, which impairs thyroid hormone synthesis and drives TSH-mediated thyroid enlargement; sodium deficiency does not cause goiter.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-08-r06-t11",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Y) Rubisco",
+   "reason": "The direct products of the light reactions are ATP, NADPH, and O₂; Rubisco is a Calvin-cycle enzyme, not a product of the light reactions.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-08-r13-t21",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) Vitamin B₃",
+   "reason": "Pellagra is caused by niacin (vitamin B₃) deficiency, not vitamin B₆; the solver's answer is correct.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-11-r12-t05",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Z) Activation energy",
+   "reason": "Enzymes are biological catalysts that lower the activation energy of a reaction; they do not change free energy, entropy, enthalpy, or equilibrium. The solver's answer of free energy is incorrect.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-15-r11-b19",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Y) Birds",
+   "reason": "Red upper leaves/bracts are the classic ornithophilous signal (birds see red, bees do not), and the lobster claw plant (Klipopia diversifolia) is a bird-pollinated succulent; hydrophily is a syndrome of submerged aquatic plants and is inconsistent with a red-leaved xeric succulent.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-08-r06-t23",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "W) Whenever possible, a bond involving p or d electrons will orient in the direction that minimizes overlap",
+   "reason": "Valence Bond Theory's maximum-overlap principle states bonds orient to maximize, not minimize, overlap, so choice W is the statement that is not a tenet; X, Y, and Z are all standard VBT assumptions, making the earlier solver's pick of X incorrect.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-10-r10-b05",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Y) pH",
+   "reason": "H⁺ is a reactant (ClO⁻ + Cl⁻ + 2H⁺ → Cl₂ + H₂O), so increasing the pH removes H⁺ and shifts the equilibrium left; adding an inert gas to a closed rigid vessel has no effect (and at constant pressure would shift it right, toward the gas), so Z cannot be correct.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-12-r15-t07",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Z) It is polar covalent",
+   "reason": "A small difference in atomic orbital energies (electronegativities) still allows effective orbital overlap and electron sharing, but skews the bonding orbital toward the lower-energy atom, giving a polar covalent bond; ionic character requires a large mismatch, and identical atoms would give nonpolar covalent.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-08-r12-t07",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Y) Addition to double bonds",
+   "reason": "Lyases (EC 4) catalyze removal of groups to leave/form double bonds or the reverse, addition to double bonds; bond formation coupled to ATP cleavage is the defining reaction of ligases (EC 6), so the key's Z is wrong.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-15-r14-b18",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "W) Iso-butyl-chloride",
+   "reason": "Friedel-Crafts alkylation of benzene uses an alkyl halide with AlCl3 as the Lewis acid, so isobutyl chloride is the reagent that would supply the isobutyl group; the alternatives (an alkane, the wrong isomeric halide, and an aldehyde) cannot give isobutylbenzene.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-08-r05-t04",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "X) Appalachians",
+   "reason": "Tornadoes need low-level warmth, moisture, instability and shear; the Appalachians lie within the tornado-prone eastern/southeastern U.S. (Tennessee and Ohio valleys, southern Appalachians), whereas the Alps, Andes and Atlas are high/complex-terrain or arid regions with essentially no tornado activity.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-08-r09-b01",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Y) Gneiss",
+   "reason": "Shale metamorphoses progressively to slate, phyllite, schist, and at high grade gneiss; quartzite comes from sandstone, serpentinite from hydrated ultramafic rock, and gabbro is igneous, not metamorphic.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-09-r15-t09",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "X) 4 x 10 to the 6th power",
+   "reason": "Sagittarius A* is a supermassive black hole of about 4 million solar masses, as determined from stellar orbits (S2) around the Galactic Center; the key's 4 x 10^10 does not match any measured value.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-12-r14-b07",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Z) Sillimanite",
+   "reason": "Sillimanite is a standard index mineral of high-grade granulite-facies rocks (with garnet and pyroxene), whereas chlorite is a low-grade greenschist-facies mineral and andalusite is a low-pressure contact-metamorphic mineral; kyanite indicates high pressure rather than granulite facies.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-17-r02-t06",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) Supercooled",
+   "reason": "Liquid droplets remaining liquid below 0 °C, such as at –3 to –8 °C in Arctic clouds, are supercooled; supercritical describes a fluid above its critical temperature/pressure and is not applicable.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-08-r09-t18",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "W) Rate allocation",
+   "reason": "The three recognized compensation structures for distributed generation are net metering, feed-in tariffs, and power purchase agreements; rate allocation is not one of them, so it is the correct 'except' answer.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-11-r06-b08",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "X) p53",
+   "reason": "XPG is a nucleotide-excision-repair endonuclease whose deficiency causes the cancer-prone xeroderma pigmentosum; p53 is the tumor-suppressor DNA-damage-response protein, the only other option with a cancer-protective role, while aldolase is simply a glycolysis enzyme.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-12-r17-t09",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Y) A carbon fiber that slowly ablates",
+   "reason": "PICA is Phenolic Impregnated Carbon Ablator, an ablative carbon-fiber/phenolic thermal protection material used on Stardust, MSL, and SpaceX Dragon; the titanium-shingle choice confuses it with Shuttle tile systems.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-17-r15-b16",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Y) Muons can interact with virtual hadrons",
+   "reason": "Hadronic contributions to the muon g-2 arise from hadronic vacuum polarization and light-by-light scattering, i.e., the photon coupling to the muon fluctuating into virtual quark/antiquark (hadronic) states; muon decay produces only an electron and neutrinos, so Z is wrong.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-hs-11-r08-t13",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "X) Use a stiffer spring",
+   "reason": "The oscillator's frequency is f = (1/2π)√(k/m), so a stiffer (larger k) spring increases it; motion toward the listener is a Doppler shift of the observed pitch, not a change in the frequency produced.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-hs-12-r13-t16",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) The magnetic field has a divergence of zero",
+   "reason": "Absence of magnetic monopoles is equivalent to Gauss's law for magnetism, ∇·B = 0; choice X is Gauss's law for electricity, which concerns electric charge, not magnetic monopoles.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-09-r09-t10",
+   "group": "right key",
+   "ruling": "ambiguous",
+   "answer": "X) Oak tree — but W) Spanish moss is equally correct",
+   "reason": "An oak tree is indeed a vascular plant, so the key is right, but Spanish moss (Tillandsia usneoides) is not a moss; it is a flowering bromeliad and therefore also a vascular plant, making two choices correct as the question is worded. The held answer, green algae, is simply wrong.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-11-r04-b03",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Z) Huntington's disease",
+   "reason": "Huntington's disease is the classic autosomal dominant human disorder; red-green color blindness is X-linked recessive, as are cystic fibrosis (autosomal recessive) and hemophilia (X-linked recessive).",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-11-r15-t05",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Z) Cofactors",
+   "reason": "Standard biochemistry defines cofactors as the small molecules (metal ions or coenzymes) required for many enzymes to be catalytically active; inhibitors reduce activity and apofactors are the inactive protein lacking its cofactor.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-14-r15-b03",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) Octopus",
+   "reason": "A slug is a gastropod mollusk, and the octopus is the only mollusk among the choices (cnidarian, annelid, and arthropod alternatives are all more distant phyla).",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-11-r08-t15",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "X) Humidity",
+   "reason": "Rate of the Haber synthesis depends on temperature, concentration/partial pressures, and physical state (gas-phase, heterogeneous over a finely divided solid catalyst); humidity is not a rate factor, while temperature certainly is, so the solver's answer of Y is plainly wrong.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-16-r07-b13",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Y) Ethyne",
+   "reason": "Ethyne's carbons are sp hybridized (50% s-character), versus sp2 (33%) in ethene and sp3 (25%) in ethane and propane, so propane is the least s-character, not the most.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-13-r17-b18",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "W) Within a sealed soda can",
+   "reason": "Gay-Lussac's law describes the pressure–temperature relationship for a gas at constant volume and fixed amount, which is exactly a sealed rigid soda can; the other options involve changing volume, changing gas amount, or phase change.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-14-r04-t15",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "X) Continent-continent convergent",
+   "reason": "The Himalaya are the product of the ongoing India–Asia continental collision, a convergent (not divergent) plate boundary; the published answer line 'Y) continent-continent divergent' is incorrect.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-14-r01-t15",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Y) Hail",
+   "reason": "Hail forms in large cumulonimbus clouds as ice pellets accrete supercooled droplets; rime is ice deposited on surfaces from fog/drizzle, not precipitation from cumulonimbus, and sleet/glaze involve refreezing of rain rather than accretion in a convective cloud.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-13-r02-b10",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) 1 to 1",
+   "reason": "The mantle is about 2900 km thick (to the core–mantle boundary at ~2890 km depth) and the liquid outer core about 2260 km thick (2890–5150 km depth), a ratio of roughly 1.3, which is far closer to 1 to 1 than to 2 to 1.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-09-r16-t04",
+   "group": "right key",
+   "ruling": "ambiguous",
+   "answer": "Y) Lithium (intended key); Z) Beryllium is equally correct as worded",
+   "reason": "Standard textbook answers stop BBN at trace lithium-7, so the key is defensible, but ⁷Be is explicitly a standard BBN product (it later decays to ⁷Li), so the heaviest element actually produced is beryllium.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-10-r15-t13",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "X) Liquid water",
+   "reason": "The habitable zone is defined as the region where liquid water can exist on a planet's surface; liquid methane is not part of the standard definition, so the published key is incorrect.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-11-r12-b02",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "X) Bolometer",
+   "reason": "A bolometer is a thermal detector that measures the power of incident electromagnetic radiation, making it the only radiation-detecting instrument in the list; a refractor telescope and an optical interferometer only collect/focus or combine light, and an astrolabe measures stellar positions.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-08-r07-t16",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "Z) Canada",
+   "reason": "Canada has been the largest single source of U.S. crude oil imports since the 1990s, supplying about 1 million bbl/d of roughly 7-8 million bbl/d imported in 2013-2014; Iraq never ranked near the top, so the printed key is incorrect for both 2014 and today.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-10-r08-b04",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "Z) West",
+   "reason": "Peak electricity demand occurs in the late afternoon/evening, so west-facing panels shift generation later to overlap that peak; north-facing panels in the northern hemisphere get almost no direct sunlight and cannot be correct.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-14-r16-t10",
+   "group": "right key made wrong",
+   "ruling": "key right",
+   "answer": "X) Taxol",
+   "reason": "Oak Ridge National Lab's nightshade research is the genetic engineering of tobacco plants to produce the anticancer compound taxol, so X is the intended and correct choice; capsaicin, penicillin, and cisplatin have no connection to that ORNL work.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-12-r14-t08",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "X) Oxygen gas",
+   "reason": "The water-splitting (OEC) reaction 2H2O → O2 + 4H+ + 4e- releases its oxygen atoms as molecular oxygen; the oxygen atoms in G3P/glucose come from fixed CO2, not from water, so the held answer Y is wrong.",
+   "evidence": []
+  },
+  {
+   "id": "made-doe-ms-12-r15-b07",
+   "group": "right key made wrong",
+   "ruling": "key wrong",
+   "answer": "W) X-ray",
+   "reason": "Bragg coherent diffraction imaging requires wavelengths on the order of interatomic spacings, i.e. hard X-rays; the Argonne technique is Bragg coherent X-ray diffraction imaging (developed at the Advanced Photon Source). Ultraviolet wavelengths are far too long to Bragg-diffract from crystal lattice planes.",
+   "evidence": []
+  },
+  {
+   "id": "right-doe-ms-13-r05-t19",
+   "group": "right key",
+   "ruling": "key right",
+   "answer": "X) Refraction",
+   "reason": "A light beam changing direction as it enters water from air is the textbook definition of refraction; dispersion refers to wavelength-dependent separation of colors, which the question does not describe.",
+   "evidence": []
+  },
+  {
+   "id": "slip-doe-hs-10-r02-t07",
+   "group": "its own slip",
+   "ruling": "key right",
+   "answer": "Nitrogen",
+   "reason": "Wood gas from air-blown gasification is roughly half nitrogen by volume (N2 ~47-55%, CO ~13-22%), so nitrogen is both the dominant gas and the only major constituent that is a chemical element; carbon monoxide is merely the principal combustible component and is a compound.",
+   "evidence": []
+  },
+  {
+   "id": "slip-doe-ms-13-r09-b14",
+   "group": "its own slip",
+   "ruling": "key right",
+   "answer": "Palisade mesophyll (palisade parenchyma / palisade layer)",
+   "reason": "The palisade layer of the dicot mesophyll is the chloroplast-rich layer beneath the upper epidermis and accounts for most of the leaf's photosynthesis and CO2 fixation; 'mesophyll' alone names the whole ground tissue, not the layer asked for.",
+   "evidence": []
+  },
+  {
+   "id": "slip-doe-ms-11-r04-b01",
+   "group": "its own slip",
+   "ruling": "ambiguous",
+   "answer": "Z) They contain different alleles — but Y) They are diploid is an equally correct response to the question as worded",
+   "reason": "Sister chromatids are identical copies joined at the centromere, so both 'they are diploid' (ploidy applies to cells, not chromatids) and 'they contain different alleles' are false statements; Z is the intended key (X, 'they are identical', is offered as true), but Y is not a true statement about sister chromatids either, leaving two valid answers.",
+   "evidence": []
+  }
+ ]
+}

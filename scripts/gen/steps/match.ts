@@ -11,7 +11,7 @@
  * rejection here: whether the answer line is right is the second look's question.
  */
 import type { Level, Question } from '../../../src/core/schema';
-import type { ModelReply, ModelRequest } from '../llm';
+import { isLocal, type ModelReply, type ModelRequest } from '../llm';
 import type { QuestionText } from '../types';
 import { asReadWithAnswer, LEVEL_NAME, promptVersion } from './show';
 
@@ -60,9 +60,15 @@ export const MATCH_SCHEMA = {
   properties: { compare: { type: 'string' }, verdict: { type: 'string', enum: [...MATCH_VERDICTS] } },
 };
 
+/**
+ * The Claude API holds a reply to the shape. The server of the model on this computer only looks at it afterwards, and a
+ * model that is not told of the shape writes prose: 62 of its first 300 replies had none.
+ */
+const IN_WORDS = '\n\nReply with one JSON object and nothing else: {"compare": "your comparison, in a sentence or two", "verdict": "accept" | "reject" | "unsure"}';
+
 export function matchRequest(id: string, question: Shown | QuestionText, said: string, level: Level, model: string): ModelRequest {
   const user = `<question>\n${asReadWithAnswer(question)}\n</question>\n\n<player_answer>\n${said.trim()}\n</player_answer>`;
-  return { id, step: 'match', model, effort: 'low', system: matchSystem(level), user, schema: MATCH_SCHEMA, maxTokens: 2000 };
+  return { id, step: 'match', model, effort: 'low', system: `${matchSystem(level)}${isLocal(model) ? IN_WORDS : ''}`, user, schema: MATCH_SCHEMA, maxTokens: 2000 };
 }
 
 export function readMatch(reply: ModelReply): Match | null {

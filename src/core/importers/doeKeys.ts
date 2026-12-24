@@ -1,11 +1,12 @@
 /**
- * Answers that DOE's own keys get wrong, corrected.
+ * Answers that DOE's own keys get wrong, corrected, and answers that time has overtaken, with a note.
  *
- * They come from a check of the whole library in December 2026. A model on the maintainer's computer answered every
- * question and disputed some keys. Claude Opus 5.6 then answered the disputed questions before it saw DOE's keys, and
- * judged each key beside the page as DOE printed it. An entry is here when both called DOE's answer wrong. The maintainer
- * approved the list, but no expert in the subject has read it, so the note under each answer says that the check was an
- * AI's. (Letters misprinted beside the right words are in doeErrata.ts, except doe-ms-08-r17-t21, which this check found.)
+ * They come from a check of the whole library in December 2026 (scripts/gen/README.md, "DOE's own answer keys"). A model on
+ * the maintainer's computer answered every question and found fault with some keys. Claude Opus 5.6 then answered the
+ * doubted questions before it saw DOE's keys, and judged each key beside the page as DOE printed it. An entry is here when
+ * Opus called DOE's answer wrong. The maintainer approved the list, but no expert in the subjects has read it, so the note
+ * under each answer says that the check was an AI's. (Letters misprinted beside the right words are in doeErrata.ts, except
+ * doe-ms-08-r17-t21, which this check found.)
  *
  * The build applies them after parsing, and stops with an error if DOE's answer line is no longer the one an entry was
  * written for. The note quotes DOE's answer, because the question then carries the corrected line everywhere: in games,
@@ -30,9 +31,11 @@ export interface DoeKeyCorrection {
   reject?: string[];
   /** Notes of DOE's answer line that still hold. The others go: they explain the wrong answer. */
   keepNotes?: string[];
+  /** DOE's answer was right when it was printed, and is not any more. It stays the answer, and `why` says what holds today. */
+  outdated?: true;
   /**
-   * Why DOE's answer is wrong, in a sentence or two that a student can follow. With neither a letter nor an answer above,
-   * the question has no clearly right answer: DOE's stays, and this says why it is doubtful.
+   * Why DOE's answer is wrong, in a sentence or two that a student can follow. With none of the above, the question has no
+   * clearly right answer: DOE's stays, and this says why it is doubtful.
    */
   why: string;
   /** Date of the check. */
@@ -93,10 +96,31 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-02-r01-t02',
+    printed: 'W) BERYLLIUM FLUORIDE',
+    answerLetter: 'Z',
+    why: 'A bond is most covalent where the electronegativities are closest. Silver and bromine differ by only about 1.0. Beryllium and fluorine differ by about 2.4, the most of the four.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-02-r01-t19',
     printed: 'Z) LEAVING SOME WATER IN THE RECEIVING ERLENMEYER FLASK BEFORE ADDING THE ACID',
     answerLetter: 'Y',
     why: 'Water already in the flask does not change how much acid is added, so the result stays the same. Misreading the burette changes the volume of base in the calculation.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-02-r02-b07',
+    printed: 'TEMPERATURE CHANGE AND ENTHALPY OF VAPORIZATION (ACCEPT: HEAT OF VAPORIZATION)',
+    why: 'A temperature change and the enthalpy of vaporization give only the ratio of two vapor pressures. To find the pressure itself you also need one that is known, such as 1 atmosphere at the normal boiling point.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-02-r03-b18',
+    printed: '1) 2, 2) 3, 3) 2, 4) 5',
+    answer: '2; 4; 2; 5',
+    accept: ['1) 2; 2) 4; 3) 2; 4) 5'],
+    why: 'One atmosphere is 760 torr, so 2660 torr is exactly 3.5 atmospheres, which rounds to 4.',
     checked: '2026-12-24',
   },
   {
@@ -145,6 +169,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-02-r15-t23',
+    printed: 'Z) K',
+    answerLetter: 'X',
+    why: 'Plutonium is an actinide, and the actinides are f-block elements: they fill the 5f subshell. There is no K series of elements.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-03-r04-t17',
     printed: 'RED',
     answer: 'BLUE',
@@ -164,6 +195,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     answer: 'VISIBLE',
     accept: ['VISIBLE LIGHT', 'OPTICAL'],
     why: 'Supernovae are found by telescopes that photograph galaxies again and again in visible light. The ozone layer blocks most ultraviolet light, so few are first seen there.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-04-r03-b17',
+    printed: 'W) PURCHASE A DRYER MODEL THAT HAS AN ENERGY STAR LABEL* [*NOTE: THERE ARE NO ENERGY STAR DRYERS- SEE WWW.ENERGYSTAR.GOV]',
+    outdated: true,
+    why: 'The EPA has given clothes dryers the ENERGY STAR label since 2014. A dryer that has it does save energy, so none of the four choices fits today.',
     checked: '2026-12-24',
   },
   {
@@ -187,6 +225,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-04-r09-t09',
+    printed: 'X) COAL',
+    outdated: true,
+    why: 'Natural gas (W) has led since 2016. In 2025 it made about 41% of U.S. electricity, and coal about 17%.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-04-r10-t20',
     printed: 'ULNAR',
     answer: 'RADIAL',
@@ -199,6 +244,14 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     printed: 'Y) CLUSTER',
     answerLetter: 'X',
     why: 'The student sorted classmates by hair color and then drew a random sample from inside each group, which is stratified sampling. Cluster sampling picks whole groups at random.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-04-r14-t04',
+    printed: 'IgA',
+    answer: 'IgG',
+    accept: ['IMMUNOGLOBULIN G'],
+    why: 'IgG is the antibody that a receptor carries from the newborn’s gut into its blood. IgA is plentiful in colostrum, but most of it stays in the gut and protects it there.',
     checked: '2026-12-24',
   },
   {
@@ -233,10 +286,23 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-05-r03-b22',
+    printed: 'MUSCULAR CONTRACTION (ACCEPT: 4)',
+    why: 'Muscles need calcium ions, but they are not alone on this list. Sweat glands release sweat on a calcium signal, and a digestive enzyme, amylase, needs a calcium ion to work.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-05-r03-b23',
     printed: '25',
     answer: '0.025',
     why: '1 nanogram is 10⁻¹² kilogram, so E = mc² = 90,000 joules, and a kilowatt hour is 3,600,000 joules. DOE’s 25 is in watt hours.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-05-r03-t19',
+    printed: 'FRANCE',
+    outdated: true,
+    why: 'South Korea’s Sihwa Lake station, opened in 2011, makes somewhat more: about 550 gigawatt-hours a year, against about 500 at La Rance in France.',
     checked: '2026-12-24',
   },
   {
@@ -280,11 +346,24 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-05-r09-t02',
+    printed: 'Z) DROUGHT',
+    answerLetter: 'W',
+    why: 'Hurricanes did the most damage in those years, above all in 2004, 2005 and 2008. Drought led only in the counts up to about 2000, which may be the year DOE meant.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-05-r12-b15',
     printed: 'MANGANESE, MAGNESIUM, AND SELENIUM (ACCEPT: 1, 2, AND 5)',
     answer: 'MANGANESE AND SELENIUM',
     accept: ['1 AND 5'],
     why: 'Magnesium is essential but not a trace element: the body holds about 25 grams of it and needs a few hundred milligrams a day. Trace elements are needed in amounts under about 100 milligrams a day. The two can be given in either order.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-05-r12-b20',
+    printed: 'WESTERN GARTER SNAKE, WOODCHUCK, LITTLE BROWN BAT (ACCEPT: 1, 2, AND 5)',
+    why: 'True hibernators are warm-blooded animals that turn down their own temperature. A garter snake is cold-blooded and simply cools with its surroundings. Its winter rest is called brumation, though many books say hibernation there too.',
     checked: '2026-12-24',
   },
   {
@@ -362,6 +441,20 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-07-r01-t19',
+    printed: 'W) THEY HAVE A SACCHARIDE CELL COVERING',
+    answerLetter: 'X',
+    why: 'Diatoms have chlorophyll a and c. Chlorophyll b belongs to green algae and land plants. The silica shell of a diatom does have a coat of polysaccharides.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-07-r03-b11',
+    printed: 'Y) HYPER-OSMOREGULATION, BODY FLUID OSMOLARITY IS KEPT HIGHER THAN OSMOLARITY OF SALINE IN WHICH THEY ARE SWIMMING',
+    answerLetter: 'W',
+    why: 'Brine shrimp hold their body fluid steady whatever the water is like, so conforming to it is what is never true of them. In weak saline they do keep their fluid saltier than the water.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-07-r08-b02',
     printed: '4',
     answer: '6',
@@ -369,9 +462,50 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-07-r08-t08',
+    printed: 'ACETIC ACID (ACCEPT: ETHANOIC ACID)',
+    answer: 'ACETYL-COA',
+    accept: ['ACETYL COENZYME A'],
+    why: 'Each round of beta-oxidation releases the two carbons bonded to coenzyme A, as acetyl-CoA, and not as free acetic acid.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-07-r09-t04',
+    printed: 'Z) 95%',
+    outdated: true,
+    why: 'By the USGS’s figures China now mines about 70% of the world’s rare earths, so X, 68%, is closest today.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-07-r10-t03',
+    printed: 'Y) 10%',
+    why: 'Glaciers cover about 10% of the land, but the question asks about the Earth’s whole surface. Of that they cover about 3%, which lies halfway between two of the choices.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-07-r10-t16',
+    printed: 'W) GASEOUS DIFFUSION',
+    outdated: true,
+    why: 'The country’s last gaseous diffusion plant, at Paducah, Kentucky, stopped enriching uranium in May 2013. Only gas centrifuges (X) have been used commercially since.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-07-r13-t20',
+    printed: 'Y) FOUR TIMES AS MUCH',
+    why: 'DOE’s own guides to compressed air say that an air tool takes seven to eight times the energy of an electric one. No choice says that, and six comes closer than four.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-07-r17-b03',
     printed: 'Y) 90°',
     why: 'Unpolarized light is scattered in proportion to 1 + cos²θ: 2 at 0° and 180°, 1.5 at 45°, and only 1 at 90°. So 90° is the weakest of the four, and 0° and 180° tie for the strongest.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-08-r02-b12',
+    printed: '3, 4, 2, 1 (ACCEPT: PETROLEUM, HYDROPOWER, NUCLEAR, COAL)',
+    outdated: true,
+    why: 'Nuclear power has passed coal: in 2025 it made about 18% of U.S. electricity, and coal about 17%. From least to greatest it is now 3, 4, 1, 2.',
     checked: '2026-12-24',
   },
   {
@@ -432,10 +566,26 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-09-r06-b04',
+    printed: 'VISIBLE AND INFRARED',
+    answer: 'BLUE AND RED',
+    accept: ['BLUE LIGHT AND RED LIGHT'],
+    why: 'Photosynthetically active radiation is the light from 400 to 700 nanometers, all of it visible. Infrared lies outside it. The parts that chlorophyll takes up best are blue and red, in either order.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-09-r17-t23',
     printed: '1, 2, 3',
     answer: '1 AND 3',
     why: 'At constant temperature PV stays constant, so the pressure falls as the gas expands, and statement 2 is false.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-10-r13-b12',
+    printed: '1 AND 3',
+    answer: '3',
+    accept: ['3 ONLY', 'ELECTRON TRANSPORT CHAIN'],
+    why: 'Oxidative phosphorylation gets its energy from passing electrons from food to oxygen. Photosynthesis makes ATP with energy from light, which is another process, photophosphorylation.',
     checked: '2026-12-24',
   },
   {
@@ -460,6 +610,14 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-11-r12-t02',
+    printed: '1',
+    answer: '1 AND 3',
+    accept: ['ANGULAR VELOCITY AND RADIAL VELOCITY'],
+    why: 'On a circle the distance to the center never changes, so the radial velocity is zero all the time, and that is constant. The two can be given in either order.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-11-r13-t12',
     printed: 'X) BENZOIC ACID',
     answerLetter: 'W',
@@ -481,6 +639,20 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-12-r03-b12',
+    printed: '2 AND 3',
+    why: 'A tidal bore comes from the tides and the shape of a river’s mouth, and not from the air, so a model of the atmosphere should not cover it. No source was found for DOE’s answer.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-12-r04-b10',
+    printed: '3',
+    answer: '2 AND 3',
+    accept: ['FLUORINE-18 AND FLUORINE-19'],
+    why: 'This kind of scattering needs a nucleus with spin. Fluorine-18 has one as well; only carbon-12 has none. (The detectors hold fluorine-19, because fluorine-18 decays within hours.) The two can be given in either order.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-12-r07-t21',
     printed: '1, 3, 2',
     answer: '1; 2; 3',
@@ -493,6 +665,28 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     printed: 'W) 1',
     answerLetter: 'X',
     why: 'The measured pKa of cyanamide is about 10.3, which is closer to 15 than to 1.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-12-r10-b11',
+    printed: '2 AND 3',
+    answer: '2',
+    accept: ['2 ONLY'],
+    why: 'The light of a spectroscopic binary shows only the motion toward us and away from us. The tilt of the orbit stays unknown, and without it so does the semimajor axis.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-12-r13-b07',
+    printed: 'Y) WATER GAINS ENTROPY, BUT LOSES ENTHALPY AND GIBBS FREE ENERGY',
+    why: 'No choice is right. When water freezes it loses entropy as well as enthalpy and Gibbs free energy. Only its surroundings gain entropy.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-12-r14-b08',
+    printed: '1.5',
+    answer: '-1.5',
+    accept: ['A DROP OF 1.5'],
+    why: 'A change is the later value minus the earlier one. The potential falls from about 3.0 volts at 3 meters to 1.5 volts at 6 meters, so the change is −1.5.',
     checked: '2026-12-24',
   },
   {
@@ -511,6 +705,14 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-14-r08-t22',
+    printed: '1, 3',
+    answer: 'ALL',
+    accept: ['ALL OF THEM', 'ALL THREE', '1; 2; 3'],
+    why: 'Making ammonia lowers the free energy at room temperature, by about 33 kilojoules for 2 moles, so it is spontaneous too. Without a catalyst it is only very slow, and spontaneous says nothing about speed.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-15-r05-b23',
     printed: 'W) POLYPHYLETIC',
     answerLetter: 'X',
@@ -526,11 +728,31 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-hs-15-r11-b07',
+    printed: '1',
+    answer: 'NONE',
+    accept: ['NONE OF THEM', 'ZERO'],
+    why: 'A high melting point is a drawback, because the salt can freeze in the pipes. The real advantage is a high boiling point. Molten chlorides are corrosive too, and conducting electricity is no reason to use them.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-15-r11-b15',
+    printed: 'Z) OUTER CORONA',
+    why: 'The corona is hottest fairly close to the Sun, within about 3 solar radii, and cools farther out. So the inner corona is at least as good an answer.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-hs-16-r08-b10',
     printed: 'ALL (yes, ethylene really is a correct answer)',
     answer: '2 AND 3',
     accept: ['AUXINS AND GIBBERELLINS'],
     why: 'DOE’s key insists on ethylene, but ethylene generally makes stems shorter and thicker, and growers spray a chemical that releases it to keep cereals short. It lengthens stems only in special cases, such as flooded rice. The two can be given in either order.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-hs-16-r10-t03',
+    printed: 'W) RUBIDIUM AND CHLORINE',
+    why: 'By measured values potassium and chlorine give off slightly more heat: about 437 kilojoules per mole, against 435 for rubidium and chlorine. That is too close for a fair question.',
     checked: '2026-12-24',
   },
   {
@@ -654,6 +876,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-03-r06-b03',
+    printed: 'W) NORTH',
+    answerLetter: 'Y',
+    why: 'Katrina was moving north and its winds turned counterclockwise, so the two added up on the east side. The National Hurricane Center’s report puts the strongest winds there.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-03-r06-t11',
     printed: 'Z) 1 DAY',
     answerLetter: 'Y',
@@ -668,10 +897,24 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-03-r11-t14',
+    printed: 'PUPIL',
+    answer: 'IRIS',
+    why: 'The iris is the ring of muscle that lets in more light or less. The pupil is only the opening in it.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-04-r10-b23',
     printed: '(-3, 1)',
     answer: '(1, -3)',
     why: 'Reflecting over the y-axis changes only the sign of x, so the first image is (1, −3). DOE’s (−3, 1) is the second image, after the reflection through y = x.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-04-r10-b25',
+    printed: 'X) PRESSURE',
+    answerLetter: 'Z',
+    why: 'An exergonic reaction lowers the free energy, which is the energy available to do work. It can raise the pressure, for example when it gives off heat and gas in a closed container.',
     checked: '2026-12-24',
   },
   {
@@ -696,9 +939,23 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-05-r03-b20',
+    printed: 'PHOBAETICUS',
+    outdated: true,
+    why: 'A longer stick insect, of the genus Phryganistria, has since been found in China.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-05-r05-t02',
     printed: 'Y) 45°N LATITUDE',
     why: 'A line of longitude runs from pole to pole, about 20,000 kilometers, so X and Z tie for the shortest. 45°N, at about 28,400 kilometers, is the shortest only if a line of longitude is taken as a full circle through both poles.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-05-r06-t14',
+    printed: 'Y) WIND',
+    outdated: true,
+    why: 'Solar power (W) has overtaken wind. From 1990 to 2024 the world’s solar electricity grew about 5,000 times over, and its wind electricity about 700 times.',
     checked: '2026-12-24',
   },
   {
@@ -716,6 +973,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-05-r15-b04',
+    printed: 'TEXAS',
+    outdated: true,
+    why: 'The world’s largest onshore wind farm is now in China, in the province of Gansu.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-05-r16-t02',
     printed: 'Z) ADHERENT JUNCTIONS',
     answerLetter: 'Y',
@@ -728,6 +992,12 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     answer: 'HADLEY CELL',
     accept: ['HADLEY CIRCULATION', 'POLAR CELLS'],
     why: 'In a Hadley cell warm air rises near the equator and flows toward the poles high up. The polar vortex is a ring of winds that circles the pole and keeps polar air in. DOE also accepts polar cells, which do move air toward the pole, from about 60° latitude.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-06-r13-t09',
+    printed: 'W) X-RAYS',
+    why: 'X-rays do not reach the ground, so on Earth such pulsars are watched with radio telescopes, which found the first one in 1974. DOE’s answer holds only for telescopes in space.',
     checked: '2026-12-24',
   },
   {
@@ -752,6 +1022,20 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-07-r11-b24',
+    printed: 'Y) IN 2009, THE DAM WAS DAMAGED BY A STORM, TEMPORARILY BLACKING OUT THE ENTIRE COUNTRY OF PARAGUAY',
+    outdated: true,
+    why: 'Y is still untrue, but now W is as well: in 2020 China’s Three Gorges Dam took the record for one year’s output, with about 112 billion kilowatt-hours.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-07-r12-t17',
+    printed: 'Y) BOWLINIUM IS LESS DENSE THAN WATER AND AS DENSE AS OIL',
+    answerLetter: 'W',
+    why: 'The green layer shows that Bowlinium dissolves in the oil and that the mixture floats. Liquids that mix need not be equally dense, as alcohol and water show, so nothing here says that it is as dense as oil.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-08-r04-b20',
     printed: 'X) CRATONS',
     answerLetter: 'W',
@@ -773,10 +1057,36 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-08-r12-t01',
+    printed: 'Z) ALLIGATORS',
+    why: 'Alligators live in fresh water and only visit mangroves. Blue crabs, sea turtles and sea horses are all found there, so the question has no single good answer.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-08-r16-t16',
+    printed: 'TIDAL SURGES (ACCEPT: TIDAL SURGE)',
+    why: 'A tidal surge is another name for a storm surge, which comes from a storm and not from a spring tide. No standard term was found for what the question describes.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-08-r17-t21',
     printed: 'X) 3.2 BILLION BASE PAIRS',
     answerLetter: 'Y',
     why: 'The words are right and only the letter is wrong: 3.2 billion is choice Y, and choice X is 3.2 million.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-09-r01-t20',
+    printed: '1 HUMAN CELL TO 10 BACTERIAL CELLS (ACCEPT: 1:10)',
+    outdated: true,
+    why: 'A study of 2016 counted again and found about one to one: some 30 trillion human cells and 38 trillion bacteria.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-09-r03-b03',
+    printed: 'Z) 10%',
+    outdated: true,
+    why: 'Wind and solar power have grown a great deal. In 2025 renewable sources made about 24% of U.S. electricity, so Y, 30%, is closest today.',
     checked: '2026-12-24',
   },
   {
@@ -788,6 +1098,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-09-r13-t16',
+    printed: 'COAL',
+    outdated: true,
+    why: 'Coal was down to about 17% of U.S. electricity in 2025. Natural gas made the most, about 41%.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-09-r15-b11',
     printed: '1, 3, AND 4',
     answer: '1; 2; 4',
@@ -796,10 +1113,43 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-10-r02-b01',
+    printed: 'HUBBLE',
+    outdated: true,
+    why: 'The James Webb Space Telescope, launched in 2021, collects light with about 25 square meters of mirror, against about 4.5 for Hubble.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-10-r05-t15',
+    printed: '3, 2, 1 (ACCEPT: URANIUM, NATURAL GAS, COAL)',
+    outdated: true,
+    why: 'Coal has fallen behind both. In 2025 it made about 17% of U.S. electricity, nuclear power (uranium) 18% and natural gas 41%. From least to greatest it is now 1, 3, 2.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-10-r09-t04',
+    printed: 'X) HYDROPOWER',
+    answerLetter: 'Y',
+    why: 'The question asks about energy and not only electricity. Biomass (wood, ethanol and waste) gave the country about twice as much energy as hydropower, which led only in electricity.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-10-r15-t07',
     printed: 'Z) PEAT',
     answerLetter: 'Y',
     why: 'Carbon content rises as peat turns into lignite, then bituminous coal, then anthracite, which is 86 to 97% carbon. Peat has the least of the four.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-10-r16-t20',
+    printed: 'W) SECONDARY ENDOSYMBIOSIS',
+    why: 'No choice is right. Two membranes are the mark of primary endosymbiosis, when a cell took in a cyanobacterium. Secondary endosymbiosis usually leaves three or four.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-11-r01-b01',
+    printed: 'X) ONE-FOURTH',
+    why: 'No choice is right. The Energy Information Administration counts methane as 25 times as strong as carbon dioxide, not one-fourth as strong.',
     checked: '2026-12-24',
   },
   {
@@ -811,6 +1161,13 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-11-r02-t11',
+    printed: 'W) 4',
+    outdated: true,
+    why: 'Wind made about 11% of U.S. electricity in 2025, so X, 10, is closest today.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-11-r09-b16',
     printed: 'CANDELA',
     answer: 'WATT',
@@ -819,10 +1176,24 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-11-r14-t12',
+    printed: 'Z) PETROLEUM REFINING',
+    outdated: true,
+    why: 'In the EIA’s newer surveys of manufacturing, for 2018 and 2022, chemical production (W) uses the most energy.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-11-r17-t12',
     printed: 'Y) 34',
     answerLetter: 'X',
     why: 'Clouds and air turn back about 23% of the sunlight before it reaches the ground. Earth’s total of about 30% also counts the light that the ground itself reflects.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-12-r16-b15',
+    printed: '2',
+    answer: '1 AND 2',
+    why: 'Most Cepheids have less than ten times the Sun’s mass: Delta Cephei and Polaris, two well-known ones, have about five. The two can be given in either order.',
     checked: '2026-12-24',
   },
   {
@@ -872,10 +1243,25 @@ export const DOE_KEY_CORRECTIONS: DoeKeyCorrection[] = [
     checked: '2026-12-24',
   },
   {
+    id: 'doe-ms-16-r08-b16',
+    printed: '1, 2',
+    answer: 'ALL',
+    accept: ['ALL OF THEM', 'ALL THREE', '1; 2; 3', 'SOLAR FLARE; CORONAL MASS EJECTION; AURORA BOREALIS'],
+    why: 'NASA’s THEMIS satellites showed that reconnection on Earth’s night side sets off auroras too. The three can be given in any order.',
+    checked: '2026-12-24',
+  },
+  {
     id: 'doe-ms-finals-r01-t13',
     printed: 'Y) x⁶',
     answerLetter: 'X',
     why: 'Exponents add when powers are multiplied and subtract when they are divided: 8 + 4 − 2 = 10. DOE’s x⁶ divides 12 by 2 instead.',
+    checked: '2026-12-24',
+  },
+  {
+    id: 'doe-ms-finals-r02-b02',
+    printed: 'COAL, NUCLEAR, HYDROELECTRIC',
+    outdated: true,
+    why: 'Nuclear power has passed coal: in 2025 it made about 18% of U.S. electricity, coal about 17% and hydroelectric power about 6%.',
     checked: '2026-12-24',
   },
   {
@@ -908,6 +1294,7 @@ export function applyDoeKeyCorrections(round: Round, corrections: DoeKeyCorrecti
     if (q.answerRaw !== c.printed) throw misfit(`DOE's answer line is "${q.answerRaw}", not "${c.printed}"`);
     const doe = answerLine({ ...q, accept: [], reject: [] });
     const changed = !!(c.answerLetter || c.answer);
+    if (changed && c.outdated) throw misfit('an answer that is only out of date stays');
     if (c.answerLetter) {
       const choice = q.choices?.[c.answerLetter];
       if (q.format !== 'multiple_choice' || !choice || c.answerLetter === q.answerLetter) throw misfit(`it gives ${c.answerLetter}, and DOE's answer is "${doe}"`);
@@ -924,9 +1311,9 @@ export function applyDoeKeyCorrections(round: Round, corrections: DoeKeyCorrecti
     }
     q.notes = [
       ...(q.notes ?? []).filter((n) => !changed || c.keepNotes?.includes(n)),
-      changed ? `Corrected by Rebound after an AI check. DOE’s key says ${doe}. ${c.why}` : `An AI check found DOE’s answer doubtful. ${c.why}`,
+      `${changed ? `Corrected by Rebound after an AI check. DOE’s key says ${doe}.` : c.outdated ? 'DOE’s answer was right when it was printed, but an AI check found it out of date.' : 'An AI check found DOE’s answer doubtful.'} ${c.why}`,
     ];
-    q.flags = [...(q.flags ?? []).filter((f) => f !== 'mc-answer-mismatch'), changed ? 'answer-corrected' : 'answer-doubtful'];
+    q.flags = [...(q.flags ?? []).filter((f) => f !== 'mc-answer-mismatch'), changed ? 'answer-corrected' : c.outdated ? 'answer-outdated' : 'answer-doubtful'];
     applied.push(q.id);
   };
   for (const pair of round.pairs) {

@@ -12,7 +12,7 @@ Answer-key fixes from `src/core/importers/doeErrata.ts`, applied after parsing:
 
 ## Answers DOE gets wrong
 
-From `src/core/importers/doeKeys.ts`: 42 answers replaced and 3 marked doubtful, after a check by AI models (the note under each answer says so).
+From `src/core/importers/doeKeys.ts`: 49 answers replaced, 8 marked doubtful and 12 marked out of date, after a check by AI models (the note under each answer says so).
 
 - `doe-ms-01-r06-b16`: DOE ALL → MAPLE TREE; PUMPKIN (ACCEPT: MAPLE; PUMPKIN) (checked 2026-12-24)
 - `doe-ms-01-r08-b05`: DOE ALL → RADIO WAVES; X-RAYS; VISIBLE LIGHT (ACCEPT: ALL BUT CATHODE RAYS) (checked 2026-12-24)
@@ -26,37 +26,61 @@ From `src/core/importers/doeKeys.ts`: 42 answers replaced and 3 marked doubtful,
 - `doe-ms-02-r10-b24`: DOE TOMATO JUICE, PURE WATER, MILK, HOUSEHOLD LIQUID AMMONIA → TOMATO JUICE; MILK; PURE WATER; HOUSEHOLD LIQUID AMMONIA (ACCEPT: TOMATO JUICE; MILK; WATER; AMMONIA) (checked 2026-12-24)
 - `doe-ms-02-r10-b25`: DOE Y) REPEAT THE EXPERIMENT AND AVERAGE IN THE HIGH READING → X) REPEAT THE EXPERIMENT, AND IF NO OTHER READINGS ARE UNUSUALLY HIGH SHE CAN DISCARD THE INITIAL HIGH READING AS LONG AS SHE EXPLAINS WHY (checked 2026-12-24)
 - `doe-ms-03-r04-t08`: DOE LOBSTER → NEMATODE; LOBSTER (checked 2026-12-24)
+- `doe-ms-03-r06-b03`: DOE W) NORTH → Y) EAST (checked 2026-12-24)
 - `doe-ms-03-r06-t11`: DOE Z) 1 DAY → Y) 1 HOUR (checked 2026-12-24)
 - `doe-ms-03-r10-b08`: DOE y = -4x + 6 → y = -4x + 9 (checked 2026-12-24)
+- `doe-ms-03-r11-t14`: DOE PUPIL → IRIS (checked 2026-12-24)
 - `doe-ms-04-r10-b23`: DOE (-3, 1) → (1, -3) (checked 2026-12-24)
+- `doe-ms-04-r10-b25`: DOE X) PRESSURE → Z) ENERGY (checked 2026-12-24)
 - `doe-ms-04-r12-t05`: DOE ANTARCTIC ICE SHEET → ARCTIC SEA ICE (ACCEPT: ARCTIC, ARCTIC ICE, ARCTIC ICE SHEET, FLOATING SEA ICE) (checked 2026-12-24)
 - `doe-ms-04-r16-t02`: DOE IRON → HELIUM (checked 2026-12-24)
 - `doe-ms-05-r01-t20`: DOE W) SEA TURTLE → doubtful (checked 2026-12-24)
+- `doe-ms-05-r03-b20`: DOE PHOBAETICUS → out of date (checked 2026-12-24)
 - `doe-ms-05-r05-t02`: DOE Y) 45°N LATITUDE → doubtful (checked 2026-12-24)
+- `doe-ms-05-r06-t14`: DOE Y) WIND → out of date (checked 2026-12-24)
 - `doe-ms-05-r08-t09`: DOE Y) MEDIUM SAND → X) COARSE SAND (checked 2026-12-24)
 - `doe-ms-05-r13-b15`: DOE KAlSi₂O₂ → KAlSi₃O₈ (checked 2026-12-24)
+- `doe-ms-05-r15-b04`: DOE TEXAS → out of date (checked 2026-12-24)
 - `doe-ms-05-r16-t02`: DOE Z) ADHERENT JUNCTIONS → Y) TIGHT JUNCTIONS (checked 2026-12-24)
 - `doe-ms-05-r16-t08`: DOE POLAR VORTEX (ACCEPT: POLAR CELLS) → HADLEY CELL (ACCEPT: HADLEY CIRCULATION, POLAR CELLS) (checked 2026-12-24)
+- `doe-ms-06-r13-t09`: DOE W) X-RAYS → doubtful (checked 2026-12-24)
 - `doe-ms-06-r17-b24`: DOE Y) THERE ARE INFINITELY MANY SUCH VALUES OF b → X) THERE IS EXACTLY ONE SUCH VALUE OF b (checked 2026-12-24)
 - `doe-ms-06-r17-t08`: DOE W) BARCHAN → X) TRANSVERSE (checked 2026-12-24)
 - `doe-ms-07-r06-t01`: DOE Z) ROBERT BOYLE → Y) ROGER BACON (checked 2026-12-24)
+- `doe-ms-07-r11-b24`: DOE Y) IN 2009, THE DAM WAS DAMAGED BY A STORM, TEMPORARILY BLACKING OUT THE ENTIRE COUNTRY OF PARAGUAY → out of date (checked 2026-12-24)
+- `doe-ms-07-r12-t17`: DOE Y) BOWLINIUM IS LESS DENSE THAN WATER AND AS DENSE AS OIL → W) BOWLINIUM IS LESS DENSE THAN WATER (checked 2026-12-24)
 - `doe-ms-08-r04-b20`: DOE X) CRATONS → W) SHIELDS (checked 2026-12-24)
 - `doe-ms-08-r08-b05`: DOE X) THE BACTERIUM RHIZOBIUM INFECTING THE ROOTS OF A PEANUT PLANT → doubtful (checked 2026-12-24)
 - `doe-ms-08-r10-b14`: DOE SPRING TIDE → NEAP TIDE (ACCEPT: NEAP) (checked 2026-12-24)
+- `doe-ms-08-r12-t01`: DOE Z) ALLIGATORS → doubtful (checked 2026-12-24)
+- `doe-ms-08-r16-t16`: DOE TIDAL SURGES (ACCEPT: TIDAL SURGE) → doubtful (checked 2026-12-24)
 - `doe-ms-08-r17-t21`: DOE X) 3.2 BILLION BASE PAIRS → Y) 3.2 BILLION BASE PAIRS (checked 2026-12-24)
+- `doe-ms-09-r01-t20`: DOE 1 HUMAN CELL TO 10 BACTERIAL CELLS (ACCEPT: 1:10) → out of date (checked 2026-12-24)
+- `doe-ms-09-r03-b03`: DOE Z) 10% → out of date (checked 2026-12-24)
 - `doe-ms-09-r03-t17`: DOE CONTINENTAL DRIFT → PLATE TECTONICS (ACCEPT: THEORY OF PLATE TECTONICS, PLATE TECTONIC THEORY) (checked 2026-12-24)
+- `doe-ms-09-r13-t16`: DOE COAL → out of date (checked 2026-12-24)
 - `doe-ms-09-r15-b11`: DOE 1, 3, AND 4 → 1; 2; 4 (ACCEPT: VALINE; ISOLEUCINE; PHENYLALANINE) (checked 2026-12-24)
+- `doe-ms-10-r02-b01`: DOE HUBBLE → out of date (checked 2026-12-24)
+- `doe-ms-10-r05-t15`: DOE 3, 2, 1 (ACCEPT: URANIUM, NATURAL GAS, COAL) → out of date (checked 2026-12-24)
+- `doe-ms-10-r09-t04`: DOE X) HYDROPOWER → Y) BIOMASS (checked 2026-12-24)
 - `doe-ms-10-r15-t07`: DOE Z) PEAT → Y) ANTHRACITE (checked 2026-12-24)
+- `doe-ms-10-r16-t20`: DOE W) SECONDARY ENDOSYMBIOSIS → doubtful (checked 2026-12-24)
+- `doe-ms-11-r01-b01`: DOE X) ONE-FOURTH → doubtful (checked 2026-12-24)
 - `doe-ms-11-r02-b18`: DOE 2, 3, 4 (ACCEPT: ARKOSE, SHALE, QUARTZ SANDSTONE) → 3 AND 4 (ACCEPT: SHALE AND QUARTZ SANDSTONE) (checked 2026-12-24)
+- `doe-ms-11-r02-t11`: DOE W) 4 → out of date (checked 2026-12-24)
 - `doe-ms-11-r09-b16`: DOE CANDELA → WATT (ACCEPT: W, JOULE PER SECOND) (checked 2026-12-24)
+- `doe-ms-11-r14-t12`: DOE Z) PETROLEUM REFINING → out of date (checked 2026-12-24)
 - `doe-ms-11-r17-t12`: DOE Y) 34 → X) 23 (checked 2026-12-24)
+- `doe-ms-12-r16-b15`: DOE 2 → 1 AND 2 (checked 2026-12-24)
 - `doe-ms-13-r13-b06`: DOE 1 → NONE (ACCEPT: NONE OF THEM, ZERO) (checked 2026-12-24)
 - `doe-ms-13-r16-t03`: DOE X) 2 TO 1 → W) 1 TO 1 (checked 2026-12-24)
 - `doe-ms-13-r17-b09`: DOE 1, 3, 2 → 3; 1; 2 (ACCEPT: BOROSILICATE GLASS; COPPER; NITROGEN GAS, BOROSILICATE GLASS; COPPER; NITROGEN, GLASS; COPPER; NITROGEN) (checked 2026-12-24)
 - `doe-ms-14-r01-t11`: DOE 2 2/3 (ACCEPT: 8/3) → 4 1/6 (ACCEPT: 25/6) (checked 2026-12-24)
 - `doe-ms-14-r16-b11`: DOE 10,278 → 10,269 (checked 2026-12-24)
 - `doe-ms-16-r06-t17`: DOE (NH₄)SO₄ → (NH₄)₂SO₄ (ACCEPT: H₈N₂O₄S, N₂H₈SO₄) (checked 2026-12-24)
+- `doe-ms-16-r08-b16`: DOE 1, 2 → ALL (ACCEPT: ALL OF THEM, ALL THREE, 1; 2; 3, SOLAR FLARE; CORONAL MASS EJECTION; AURORA BOREALIS) (checked 2026-12-24)
 - `doe-ms-finals-r01-t13`: DOE Y) x⁶ → X) x¹⁰ (checked 2026-12-24)
+- `doe-ms-finals-r02-b02`: DOE COAL, NUCLEAR, HYDROELECTRIC → out of date (checked 2026-12-24)
 - `doe-ms-finals-r02-t24`: DOE PULMONARY VEIN → AORTA (checked 2026-12-24)
 - `doe-ms-finals-r03-t18`: DOE 1000 → 900 (checked 2026-12-24)
 
@@ -72,21 +96,21 @@ Totals: 250 of 250 round PDFs parsed, 5848 toss-ups, 5848 bonuses, 11690 questio
 |---|---|---|---|---|---|---|---|
 | doe-ms-01 | 2009 | 18/18 | 450/450 | 450/450 | 100.0% | 48 | 44 |
 | doe-ms-02 | 2008 | 10/10 | 250/250 | 250/250 | 99.2% | 33 | 24 |
-| doe-ms-03 | 2007 | 15/15 | 374/375 | 374/375 | 99.7% | 31 | 29 |
-| doe-ms-04 | 2010 | 17/17 | 425/425 | 425/425 | 100.0% | 45 | 66 |
-| doe-ms-05 | 2011 | 16/16 | 400/400 | 400/400 | 100.0% | 17 | 9 |
-| doe-ms-06 | 2012 | 17/17 | 425/425 | 425/425 | 100.0% | 30 | 32 |
-| doe-ms-07 | 2013 | 15/15 | 375/375 | 375/375 | 100.0% | 17 | 15 |
-| doe-ms-08 | 2014 | 17/17 | 391/391 | 391/391 | 100.0% | 14 | 8 |
-| doe-ms-09 | 2015 | 17/17 | 391/391 | 391/391 | 99.9% | 4 | 2 |
-| doe-ms-10 | 2016 | 17/17 | 391/391 | 391/391 | 100.0% | 2 | 1 |
-| doe-ms-11 | 2017 | 17/17 | 391/391 | 391/391 | 100.0% | 7 | 5 |
-| doe-ms-12 | 2018 | 17/17 | 391/391 | 391/391 | 100.0% | 1 | 1 |
+| doe-ms-03 | 2007 | 15/15 | 374/375 | 374/375 | 99.7% | 33 | 29 |
+| doe-ms-04 | 2010 | 17/17 | 425/425 | 425/425 | 100.0% | 46 | 66 |
+| doe-ms-05 | 2011 | 16/16 | 400/400 | 400/400 | 100.0% | 20 | 9 |
+| doe-ms-06 | 2012 | 17/17 | 425/425 | 425/425 | 100.0% | 31 | 32 |
+| doe-ms-07 | 2013 | 15/15 | 375/375 | 375/375 | 100.0% | 19 | 15 |
+| doe-ms-08 | 2014 | 17/17 | 391/391 | 391/391 | 100.0% | 16 | 8 |
+| doe-ms-09 | 2015 | 17/17 | 391/391 | 391/391 | 99.9% | 7 | 2 |
+| doe-ms-10 | 2016 | 17/17 | 391/391 | 391/391 | 100.0% | 6 | 1 |
+| doe-ms-11 | 2017 | 17/17 | 391/391 | 391/391 | 100.0% | 10 | 5 |
+| doe-ms-12 | 2018 | 17/17 | 391/391 | 391/391 | 100.0% | 2 | 1 |
 | doe-ms-13 | 2019 | 17/17 | 391/391 | 391/391 | 100.0% | 3 | 0 |
 | doe-ms-14 | 2020 | 17/17 | 391/391 | 391/391 | 100.0% | 2 | 0 |
 | doe-ms-15 | 2021 | 10/10 | 150/150 | 150/150 | 100.0% | 0 | 0 |
-| doe-ms-16 | 2022 | 9/9 | 162/162 | 162/162 | 100.0% | 2 | 21 |
-| doe-ms-finals | – | 4/4 | 100/100 | 100/100 | 99.5% | 13 | 13 |
+| doe-ms-16 | 2022 | 9/9 | 162/162 | 162/162 | 100.0% | 3 | 21 |
+| doe-ms-finals | – | 4/4 | 100/100 | 100/100 | 99.5% | 14 | 13 |
 
 ### Where the sets come from
 
@@ -210,13 +234,13 @@ Moved to the other subject than the label:
 
 Topics, concepts and Energy cross-subjects come from the rule-based tagger in `src/core/tagging.ts` (weighted keyword rules per topic; no network, no AI) and the subject map in `src/core/taxonomy.ts`. A question gets no topic rather than a guess when no rule scores high enough; legacy subjects (1384 General Science and 214 Physical Science questions) get none. Questions per topic are also in `public/data/doe/catalog-ms.json`.
 
-Coverage: 9502 of 10098 core-subject questions have a topic (94.1%).
+Coverage: 9503 of 10098 core-subject questions have a topic (94.1%).
 
 | Subject | Questions | With a topic | Untagged | Coverage |
 |---|---|---|---|---|
 | Biology | 2272 | 2197 | 75 | 96.7% |
 | Chemistry | 836 | 763 | 73 | 91.3% |
-| Earth and Space | 2258 | 2179 | 79 | 96.5% |
+| Earth and Space | 2258 | 2180 | 78 | 96.5% |
 | Energy | 1216 | 1099 | 117 | 90.4% |
 | Math | 2278 | 2056 | 222 | 90.3% |
 | Physics | 1238 | 1208 | 30 | 97.6% |
@@ -254,7 +278,7 @@ Coverage: 9502 of 10098 core-subject questions have a topic (94.1%).
 | Earth and Space | Earth's interior (`earth_space.earth-interior`) | 87 | 3.9% | – |
 | Earth and Space | Surface processes and hydrology (`earth_space.surface-hydrology`) | 258 | 11.4% | – |
 | Earth and Space | Geologic time and fossils (`earth_space.geologic-time-fossils`) | 111 | 4.9% | – |
-| Earth and Space | Meteorology and climate (`earth_space.meteorology-climate`) | 328 | 14.5% | 302 |
+| Earth and Space | Meteorology and climate (`earth_space.meteorology-climate`) | 329 | 14.6% | 303 |
 | Earth and Space | Oceanography (`earth_space.oceanography`) | 212 | 9.4% | – |
 | Earth and Space | Solar system (`earth_space.solar-system`) | 323 | 14.3% | 314 |
 | Earth and Space | Stars (`earth_space.stars`) | 194 | 8.6% | – |
@@ -280,10 +304,10 @@ Coverage: 9502 of 10098 core-subject questions have a topic (94.1%).
 | Math | Statistics (`math.statistics`) | 75 | 3.3% | – |
 | Math | Number theory (`math.number-theory`) | 228 | 10.0% | – |
 | Physics | Kinematics and forces (`physics.kinematics-forces`) | 246 | 19.9% | 229 |
-| Physics | Work, energy and momentum (`physics.work-energy-momentum`) | 129 | 10.4% | – |
+| Physics | Work, energy and momentum (`physics.work-energy-momentum`) | 128 | 10.3% | – |
 | Physics | Rotation and gravitation (`physics.rotation-gravitation`) | 82 | 6.6% | – |
 | Physics | Oscillations, waves and sound (`physics.waves-sound`) | 124 | 10.0% | – |
-| Physics | Optics (`physics.optics`) | 82 | 6.6% | – |
+| Physics | Optics (`physics.optics`) | 83 | 6.7% | – |
 | Physics | Thermodynamics (`physics.thermodynamics`) | 121 | 9.8% | – |
 | Physics | Electrostatics and circuits (`physics.electrostatics-circuits`) | 126 | 10.2% | 122 |
 | Physics | Magnetism and induction (`physics.magnetism-induction`) | 43 | 3.5% | – |
@@ -303,7 +327,7 @@ Concept lists exist for the most frequent topics of each subject; a question get
 - **Kinematics and forces** (229 of 246 questions with a concept): Motion in one dimension 110; Projectile motion 26; Vectors and relative motion 17; Newton's laws 91; Friction 45; Inclines, pulleys and tension 20; Static equilibrium 9; Elasticity and materials 6
 - **Electrostatics and circuits** (122 of 126 questions with a concept): Charge and Coulomb's law 22; Electric fields and Gauss's law 14; Electric potential and potential energy 20; Capacitors and dielectrics 12; Current, resistance and Ohm's law 73; Series and parallel circuits 22; Electric power and energy 27; RC and AC circuits 5; Meters, batteries and circuit components 25
 - **Minerals and rocks** (334 of 339 questions with a concept): Mineral identification 124; Silicate minerals 83; Carbonates, oxides and other non-silicates 89; Igneous rocks 106; Sedimentary rocks 101; Metamorphic rocks 43; The rock cycle 7; Crystal systems and structure 20; Ores and gems 21
-- **Meteorology and climate** (302 of 328 questions with a concept): Layers and composition of the atmosphere 68; Clouds and precipitation 63; Humidity, lapse rates and stability 31; Air masses and fronts 15; Thunderstorms, tornadoes and hurricanes 54; Winds and global circulation 78; Greenhouse effect and climate change 44; Climate zones and classification 30; El Niño and climate oscillations 9; Weather instruments and forecasting 26; Ice ages and past climates 2
+- **Meteorology and climate** (303 of 329 questions with a concept): Layers and composition of the atmosphere 68; Clouds and precipitation 63; Humidity, lapse rates and stability 31; Air masses and fronts 15; Thunderstorms, tornadoes and hurricanes 54; Winds and global circulation 78; Greenhouse effect and climate change 44; Climate zones and classification 31; El Niño and climate oscillations 9; Weather instruments and forecasting 26; Ice ages and past climates 2
 - **Solar system** (314 of 323 questions with a concept): Terrestrial planets 78; Giant planets and rings 78; Moons of the planets 39; Earth's Moon, phases and eclipses 65; Asteroids, comets and meteors 59; Pluto and dwarf planets 7; Orbits and Kepler's laws 61; Formation of the solar system 2; Space missions 31; Seasons and Earth's motions 25; Magnetospheres and aurorae 18
 - **Fossil fuels** (133 of 143 questions with a concept): Coal 45; Crude oil and refining 36; Natural gas and methane hydrates 50; Fracking, shale and oil sands 11; Formation, reservoirs and extraction 10; Gasoline, diesel and fuel properties 23; Emissions and pollution control 16; Carbon capture and sequestration 6
 - **DOE labs, facilities and research programs** (331 of 363 questions with a concept): Particle and nuclear physics research 72; Materials and condensed matter research 88; Chemistry and catalysis research 113; Biology, genomics and bioenergy research 113; Earth, environment and climate research 24; Astrophysics and cosmology research 16; Fusion and plasma research 15; Supercomputing and quantum computing 31; Light sources, neutron sources and accelerators 66; The national labs and their history 2
@@ -333,12 +357,13 @@ The hand-labelled samples in `scripts/doe/topic-eval.json` are high school quest
 |---|---|---|
 | possible-lost-formatting | 121 | an equation, special symbol or inline image may not have survived text extraction; check the PDF |
 | text-corrected | 71 | math symbols lost in text extraction were restored by a reviewed correction (DOE_TEXT_FIXES in src/core/importers/doeErrata.ts) |
-| answer-corrected | 42 | DOE's answer is wrong and was replaced (src/core/importers/doeKeys.ts; see the note on the question) |
+| answer-corrected | 49 | DOE's answer is wrong and was replaced (src/core/importers/doeKeys.ts; see the note on the question) |
 | number-mismatch | 12 | printed question number out of sequence |
+| answer-outdated | 12 | DOE's answer was kept: it was right when printed and is not any more (src/core/importers/doeKeys.ts; see the note on the question) |
+| answer-doubtful | 8 | DOE's answer was kept, but no answer is clearly right (src/core/importers/doeKeys.ts; see the note on the question) |
 | type-unknown | 6 | Short Answer / Multiple Choice not printed (format guessed) |
 | type-mismatch | 6 | printed type contradicts the layout (format follows the layout) |
 | erratum | 5 | a reviewed correction from src/core/importers/doeErrata.ts was applied (see the note on the question) |
-| answer-doubtful | 3 | DOE's answer was kept, but no answer is clearly right (src/core/importers/doeKeys.ts; see the note on the question) |
 | image-not-extracted | 2 | the PDF draws an image (often an equation) inside the question |
 | mc-answer-mismatch | 1 | the answer text differs from the option it names |
 | choices-missing | 1 | multiple choice without all four options |
@@ -590,12 +615,12 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 3 | ROUND 3 | Sample-Set-3_Round-3C-MS.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 4 | ROUND 4 | Sample-Set-3_Round-4C-MS.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 5 | ROUND 5 | Sample-Set-3_Round-5C-MS.pdf | 13 | 25/25 | 25/25 | 0 |  |
-| Round 6 | ROUND 6 | Sample-Set-3_Round-6C-MS.pdf | 13 | 25/25 | 25/25 | 3 |  |
+| Round 6 | ROUND 6 | Sample-Set-3_Round-6C-MS.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 7 | ROUND 7 | Sample-Set-3_Round-7C-MS.pdf | 13 | 24/25 | 24/25 | 1 | **expected 25**; 1 stray line(s) |
 | Round 8 | ROUND 9 | Sample-Set-3_Round-8C-MS.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 9 | ROUND 11 | Sample-Set-3_Round-9C-MS.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 10 | ROUND 12 | Sample-Set-3_Round-10C-MS.pdf | 13 | 25/25 | 25/25 | 3 |  |
-| Round 11 | ROUND 13 | Sample-Set-3_Round-11C-MS.pdf | 13 | 25/25 | 25/25 | 3 |  |
+| Round 11 | ROUND 13 | Sample-Set-3_Round-11C-MS.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 12 | ROUND 14 | Sample-Set-3_Round-12C-MS.pdf | 13 | 25/25 | 25/25 | 3 |  |
 | Round 13 | ROUND 15 | Sample-Set-3_Round-13C-MS.pdf | 13 | 25/25 | 25/25 | 3 |  |
 | Round 14 | ROUND 16 | Sample-Set-3_Round-14C-MS.pdf | 13 | 25/25 | 25/25 | 1 |  |
@@ -614,7 +639,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 7 | ROUND 7 | Sample-Set-4_Round7.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 8 | ROUND 8 | Sample-Set-4_Round8.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 9 | ROUND 9 | Sample-Set-4_Round9.pdf | 13 | 25/25 | 25/25 | 0 |  |
-| Round 10 | ROUND 10 | Sample-Set-4_Round10.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 10 | ROUND 10 | Sample-Set-4_Round10.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 11 | ROUND 11 | Sample-Set-4_Round11.pdf | 13 | 25/25 | 25/25 | 3 |  |
 | Round 12 | ROUND 12 | Sample-Set-4_Round12.pdf | 13 | 25/25 | 25/25 | 5 |  |
 | Round 13 | ROUND 13 | Sample-Set-4_Round13.pdf | 13 | 25/25 | 25/25 | 6 |  |
@@ -629,10 +654,10 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 |---|---|---|---|---|---|---|---|
 | Round 1 | ROUND 1 | Sample-Set-5_Round1.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 2 | ROUND 2 | Sample-Set-5_Round2.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 3 | ROUND 3 | Sample-Set-5_Round3.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 3 | ROUND 3 | Sample-Set-5_Round3.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 4 | ROUND 4 | Sample-Set-5_Round4.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 5 | ROUND 5 | Sample-Set-5_Round5.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 6 | ROUND 6 | Sample-Set-5_Round6.pdf | 13 | 25/25 | 25/25 | 0 |  |
+| Round 6 | ROUND 6 | Sample-Set-5_Round6.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 7 | ROUND 7 | Sample-Set-5_Round7.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 8 | ROUND 8 | Sample-Set-5_Round8.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 9 | ROUND 9 | Sample-Set-5_Round9.pdf | 13 | 25/25 | 25/25 | 0 |  |
@@ -641,7 +666,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 12 | ROUND 12 | Sample-Set-5_Round12.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 13 | ROUND 13 | Sample-Set-5_Round13.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 14 | ROUND 14 | Sample-Set-5_Round14.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 15 | ROUND 15 | Sample-Set-5_Round15.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 15 | ROUND 15 | Sample-Set-5_Round15.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 16 | ROUND 16 | Sample-Set-5_Round16.pdf | 13 | 25/25 | 25/25 | 4 |  |
 
 ### doe-ms-06 (2012)
@@ -660,7 +685,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 10 | ROUND 10 | Sample-Set-6_Round10.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 11 | ROUND 11 | Sample-Set-6_Round11.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 12 | ROUND 12 | Sample-Set-6_Round12.pdf | 13 | 25/25 | 25/25 | 2 |  |
-| Round 13 | ROUND 13 | Sample-Set-6_Round13.pdf | 13 | 25/25 | 25/25 | 0 |  |
+| Round 13 | ROUND 13 | Sample-Set-6_Round13.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 14 | ROUND 14 | Sample-Set-6_Round14.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 15 | ROUND 15 | Sample-Set-6_Round15.pdf | 13 | 25/25 | 25/25 | 3 |  |
 | Round 16 | ROUND 16 | Sample-Set-6_Round16.pdf | 13 | 25/25 | 25/25 | 3 |  |
@@ -680,8 +705,8 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 8 | ROUND 8 | Sample-Set-7_MS_Round-8.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 9 | ROUND 9 | Sample-Set-7_MS_Round-9.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 10 | ROUND 10 | Sample-Set-7_MS_Round-10.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 11 | DOUBLE ELIMINATION – ROUND 3 | Sample-Set-7_MS_Round-11.pdf | 13 | 25/25 | 25/25 | 5 |  |
-| Round 12 | ROUND 12 | Sample-Set-7_MS_Round-12.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 11 | DOUBLE ELIMINATION – ROUND 3 | Sample-Set-7_MS_Round-11.pdf | 13 | 25/25 | 25/25 | 6 |  |
+| Round 12 | ROUND 12 | Sample-Set-7_MS_Round-12.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 13 | ROUND 13 | Sample-Set-7_MS_Round-13.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 14 | ROUND 14 | Sample-Set-7_MS_Round-14.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 15 | ROUND 15 | Sample-Set-7_MS_Round-15.pdf | 13 | 25/25 | 25/25 | 1 |  |
@@ -701,20 +726,20 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 9 | ROUND 9A | Sample-Set-8_Round-9-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 10 | ROUND 10A | Sample-Set-8_Round-10-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 11 | ROUND 11A | Sample-Set-8_Round-11-A.pdf | 12 | 23/23 | 23/23 | 2 | 1 stray line(s) |
-| Round 12 | ROUND 12A | Sample-Set-8_Round-12-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 12 | ROUND 12A | Sample-Set-8_Round-12-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 13 | ROUND 13A | Sample-Set-8_Round-13-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 14 | ROUND 14A | Sample-Set-8_Round-14-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 15 | ROUND 15A | Sample-Set-8_Round-15-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
-| Round 16 | ROUND 16A | Sample-Set-8_Round-16-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 16 | ROUND 16A | Sample-Set-8_Round-16-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 17 | ROUND 17A | Sample-Set-8_Round-17-A.pdf | 12 | 23/23 | 23/23 | 3 |  |
 
 ### doe-ms-09 (2015)
 
 | Round | Printed header | File | Pages | Toss-ups | Bonuses | Flagged | Note |
 |---|---|---|---|---|---|---|---|
-| Round 1 | ROUND 1A | Sample-Set-9_RegionalMS_1.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 1 | ROUND 1A | Sample-Set-9_RegionalMS_1.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 2 | ROUND 2A | Sample-Set-9_RegionalMS_2.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 3 | ROUND 3A | Sample-Set-9_RegionalMS_3A.pdf | 12 | 23/23 | 23/23 | 1 |  |
+| Round 3 | ROUND 3A | Sample-Set-9_RegionalMS_3A.pdf | 12 | 23/23 | 23/23 | 2 |  |
 | Round 4 | ROUND 4A | Sample-Set-9_RegionalMS_4A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 5 | ROUND 5A | Sample-Set-9_RegionalMS_5A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 6 | ROUND 6A | Sample-Set-9_RegionalMS_6A.pdf | 12 | 23/23 | 23/23 | 0 |  |
@@ -724,7 +749,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 10 | ROUND 10A | Sample-Set-9_RegionalMS_10A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 11 | ROUND 11A | Sample-Set-9_RegionalMS_11A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 12 | ROUND 12A | Sample-Set-9_RegionalMS_12A.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 13 | ROUND 13A | Sample-Set-9_RegionalMS_13A.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 13 | ROUND 13A | Sample-Set-9_RegionalMS_13A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 14 | ROUND 14A | Sample-Set-9_RegionalMS_14A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 15 | ROUND 15A | Sample-Set-9_RegionalMS_15A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 16 | ROUND 16A | Sample-Set-9_RegionalMS_16A.pdf | 12 | 23/23 | 23/23 | 0 |  |
@@ -735,29 +760,29 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round | Printed header | File | Pages | Toss-ups | Bonuses | Flagged | Note |
 |---|---|---|---|---|---|---|---|
 | Round 1 | ROUND 1 | Sample-Set-10_1A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 2 | ROUND 2 | Sample-Set-10_2A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 2 | ROUND 2 | Sample-Set-10_2A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 3 | ROUND 3A | Sample-Set-10_3A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 4 | ROUND 4A | Sample-Set-10_4A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 5 | ROUND 5A | Sample-Set-10_5A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 5 | ROUND 5A | Sample-Set-10_5A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 6 | ROUND 6A | Sample-Set-10_6A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 7 | ROUND 7A | Sample-Set-10_7A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 8 | ROUND 8A | Sample-Set-10_8A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 9 | ROUND 9A | Sample-Set-10_9A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 9 | ROUND 9A | Sample-Set-10_9A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 10 | ROUND 10A | Sample-Set-10_10A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 11 | ROUND 11A | Sample-Set-10_11A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 12 | ROUND 12A | Sample-Set-10_12A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 13 | ROUND 13A | Sample-Set-10_13A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 14 | ROUND 14A | Sample-Set-10_14A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 15 | ROUND 15A | Sample-Set-10_15A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
-| Round 16 | ROUND 16A | Sample-Set-10_16A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 16 | ROUND 16A | Sample-Set-10_16A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 17 | ROUND 17A | Sample-Set-10_17A_MS_Reg_2016.pdf | 12 | 23/23 | 23/23 | 0 |  |
 
 ### doe-ms-11 (2017)
 
 | Round | Printed header | File | Pages | Toss-ups | Bonuses | Flagged | Note |
 |---|---|---|---|---|---|---|---|
-| Round 1 | ROUND 1 | Sample-set-11_MS_1.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 2 | ROUND 2 | Sample-set-11_MS_2.pdf | 12 | 23/23 | 23/23 | 1 |  |
+| Round 1 | ROUND 1 | Sample-set-11_MS_1.pdf | 12 | 23/23 | 23/23 | 1 |  |
+| Round 2 | ROUND 2 | Sample-set-11_MS_2.pdf | 12 | 23/23 | 23/23 | 2 |  |
 | Round 3 | ROUND 3A | Sample-set-11_MS_3A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 4 | ROUND 4A | Sample-set-11_MS_4A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 5 | ROUND 5A | Sample-set-11_MS_5A.pdf | 12 | 23/23 | 23/23 | 0 |  |
@@ -769,7 +794,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 11 | ROUND 11A | Sample-set-11_MS_11A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 12 | ROUND 12A | Sample-set-11_MS_12A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 13 | ROUND 13A | Sample-set-11_MS_13A.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 14 | ROUND 14A | Sample-set-11_MS_14A.pdf | 12 | 23/23 | 23/23 | 4 |  |
+| Round 14 | ROUND 14A | Sample-set-11_MS_14A.pdf | 12 | 23/23 | 23/23 | 5 |  |
 | Round 15 | ROUND 15A | Sample-set-11_MS_15A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 16 | ROUND 16A | Sample-set-11_MS_16A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 17 | ROUND 17A | Sample-set-11_MS_17A.pdf | 12 | 23/23 | 23/23 | 1 |  |
@@ -793,7 +818,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 13 | MIDDLE SCHOOL - ROUND 13A | Sample-Set-12_MSRound-13.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 14 | MIDDLE SCHOOL - ROUND 14A | Sample-Set-12_MSRound-14.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 15 | MIDDLE SCHOOL - ROUND 15A | Sample-Set-12_MSRound-15.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 16 | MIDDLE SCHOOL - ROUND 16A | Sample-Set-12_MSRound-16.pdf | 12 | 23/23 | 23/23 | 0 |  |
+| Round 16 | MIDDLE SCHOOL - ROUND 16A | Sample-Set-12_MSRound-16.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 17 | MIDDLE SCHOOL - ROUND 17A | Sample-Set-12_MSRound-17.pdf | 12 | 23/23 | 23/23 | 0 |  |
 
 ### doe-ms-13 (2019)
@@ -866,7 +891,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 5 |  | Sample-Set-16_2022-MS-5.pdf | 18 | 18/18 | 18/18 | 0 |  |
 | Round 6 |  | Sample-Set-16_2022-MS-6.pdf | 18 | 18/18 | 18/18 | 1 |  |
 | Round 7 |  | Sample-Set-16_2022-MS-7.pdf | 18 | 18/18 | 18/18 | 0 | 5 stray line(s) |
-| Round 8 |  | Sample-Set-16_2022-MS-8.pdf | 18 | 18/18 | 18/18 | 0 |  |
+| Round 8 |  | Sample-Set-16_2022-MS-8.pdf | 18 | 18/18 | 18/18 | 1 |  |
 | Round 9 |  | Sample-Set-16_2022-MS-9.pdf | 18 | 18/18 | 18/18 | 0 |  |
 
 ### doe-ms-finals
@@ -874,7 +899,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round | Printed header | File | Pages | Toss-ups | Bonuses | Flagged | Note |
 |---|---|---|---|---|---|---|---|
 | Round Robin Round 2 | ROUND ROBIN 2 | Sample-Rounds_rr2_for_web.pdf | 13 | 25/25 | 25/25 | 4 | 1 stray line(s) |
-| Round Robin Round 5 | ROUND ROBIN 5 | Sample-Rounds_rr5_for_web.pdf | 13 | 25/25 | 25/25 | 6 |  |
+| Round Robin Round 5 | ROUND ROBIN 5 | Sample-Rounds_rr5_for_web.pdf | 13 | 25/25 | 25/25 | 7 |  |
 | Double Elimination Round 1 | DOUBLE ELIMINATION ROUND 1 | Sample-Rounds_de1_for_web.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Double Elimination Round 3 | DOUBLE ELIMINATION ROUND 3 | Sample-Rounds_de3_for_web.pdf | 13 | 25/25 | 25/25 | 1 |  |
 

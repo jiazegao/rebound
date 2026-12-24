@@ -307,12 +307,15 @@ describe.skipIf(!built)('topics in the generated library', () => {
 
   it('stores tags that match the current rules (rebuild with npm run data:build after editing them)', () => {
     const stale: string[] = [];
+    // Where a corrected answer would move a question to another topic, the build keeps the one DOE's own words give.
+    const kept: string[] = [];
     for (const q of questions) {
       const t = tagQuestion(q);
       const same = q.topic === t.topic && JSON.stringify(q.concepts ?? []) === JSON.stringify(t.concepts) && q.crossSubject === t.crossSubject;
-      if (!same) stale.push(q.id);
+      if (!same) (q.topic !== t.topic && q.flags?.includes('answer-corrected') ? kept : stale).push(q.id);
     }
     expect(stale.slice(0, 10)).toEqual([]);
+    expect(kept.length).toBeLessThan(10);
   });
 
   it('keeps topics, concepts and cross-subjects consistent', () => {
