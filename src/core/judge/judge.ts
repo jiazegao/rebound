@@ -6,6 +6,7 @@
  * different form comes back as "review", and the player decides with one key.
  */
 import { LETTERS, type Letter, type Question } from '../schema';
+import { asksForAll, listedChoices, pickOf, type Compare } from './choices';
 import { editDistance, normalizeText, samePhrase, stripPronunciation, toPlain } from './normalize';
 import { parseIntegerList, parseNumber, sameValue } from './numbers';
 
@@ -67,8 +68,6 @@ const PERSON_STEM =
   /\b(?:who|whom|whose)\b|\bwhat (?:\w+ )?(?:scientist|chemist|physicist|biologist|mathematician|astronomer|geologist|naturalist|inventor|engineer|physician|person|explorer|philosopher|physiologist|geneticist|botanist|zoologist)\b/i;
 /** Parenthesised notes that are not part of the answer: "(in any order)", "(Solution: …)". */
 const NOTE_PAREN = /\(\s*(?:solution|in any order|any order|either order|must|note|hint)[^)]*\)/gi;
-const ORDERED_STEM = /\b(order|rank|arrange|sequence|respectively)\b/i;
-const IDENTIFY_ALL_STEM = /\b(identify all|all of the following|which of the following)\b/i;
 
 const correct = (reason = 'Correct', matched?: string): JudgeResult => ({ verdict: 'correct', reason, matched });
 const incorrect = (reason: string, matched?: string): JudgeResult => ({ verdict: 'incorrect', reason, matched });
@@ -93,7 +92,10 @@ function splitParts(text: string): string[] {
 
 interface Candidate {
   text: string;
+  /** Its parts as DOE's line separates them: with semicolons, or else with one AND. */
   parts: string[];
+  /** Its parts cut at commas too: "KEROSENE, WOOD, AND COAL" has three. Empty when that would cut up something else. */
+  list: string[];
 }
 
 /** Pull "(ACCEPT: …)" / "(DO NOT ACCEPT: …)" clauses out of an answer, in case the importer left any in. */
@@ -126,15 +128,22 @@ function expandOptional(text: string): string[] {
 }
 
 function answerCandidates(q: JudgeInput): { candidates: Candidate[]; rejects: string[]; anyOrder: boolean } {
-  const anyOrder = /\b(?:any|either) order\b/i.test(`${q.answerRaw ?? ''} ${q.answer} ${(q.notes ?? []).join(' ')}`);
+  const anyOrder = asksForAll(q.stem) || /\b(?:any|either) order\b/i.test(`${q.answerRaw ?? ''} ${q.answer} ${(q.notes ?? []).join(' ')}`);
   const { main, accept, reject } = splitAnswerText(q.answer);
   const strip = (s: string) => s.replace(NOTE_PAREN, ' ').trim();
   const sources = [strip(main), ...q.accept.map(strip), ...accept.map(strip)];
   // Keep each full answer as well as its OR-alternatives: "4 OR −2" may be read either way.
   const raw = sources.flatMap((s) => [s, ...splitAlternatives(s)]);
-  const texts = [...new Set(raw.flatMap(expandOptional).map((s) => stripPronunciation(s).replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  const candidates = new Map<string, Candidate>();
+  for (const s of raw.map((s) => stripPronunciation(s).replace(/\s+/g, ' ').trim()))
+    for (const text of expandOptional(s)) {
+      if (!text || candidates.has(text)) continue;
+      // Without its brackets, the point "(1, 2)" would pass for two answers.
+      const cut = text !== s && /[([][^()[\]]*,[^()[\]]*[)\]]/.test(s) ? [] : listParts(text);
+      candidates.set(text, { text, parts: splitParts(text), list: inTwoForms(cut) ? [] : cut });
+    }
   const rejects = [...q.reject.flatMap(splitAlternatives), ...reject];
-  return { candidates: texts.map((text) => ({ text, parts: splitParts(text) })), rejects, anyOrder };
+  return { candidates: [...candidates.values()], rejects, anyOrder };
 }
 
 /* ---------------- matching helpers ---------------- */
@@ -161,6 +170,8 @@ function strictMatch(response: string, candidate: string): boolean {
   return Boolean(r && c && (r === c || r.replace(/\s+/g, '') === c.replace(/\s+/g, '')));
 }
 
+const labelOf = (part: string) => (part.includes('=') ? normalizeText(part.split('=')[0]!) : '');
+
 /** One part of a multi-part answer; the key part may be labelled ("LARGEST = Rb⁺") or have lower-case "or" alternatives. */
 function partMatches(response: string, keyPart: string): boolean {
   const responseValue = response.includes('=') ? response.split('=').pop()!.trim() : response;
@@ -169,24 +180,55 @@ function partMatches(response: string, keyPart: string): boolean {
     if (textMatches(response, alt) || textMatches(response, value) || textMatches(responseValue, value)) return true;
     const r = parseNumber(responseValue);
     const k = parseNumber(value);
+    // "1 + 2t" is a sum, not 3 of the unit t.
+    if ([r, k].some((x) => x?.kind === 'expression' && x.unit)) return false;
     return Boolean(r && k && !r.unsimplified && sameValue(r.value, k.value) && (!r.unit || !k.unit || r.unit === k.unit));
   });
 }
 
-function splitResponseParts(response: string): string[] {
-  return response
-    .split(/\s*(?:;|,(?!\d{3}\b)|\band\b|&)\s*/i)
-    .map((x) => x.trim())
-    .filter(Boolean);
+/** The parts of an answer however they are separated: "a; b", "a and b", "a, b, and c". A point "(1, 2)" is one part, unless `points` is false. */
+function listParts(text: string, points = true): string[] {
+  const parts = [''];
+  let open = 0;
+  const paired = points && text.split(/[([]/).length === text.split(/[)\]]/).length;
+  for (const piece of text.split(/([()[\];]|,(?!\d{3}\b)|\band\b|&)/i)) {
+    if (/^(?:[;,&]|and)$/i.test(piece) && open === 0) {
+      parts.push('');
+      continue;
+    }
+    if (paired && /^[([]$/.test(piece)) open++;
+    if (paired && /^[)\]]$/.test(piece)) open--;
+    parts[parts.length - 1] += piece;
+  }
+  return parts.map((x) => x.trim()).filter(Boolean);
+}
+
+/** Whether a list gives one number twice in different forms, "5½, 11/2 for mean": two ways to say it, not two answers. */
+function inTwoForms(list: string[]): boolean {
+  return list.some((a, i) =>
+    list.slice(i + 1).some((b) => {
+      const [x, y] = [a, b].map((part) => parseNumber(part.split('=').pop()!));
+      return Boolean(x && y && sameValue(x.value, y.value) && labelOf(a) === labelOf(b) && !textMatches(a, b));
+    }),
+  );
 }
 
 function multiPartMatches(response: string, candidate: Candidate, anyOrder: boolean): boolean {
-  const given = splitResponseParts(response);
-  if (given.length !== candidate.parts.length) return false;
-  if (!anyOrder) return given.every((g, i) => partMatches(g, candidate.parts[i]));
+  const given = listParts(response);
+  const pieces = listParts(response, false);
+  return [candidate.parts, candidate.list].some((parts) => parts.length > 1 && (partsMatch(given, parts, anyOrder) || partsMatch(pieces, parts, false)));
+}
+
+function partsMatch(given: string[], parts: string[], anyOrder: boolean): boolean {
+  if (given.length !== parts.length) return false;
+  // A player may leave the labels out or word them freely ("biggest"), but not put one of the key's on another's value:
+  // "x = 2, y = 1" is not "x = 1, y = 2". Whoever says which is which may give them in any order (Rule A-2 e).
+  const labels = new Set(parts.map(labelOf).filter(Boolean));
+  const fits = (g: string, p: string) => partMatches(g, p) && !(labels.has(labelOf(g)) && labelOf(p) !== labelOf(g));
+  if (!anyOrder && !given.every((g) => labels.has(labelOf(g)))) return given.every((g, i) => fits(g, parts[i]!));
   const used = new Set<number>();
   return given.every((g) => {
-    const i = candidate.parts.findIndex((p, j) => !used.has(j) && partMatches(g, p));
+    const i = parts.findIndex((p, j) => !used.has(j) && fits(g, p));
     if (i < 0) return false;
     used.add(i);
     return true;
@@ -262,22 +304,43 @@ function judgeNumeric(response: string, candidates: string[]): JudgeResult | nul
   return null;
 }
 
-function judgeList(response: string, candidates: string[], stem: string, anyOrder: boolean): JudgeResult | null {
+const NOT_THE_SET = 'Not the right set of choices.';
+const NOT_THE_ORDER = 'Not the right list. Order matters: give the answers in the order the question asks for them.';
+const COMPARE: Compare = { same: textMatches, close: (said, name) => nearMiss(said, name) === 'close' };
+
+/** An answer by number or name to a question that lists its choices (Rule A-2 f); null if either answer is no pick of them. */
+function judgeChoices(response: string, candidates: Candidate[], stem: string, anyOrder: boolean): JudgeResult | null {
+  const choices = listedChoices(stem);
+  if (!choices) return null;
+  const said = pickOf(response, choices, COMPARE, { free: anyOrder });
+  if (!said) return null;
+  const read = (list: number[]) => (anyOrder ? [...list].sort() : list).join(',');
+  let anyKey = false;
+  for (const { text } of candidates) {
+    const key = pickOf(text, choices, COMPARE, { free: anyOrder, key: true });
+    if (!key) continue;
+    anyKey = true;
+    if (read(key.list) === read(said.list)) return said.sure ? correct('Correct', text) : review('Those look like the right choices. Check the names against the question.', text);
+  }
+  return anyKey ? incorrect(anyOrder ? NOT_THE_SET : NOT_THE_ORDER) : null;
+}
+
+function judgeList(response: string, candidates: Candidate[], anyOrder: boolean): JudgeResult | null {
   const given = parseIntegerList(response);
   if (!given) return null;
-  const unordered = anyOrder || (IDENTIFY_ALL_STEM.test(stem) && /\b1\)/.test(stem) && !ORDERED_STEM.test(stem));
   let anyListKey = false;
-  for (const c of candidates) {
-    const key = parseIntegerList(c);
+  for (const { text, list } of candidates) {
+    // The numbers of a point keep their order, even where the order of the points is free.
+    const key = anyOrder && list.length === 0 ? null : parseIntegerList(text);
     if (!key) continue;
     anyListKey = true;
-    const same = unordered
+    const same = anyOrder
       ? key.length === given.length && [...key].sort().join(',') === [...given].sort().join(',')
       : key.join(',') === given.join(',');
-    if (same) return correct('Correct', c);
+    if (same) return correct('Correct', text);
   }
   if (!anyListKey) return null;
-  return incorrect(unordered ? 'Not the right set of choices.' : 'Not the right list. Order matters: give the answers in the order the question asks for them.');
+  return incorrect(anyOrder ? NOT_THE_SET : NOT_THE_ORDER);
 }
 
 function judgeMultipleChoice(q: JudgeInput, response: string): JudgeResult {
@@ -341,9 +404,9 @@ function judgeShortAnswer(q: JudgeInput, response: string): JudgeResult {
   for (const c of candidates) {
     if (textMatches(response, c.text)) return correct(c === candidates[0] ? 'Correct' : `Correct (accepted: ${c.text})`, c.text);
   }
-  const list = judgeList(response, candidates.map((c) => c.text), q.stem, anyOrder);
+  const list = judgeChoices(response, candidates, q.stem, anyOrder) ?? judgeList(response, candidates, anyOrder);
   if (list) return list;
-  for (const c of multi) {
+  for (const c of candidates) {
     if (multiPartMatches(response, c, anyOrder)) return correct('Correct', c.text);
   }
 
@@ -369,8 +432,8 @@ function judgeShortAnswer(q: JudgeInput, response: string): JudgeResult {
     if (near === 'close') return review(`Close to "${c}". Check your spelling.`, c);
   }
   if (multi.length > 0 && texts.length === 0) {
-    const n = multi[0].parts.length;
-    const given = splitResponseParts(response).length;
+    const n = Math.max(multi[0].list.length, multi[0].parts.length);
+    const given = listParts(response).length;
     if (given !== n) return incorrect(`This answer has ${n} parts${anyOrder ? ' (any order)' : ', given in the order the question asks'}.`);
     return incorrect('Not all parts are right.');
   }

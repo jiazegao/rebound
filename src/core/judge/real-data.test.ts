@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Question, QuestionSet } from '../schema';
+import { asksForAll, listedChoices } from './choices';
 import { judgeAnswer } from './judge';
 
 const dir = join(process.cwd(), 'public/data/doe');
@@ -47,6 +48,40 @@ for (const level of LEVELS) {
       }
       expect(checked).toBeGreaterThan(level.minChecked);
       expect(failures.length / checked).toBeLessThan(0.001);
+    });
+
+    // Rule A-2 f, both ways. DOE's key gives the numbers; the names come from the question.
+    it('tells right picks of listed choices from wrong ones, by number and by name', () => {
+      let right = 0;
+      let wrong = 0;
+      const failures: string[] = [];
+      const check = (q: Question, response: string, want: string) => {
+        if (judgeAnswer(q, response).verdict !== want) failures.push(`${q.id}: "${response}" is not ${want}`);
+      };
+      for (const file of level.files) {
+        const set = JSON.parse(readFileSync(join(dir, file), 'utf8')) as QuestionSet;
+        for (const q of set.rounds.flatMap((r) => r.pairs.flatMap((p) => [p.tossup, p.bonus]))) {
+          if (!q || q.format !== 'short_answer' || !/^(?:\d(?:,? AND \d|, \d)*|ALL|NONE)$/.test(q.answer)) continue;
+          const choices = asksForAll(q.stem) ? listedChoices(q.stem) : null;
+          if (!choices?.numbered || choices.names.length > 5) continue;
+          const { names } = choices;
+          const key = q.answer === 'ALL' ? names.map((_, i) => i + 1) : q.answer === 'NONE' ? [] : q.answer.match(/\d/g)!.map(Number);
+          for (let bits = 1; bits < 1 << names.length; bits++) {
+            const pick = names.flatMap((_, i) => (bits & (1 << i) ? [i + 1] : []));
+            const same = pick.join() === [...key].sort().join();
+            const want = same ? 'correct' : 'incorrect';
+            if (same) right++;
+            else wrong++;
+            check(q, pick.length > 2 ? `${pick.slice(0, -1).join(', ')}, and ${pick.at(-1)}` : pick.join(' and '), want);
+            check(q, pick.map((k) => names[k - 1]).reverse().join(', '), want);
+          }
+          check(q, 'all', key.length === names.length ? 'correct' : 'incorrect');
+          check(q, 'none', key.length === 0 ? 'correct' : 'incorrect');
+        }
+      }
+      expect(right).toBeGreaterThan(300);
+      expect(wrong).toBeGreaterThan(2_500);
+      expect(failures).toEqual([]);
     });
   });
 }

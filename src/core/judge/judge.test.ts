@@ -149,6 +149,109 @@ describe('lists', () => {
     expect(verdict(q, '3, 1')).toBe('correct');
     expect(verdict(q, '1')).toBe('incorrect');
   });
+  it('takes a list however it is separated', () => {
+    for (const key of ['1, 2, 4', '1, 2, AND 4', '1; 2; 4', '1, 2 AND 4'])
+      for (const said of ['1, 2, 4', '1 2 4', '1,2,4', '1, 2, and 4', '1, 2 and 4', '1 and 2 and 4', '1; 2; 4', '1 & 2 & 4']) expect(verdict(sa(key), said), `${key}: ${said}`).toBe('correct');
+    for (const key of ['KEROSENE, WOOD, NATURAL GAS, COAL', 'KEROSENE, WOOD, NATURAL GAS, AND COAL', 'KEROSENE; WOOD; NATURAL GAS; COAL']) {
+      for (const said of ['kerosene, wood, natural gas, coal', 'kerosene, wood, natural gas and coal', 'kerosene; wood; natural gas; and coal']) expect(verdict(sa(key), said), `${key}: ${said}`).toBe('correct');
+      expect(verdict(sa(key), 'wood, kerosene, natural gas, coal'), key).toBe('incorrect');
+      expect(judgeAnswer(sa(key.replace('KEROSENE, ', '')), 'wood and coal').verdict).toBe('incorrect');
+    }
+    expect(judgeAnswer(sa('GOATS, CAMELS, AND BISON'), 'goats').reason).toMatch(/3 parts/);
+  });
+  it('leaves the order free where the question asks for all', () => {
+    expect(verdict(sa('HELIUM, NEON, AND ARGON', { stem: 'Name all noble gases lighter than krypton.' }), 'argon, neon, helium')).toBe('correct');
+    expect(verdict(sa('-1/2, 3', { stem: 'Find all values of c for which f is continuous.' }), '3 and -1/2')).toBe('correct');
+    expect(verdict(sa('2 AND 7', { stem: 'What are the smallest and largest prime numbers less than 10?' }), '7 and 2')).toBe('incorrect');
+    const points = sa('(1, 2) AND (3, 4)', { stem: 'Find all points where the two curves meet.' });
+    for (const said of ['(1, 2), (3, 4)', '(3, 4) and (1, 2)']) expect(verdict(points, said), said).toBe('correct');
+    for (const said of ['(2, 1), (3, 4)', '(1, 4) and (3, 2)', '(1, 2)', '2, 1, 4, 3', '2, 1 and 3, 4']) expect(verdict(points, said), said).toBe('incorrect');
+    const labelled = sa('x = 1; y = 2', { stem: 'Give all values that solve the system.' });
+    for (const said of ['x = 1, y = 2', 'y = 2, x = 1']) expect(verdict(labelled, said), said).toBe('correct');
+    expect(verdict(labelled, 'x = 2, y = 1')).toBe('incorrect');
+    const line = sa('x = 1 + 2t, y = t, z = -1 + 4t');
+    expect(verdict(line, 'x = 1 + 2t, y = t, and z = -1 + 4t')).toBe('correct');
+    for (const said of ['x = 3t, y = t, z = 3t', 'x = 1 + 2t, y = t, x = 1 + 2t']) expect(verdict(line, said), said).toBe('incorrect');
+    expect(verdict(sa('MERCURY; VENUS', { stem: 'Name all planets inside Earth’s orbit from the one closest to the Sun to the one farthest from it.' }), 'venus, mercury')).toBe('incorrect');
+  });
+});
+
+describe('lists that are none', () => {
+  it('does not take two forms of one number for two answers', () => {
+    const q = sa('5.5 AND 6', { stem: 'What are the mean and median, respectively, of 9, 7, 4, 7, 5, 1?', accept: ['5½, 11/2 for mean'] });
+    expect(verdict(q, '5.5 and 6')).toBe('correct');
+    for (const said of ['5.5, 5.5', '5½, 5½', '11/2 and 5.5']) expect(verdict(q, said), said).toBe('incorrect');
+    expect(verdict(sa('ETHANE = GAS, BUTANE = GAS, OCTANE = LIQUID'), 'gas, gas, and liquid')).toBe('correct');
+  });
+});
+
+describe('questions that list their choices (Rule A-2 f)', () => {
+  const gases = (answer: string) => sa(answer, { stem: 'Identify all of the following four elements that are noble gases: 1) Neon [NEE-on]; 2) Nitrogen; 3) Argon; or 4) Krypton.' });
+  const each = (q: JudgeInput, want: string, said: string[]) => {
+    for (const s of said) expect(verdict(q, s), `${q.answer}: ${s}`).toBe(want);
+  };
+  it('takes the numbers or the names, in any order', () => {
+    for (const key of ['1, 3, AND 4', '1, 3, 4', 'NEON, ARGON, AND KRYPTON', 'ALL BUT 2']) {
+      each(gases(key), 'correct', ['1, 3, 4', '4 3 1', '134', 'neon, argon, krypton', 'krypton, argon and neon', '1) neon, 3) argon, 4) krypton', '1, argon, 4', 'all but 2', 'all except nitrogen', 'numbers 1, 3, and 4']);
+      each(gases(key), 'incorrect', ['1, 3', '1, 2, 3, 4', 'all', 'none', 'neon and argon', 'neon, argon, nitrogen', '1) argon, 3) neon, 4) krypton', '1, 3, 5', 'all but 3']);
+    }
+  });
+  it('takes "all", "none" and "2 only"', () => {
+    for (const key of ['ALL', 'ALL OF THEM', '1, 2, 3, 4']) {
+      each(gases(key), 'correct', ['all', 'all of them', 'all four', 'all of the above', '1, 2, 3, and 4', 'neon, nitrogen, argon, krypton']);
+      each(gases(key), 'incorrect', ['all three', '1, 2, 3', 'none', 'all but 1']);
+    }
+    for (const key of ['NONE', 'NONE OF THEM']) {
+      each(gases(key), 'correct', ['none', 'none of them', 'none of the above', 'zero', '0']);
+      each(gases(key), 'incorrect', ['all', '1', 'neon']);
+    }
+    each(gases('2'), 'correct', ['2', '2 only', 'only 2', 'just nitrogen', 'nitrogen only', '2) nitrogen']);
+    each(gases('2'), 'incorrect', ['1', 'neon', 'all', '1 and 2', '2) neon']);
+    each(sa('2', { stem: 'Identify all of the following three values that a quantum number can have: 1) One-half; 2) Zero; 3) Two.' }), 'correct', ['zero', '0', '2']);
+  });
+  it('compares a ranking in order, by number or name', () => {
+    const q = sa('1, 3, 2', { stem: 'Rank the following three elements in order of increasing electronegativity: 1) Silicon; 2) Nitrogen; 3) Phosphorus.' });
+    each(q, 'correct', ['1, 3, and 2', '132', 'silicon, phosphorus, nitrogen', 'silicon, 3, 2']);
+    each(q, 'incorrect', ['1, 2, 3', 'nitrogen, phosphorus, silicon', 'all', 'silicon and phosphorus']);
+    for (const stem of ['Place the following two layers from deepest to shallowest: 1) Gabbro; 2) Lava.', 'By number, put the following two steps in order to describe digestion: 1) Gabbro; 2) Lava.', 'List the correct order of formation: 1) Gabbro; 2) Lava.', 'Which of the following two rocks form FIRST and LAST, respectively: 1) gabbro, or 2) lava?'])
+      each(sa('2, 1', { stem }), 'incorrect', ['1, 2', 'gabbro, lava']);
+  });
+  it('is not misled by other uses of "order"', () => {
+    for (const about of ['that are true of first-order reactions', 'that must be zero in order for a body to be at rest', 'that belong to the order Hymenoptera', 'in second order reactions'])
+      each(sa('2 AND 3', { stem: `Identify all of the following three things ${about}: 1) Bees; 2) Wasps; 3) Ants.` }), 'correct', ['3, 2', 'ants and wasps']);
+  });
+  it('needs only enough of a name to tell the choices apart', () => {
+    const q = (answer: string) => sa(answer, { stem: 'Identify all of the following four that conduct: 1) Molten sodium chloride; 2) Solid sodium chloride; 3) The copper wire; 4) No change.' });
+    each(q('1 AND 3'), 'correct', ['molten and copper', 'copper wire, molten sodium chloride', 'molten, 3']);
+    each(q('1'), 'incorrect', ['sodium chloride', 'chloride', 'sodium', 'the']);
+    each(q('4'), 'correct', ['no change']);
+    each(q('4'), 'incorrect', ['change']);
+  });
+  it('asks the player about a misspelled name, or a few words of a long choice', () => {
+    each(gases('1 AND 4'), 'review', ['neon and kripton', 'krypten, 1']);
+    each(gases('1 AND 4'), 'incorrect', ['argon and kripton']);
+    const q = sa('2', { stem: 'Identify all of the following two statements that are true: 1) The rate depends only on how much of the nucleophile there is; 2) It goes faster in water than it does in a solvent such as hexane.' });
+    each(q, 'review', ['faster in water']);
+    each(q, 'incorrect', ['nucleophile']);
+  });
+  it('reads names that hold a comma or an "and"', () => {
+    const q = sa('1 AND 3', { stem: 'Identify all of the following three that matter: 1) Size and shape; 2) 1,4-pentadiene; 3) 1,3-butadiene.' });
+    each(q, 'correct', ['size and shape, 1,3-butadiene', '1,3-butadiene and size and shape']);
+    each(q, 'incorrect', ['size and shape, 1,4-pentadiene', '1,3-butadiene']);
+    each(sa('1, 2, 3', { stem: 'Rank the following three spectral classes in order of increasing temperature: 1) A; 2) B; 3) O.' }), 'correct', ['a, b, o']);
+  });
+  it('reads the unnumbered lists of DOE’s older sets', () => {
+    const q = (answer: string) => sa(answer, { stem: 'Name all of the following 4 plants that have male and female flowers on the same plant: apple tree; tomato; maple tree; pumpkin' });
+    each(q('MAPLE TREE; PUMPKIN'), 'correct', ['maple tree, pumpkin', 'pumpkin and maple']);
+    each(q('MAPLE TREE; PUMPKIN'), 'incorrect', ['3 and 4', 'maple tree', 'all', 'apple tree, pumpkin']);
+    each(q('ALL'), 'correct', ['all', 'apple tree, tomato, maple tree, pumpkin']);
+  });
+  it('does not take a choice for an answer that is something else', () => {
+    each(sa('2', { stem: 'How many of the following three elements are metals: 1) iron; 2) sulfur; 3) copper?' }), 'incorrect', ['sulfur', 'iron and copper']);
+    each(sa('BERYLLIUM', { stem: 'What element has the following two characteristics: 1) it hardens alloys; 2) its dust is toxic?' }), 'incorrect', ['1', 'all', 'toxic']);
+    each(sa('3', { stem: 'Solve for x: log (2x – 1) = log (x + 2) + log (x – 2), then identify which of the roots is real.' }), 'incorrect', ['1, 2', '2']);
+    each(sa('E2 = 1; E1 = 2', { stem: 'Match the reactions E2 and E1 to the following two solvents: 1) aprotic; 2) protic.' }), 'incorrect', ['aprotic', '1', 'protic, aprotic']);
+  });
 });
 
 describe('multi-part answers (semicolons separate parts, not alternatives)', () => {
@@ -171,6 +274,11 @@ describe('multi-part answers (semicolons separate parts, not alternatives)', () 
     expect(verdict(labelled, 'Rb+, Li+')).toBe('correct');
     expect(verdict(labelled, 'rubidium and lithium')).toBe('correct');
     expect(verdict(labelled, 'Li+, Rb+')).toBe('incorrect');
+    expect(verdict(labelled, 'biggest = Rb+, smallest = Li+')).toBe('correct');
+    // Rule A-2 e: in any order by saying which is which.
+    expect(verdict(labelled, 'smallest = Li+, largest = Rb+')).toBe('correct');
+    expect(verdict(labelled, 'smallest = Rb+, largest = Li+')).toBe('incorrect');
+    expect(verdict(labelled, 'largest = Rb+, largest = Rb+')).toBe('incorrect');
   });
 });
 
@@ -222,6 +330,8 @@ describe('helpers', () => {
     expect(parseNumber('5 eV')).toMatchObject({ value: 5, unit: 'eV' });
     expect(parseNumber('1 and 3')).toBeNull();
     expect(parseIntegerList('2 and 7')).toEqual([2, 7]);
+    expect(parseIntegerList('1, 2, and 14')).toEqual([1, 2, 14]);
+    for (const no of ['7', '1, and', '1,, 2', 'and 2', '1.5 and 2', '1/2, 3']) expect(parseIntegerList(no), no).toBeNull();
   });
 });
 

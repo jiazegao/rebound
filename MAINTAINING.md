@@ -41,6 +41,8 @@ elsewhere starts empty (players can download their own data from the Account pag
    teammates see or who may write what, or a new record field the server checks), the game helpers in
    `src/core/games.ts` the server uses to score finished games, and new routes the site calls. The server refuses
    changes in collections it does not know, so a site that ships first loses those changes.
+   It also includes the answer checker (`src/core/judge/`) and how questions are said (`src/core/speech.ts`): online
+   matches use the server's copy, and a recording whose name the server does not work out itself is not played.
 4. Deploy the server: Actions → **Deploy team server** → Run workflow. It runs the server tests, deploys with
    Wrangler and checks `/api/health`. Durable Object migrations in `server/wrangler.toml` (`[[migrations]]`) are
    applied by the deploy itself; never edit or remove an existing migration, only add a new tag.

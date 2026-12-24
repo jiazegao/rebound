@@ -358,9 +358,9 @@ export function sameValue(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 }
 
-/** Read "1, 3, 2" or "1 and 3" style answers into a list of integers; null if not a list. */
+/** Read "1, 3, 2", "1 3 2", "1 and 3" or "1, 2, and 4" into a list of integers; null if not a list. */
 export function parseIntegerList(input: string): number[] | null {
   const s = toPlain(input).toLowerCase().replace(/\bonly\b/g, '').trim();
-  if (!/^\d+(\s*(,|;|and|&|\s)\s*\d+)+$/.test(s)) return null;
-  return s.split(/\s*(?:,|;|and|&|\s)\s*/).filter(Boolean).map(Number);
+  if (!/^\d+(?:(?:\s*[,;]\s*(?:and\b|&)?|\s*(?:and|&)|\s)\s*\d+)+$/.test(s)) return null;
+  return s.match(/\d+/g)!.map(Number);
 }
