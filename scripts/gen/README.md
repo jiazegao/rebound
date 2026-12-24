@@ -8,7 +8,8 @@ on the `research/question-writing` branch.
 
 This folder holds the plan's first three stages: the parts that are plain code and need no model; every step a model
 does, with the trials that measured each one (the results are under "Trials"); and, since 22 December 2026, one
-command that makes whole rounds of them, up to the page a person reviews them on. Nothing here changes the site.
+command that makes whole rounds of them, up to the page a person reviews them on. It also holds the check of DOE's own
+answer keys (stage E). Nothing here changes the site.
 
 | Part | File | What it does |
 |---|---|---|
@@ -28,6 +29,7 @@ command that makes whole rounds of them, up to the page a person reviews them on
 | Packet and review | `packet.ts`, `review.ts` | A round as NSB-JSON, and the page a person signs it off on and can reword it on |
 | After a review | `revise.ts` | Puts in what the person changed, fills the places of what they rejected, and has only the new read again |
 | Where things stand | `status.ts` | Whether a round can be made now, and what each run waits for. Free, and prints no question |
+| DOE's own keys | `doe/` | Finds answer keys of DOE's that look wrong, for a person to decide on (see "DOE's own answer keys") |
 | Trials | `trials/` → `data/trials/` | Each model step run on a fixed test set and scored. They cost money, so they are run by hand |
 
 ## Commands
@@ -53,6 +55,12 @@ npm run gen:review -- --read private-data/gen/rounds/hs-late-1/decisions-1.json 
 npm run gen:revise -- --name hs-late-1 --dry              # what those decisions leave to do, and what it would cost (free)
 npm run gen:revise -- --name hs-late-1                    # do it: check the changes, fill the gaps, write the next page (paid)
 
+npm run gen:doe                             # DOE's own keys: every question answered and checked by the model on this computer (free)
+npm run gen:doe -- --status                 # how far that is
+npx tsx scripts/gen/doe/agents.ts --make once-hs --level hs --standing "wrong once"   # the doubted keys in batches, for Claude agents to judge
+npx tsx scripts/gen/doe/agents.ts --read once-hs                                      # what the agents ruled (free)
+npx tsx scripts/gen/doe/list.ts             # the page a person decides on (free)
+
 npm run gen:key                             # is the Claude API key there, and does it work? (one tiny paid call)
 npm run gen:trial:judge -- --limit 20       # the duplicate judge on the pilot's labelled drafts (paid)
 npm run gen:trial:doe -- --sample           # the make-up of the DOE sample (free)
@@ -63,6 +71,8 @@ npm run gen:trial:checks -- --compute       # numeric answers worked again in co
 npm run gen:trial:checks -- --source        # facts checked against the allowed sites (paid)
 npm run gen:trial:checks -- --second        # the second look on wrong and right keys (paid)
 npm run gen:trial:writers -- --limit 8      # two writers on the same slots, by questions per dollar (paid)
+
+npx tsx scripts/gen/trials/look.ts --wiki   # the closer look at DOE's keys, on keys whose standing is known (free)
 
 npx tsx scripts/gen/trials/tossups.ts --name pilot --stage c --limit 12   # how hard are the toss-ups today's instructions make? (paid)
 npx tsx scripts/gen/trials/blind.ts --name hs-late-1 --test    # a run's questions among DOE's, answered blind (paid)
@@ -447,6 +457,64 @@ questions secret, and what to do when a run stops.
 (`CREDIT` in `packet.ts`). The person who reviewed the first rounds took the facts on trust, so it does not say that a
 person checked them.
 
+## DOE's own answer keys
+
+A team practices on DOE's questions, so a wrong key there teaches something wrong. `doe/` goes over all of them and
+finds the keys that look wrong. This is stage E of the plan, done in December 2026, and it can be run again when DOE
+publishes a new set.
+
+1. **The model on this computer answers every question without its key** (`check.ts`, `pass.ts`), quickly first. Where its
+   answer is not the key's, it answers again with care. The answer checker decides whether two answers are the same,
+   and the matcher after it.
+2. **It looks closely at each key it still disputes** (`look.ts`), with the key in view and Wikipedia's search as a tool
+   (`lookup.ts`). A key it then doubts it looks at once more, from the start.
+3. **Claude agents judge the doubted keys** (`agents.ts`, `brief.md`). Each agent answers its questions before it sees a
+   key, and has a picture of each question as DOE printed it (`pictures.ts`). They are subagents of Claude Code, so they
+   use the maintainer's Claude plan and not the API.
+4. **A person decides** (`list.ts` writes the page). What they approve goes into `src/core/importers/doeKeys.ts`. The note
+   under such an answer says what DOE printed, why it is wrong, and that an AI made the check.
+
+The first two steps are free. They took this computer a little over a day for the whole library. Replies are kept by the
+exact words that were asked, so after a change to the library only the questions that changed are asked again. All of it
+is kept with the question bank, in `private-data/gen/doe-check/`.
+
+### What it found, December 2026
+
+Of the library's 23,720 questions 23,718 could be asked. One lacks a choice, and one needs its picture.
+
+| | Keys |
+|---|---|
+| Disputed by the local model, also when it answered with care | 749 |
+| Still doubted after its closer look | 387 |
+| Judged by Claude Opus 5.6, leaving out the controls | 289 |
+| … called wrong | 151 |
+| … arguable: another answer is at least as good | 76 |
+| … upheld | 57 |
+| … right when printed and out of date now | 4 |
+| … not settled | 1 |
+
+Each batch held one or two controls, which the agents were not told of. All four misprints of DOE's among them were
+caught. Of the 30 keys the local model had upheld, Opus upheld 24, called two arguable and two out of date, and called two
+wrong. That makes 153 keys called wrong in all, about one in 155. A person has to approve each before the site changes.
+
+What it taught:
+
+- **Look at DOE's page before blaming DOE.** 23 of the 387 doubted keys were our own doing: the text had lost a root sign
+  or an exponent when it was read out of the PDF.
+- **The local model alone is not enough.** Of the 181 keys it called wrong twice, Opus called 116 wrong; of the 66 it
+  called wrong once, 19.
+- **It talks itself out of some.** It disputed 362 keys and then upheld them. When a control among those turned out wrong,
+  the rest were read through, and 23 of them went to agents: nine were called wrong.
+- **Where it agrees with DOE, nothing shows a wrong key.** Claude Sonnet 5.5 had answered 1,200 of the questions in an
+  earlier trial, and among those one wrong key had passed the local model without a doubt. By that measure the library
+  may still hold about 20, though one case is little to go by.
+- **Facts go out of date.** 18 keys were right when DOE printed them and are not now, most of them about energy.
+
+Before the first run the closer look was tried on keys whose standing is known (`trials/look.ts`): nine wrong ones, 20
+right ones made wrong, and 20 right ones that a solver disputes. With Wikipedia's search it ruled rightly on all 49.
+Without any search it missed one and called two right keys ambiguous. Through Hermes Agent's web search it missed or left
+open six, since for 16 of the 49 no search found anything.
+
 ## Trials
 
 A trial runs one model step on a fixed test set and writes a summary to `data/trials/`. The scoring of each
@@ -466,6 +534,7 @@ Use `--limit` first: a small run shows what a call really costs, and writes no s
 | `trials/blind.ts` | A run's rounds among as many DOE questions of rounds 11 and later, matched by category and kind | That they are as sound, as hard and as new as they have to be |
 | `trials/tossups.ts` | The toss-up slots of a run's plan, filled again with today's instructions as far as the rating | That toss-ups are as hard as DOE's: the mean within a quarter point, and at most 7 of 46 rated 4 or 5 |
 | `trials/match.ts` | 150 ACCEPT entries and 150 DO NOT ACCEPT entries from DOE's answer lines, each put to the matcher with its own list hidden | That it refuses the near misses DOE refuses |
+| `trials/look.ts` | Nine DOE keys known to be wrong; 20 right keys made wrong; 20 right keys that a solver disputes; three slips of the model's own | Whether the closer look at DOE's keys overturns the wrong ones and upholds the right ones |
 
 The writer comparison checks each writer's drafts with a different model, since a checker is never the
 writer's own: Sonnet checks what Opus wrote, and Opus checks what Sonnet wrote. So it compares two whole
@@ -763,6 +832,9 @@ auditor of originality, for nothing.
 Its server only makes sure that a reply is JSON, so `local.ts` checks the shape. Six of its first 840 replies were out of
 shape, none of them in the pilot below.
 
+As the answer matcher (`match.qwen4-….json`) it refused 138 of 150 DO NOT ACCEPT entries and accepted 9, and took 127 of 150
+ACCEPT entries. Haiku 5.5 refused 135. That is good enough for sorting DOE's questions, where a closer look follows.
+
 ### The second pilot, 22 December 2026
 
 Two high school late rounds made end to end by `round.ts` (run `pilot`, seed 301), with Sonnet 5.5 writing. The first
@@ -914,16 +986,14 @@ been built.
 
 ## What comes next
 
-- **The review of `hs-late-1`**, by a person.
-- **Playing the pilot's two rounds.** All 92 questions are approved and nothing stands in the way of their release. Both
-  packets go through the site's upload code (`src/lib/upload.ts`) whole, with every question's bank id. But the upload puts
-  what is typed as "Source and credit" in the place of each question's own label, so the label has to be typed in there.
-  Whoever reviewed a round has seen its answers, and reads it out instead of playing.
+- **Playing the first three rounds**: the pilot's two and `hs-late-1`. All 138 questions are approved and nothing stands in the
+  way of their release. The packets go through the site's upload code (`src/lib/upload.ts`) whole, with every question's
+  bank id. But the upload puts what is typed as "Source and credit" in the place of each question's own label, so the label
+  has to be typed in there. Whoever reviewed a round has seen its answers, and reads it out instead of playing.
 - **A person who checks facts.** The reviewer read for the wording. A coach or teacher who will not play the rounds could
   check the facts of the riskier questions, and the label could then say so.
-- **The second reading of the judge's test set**, and **the DOE keys that solvers dispute** (`doe-solve` and `doe-screen`
-  list them, and the blind test found two more: `doe-hs-11-r16-t06` and `doe-hs-15-r11-b07`), each want a person's eye.
-  None is an erratum before that.
+- **An expert's eye on DOE's keys.** Models called them wrong, and the maintainer approved the corrections on the site.
+  Nobody who teaches the subjects has read them yet.
+- **The second reading of the judge's test set** (`data/eval/judge-second-reading.json`), by a person.
 
-After that the plan goes on with a team round a week (stage D), and then a pass over DOE's own questions (E) and a
-review of the season (F).
+After that the plan goes on with a team round a week (stage D) and a review of the season (F).

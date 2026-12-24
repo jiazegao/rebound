@@ -80,6 +80,9 @@ used). Never commit a secret, paste one into an issue, or put one in `wrangler.t
   in `.cache/doe/pdf/`; building writes `public/data/doe/` and a report (`scripts/doe/REPORT.md`,
   `REPORT-MS.md`). Read the report's warnings before committing. Re-running a build on the same PDFs writes the
   same bytes. When DOE adds a sample set, fetch, build, read the report, run `npm test`, commit.
+- **Checking DOE's answer keys.** About one key in 155 looks wrong. `npm run gen:doe` has a model on the maintainer's own
+  computer answer the questions that are new, for nothing, and look closely at the keys it disputes. How to go on from
+  its list is in `scripts/gen/README.md` ("DOE's own answer keys"). A key is not corrected before a person has approved it.
 - **Correcting a DOE question.** Never edit `public/data/doe/` by hand: add the correction and build again. Each names
   the question by its id, and the build stops if it no longer fits what the PDF gives.
   - `src/core/importers/doeErrata.ts`: a misprinted answer letter (`DOE_ERRATA`), and text the PDF lost, such as an

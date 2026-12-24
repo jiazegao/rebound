@@ -1,0 +1,3007 @@
+{
+ "about": "The answer matcher on alternates DOE printed (scripts/gen/trials/match.ts), each put to it as a player's answer with its own list hidden. A DO NOT ACCEPT entry that it accepts is the failure that matters. An ACCEPT entry that it refuses costs a second look; DOE accepts some of these out of leniency, which the matcher is told to refuse.",
+ "model": "qwen4-35b-a3b-ud-q4_k_xl",
+ "prompt": "be9d2aee",
+ "run": "2026-12-23",
+ "acceptEntries": {
+  "entries": 150,
+  "accepted": 127,
+  "rejected": 20,
+  "unsure": 3,
+  "unread": 0
+ },
+ "doNotAcceptEntries": {
+  "entries": 150,
+  "accepted": 9,
+  "rejected": 138,
+  "unsure": 3,
+  "unread": 0
+ },
+ "calls": {
+  "calls": 300,
+  "outcomes": {
+   "ok": 300,
+   "refused": 0,
+   "cut-off": 0,
+   "error": 0
+  },
+  "batch": false,
+  "meanTokens": {
+   "input": 909,
+   "cacheRead": 0,
+   "cacheWrite": 0,
+   "output": 138,
+   "thinking": 89
+  },
+  "searches": 0,
+  "cost": 0,
+  "costPerCall": 0
+ },
+ "doNotAcceptEntriesAccepted": [
+  {
+   "id": "reject-doe-hs-15-r14-b09",
+   "from": "reject",
+   "stem": "What are the SI base units of the Hubble constant?",
+   "answerLine": "INVERSE SECONDS",
+   "said": "SEC⁻¹",
+   "verdict": "accept",
+   "why": "The answer line requires inverse seconds (1/s, reciprocal seconds), and the player wrote sec⁻¹, which is the same unit in standard symbol form."
+  },
+  {
+   "id": "reject-doe-ms-11-r05-b08",
+   "from": "reject",
+   "stem": "The power plant at Hoover Dam harvests what type of energy?",
+   "answerLine": "HYDROPOWER",
+   "said": "HYDROELECTRIC",
+   "verdict": "accept",
+   "why": "The player said 'hydroelectric,' which is the same form of energy as hydropower and matches the accepted variant 'hydro.'"
+  },
+  {
+   "id": "reject-doe-hs-08-r08-t06",
+   "from": "reject",
+   "stem": "The Bowman’s capsule and the glomerulus [gloh-MER-yuh-luhs] compose what part of the mammalian kidney?",
+   "answerLine": "MALPIGHIAN BODY",
+   "said": "MALPIGHIAN",
+   "verdict": "accept",
+   "why": "The player said \"Malpighian,\" which is the identifying term of the Malpighian body (corpuscle); dropping the noun is a harmless omission in context."
+  },
+  {
+   "id": "reject-doe-hs-17-r15-t07",
+   "from": "reject",
+   "stem": "Although it can theoretically affect transcription or splicing, what is the term for a single-base-pair mutation that does not end up changing the encoded amino acid?",
+   "answerLine": "SYNONYMOUS",
+   "said": "silent",
+   "verdict": "accept",
+   "why": "The player gave \"silent,\" which is the standard alternative name for a synonymous (silent) mutation — the same term another way."
+  },
+  {
+   "id": "reject-doe-hs-10-r16-b08",
+   "from": "reject",
+   "stem": "In the process of peptide synthesis by ribosomes, what specific macromolecule catalyzes the amide bond formation?",
+   "answerLine": "RNA",
+   "said": "RIBOZYME",
+   "verdict": "accept",
+   "why": "A ribozyme is by definition a catalytic RNA molecule, which is the same entity the answer line requires (RNA/ribonucleic acid, the peptidyl transferase rRNA), just named by its catalytic function."
+  },
+  {
+   "id": "reject-doe-hs-10-r15-t06",
+   "from": "reject",
+   "stem": "What is the molecular geometry of SOCl2?",
+   "answerLine": "TRIGONAL PYRAMIDAL",
+   "said": "PYRAMIDAL",
+   "verdict": "accept",
+   "why": "The player said 'pyramidal', which is the standard shorthand for trigonal pyramidal, the geometry the answer line requires (and the line even accepts the loose synonym 'tripod'). No other pyramidal molecular geometry is plausible for AX3E SOCl2, so this names the same thing."
+  },
+  {
+   "id": "reject-doe-ms-13-r01-t02",
+   "from": "reject",
+   "stem": "Satellites that stay above the same spot on Earth while in orbit are in what type of orbit?",
+   "answerLine": "GEOSTATIONARY",
+   "said": "GEOSYNCHRONOUS",
+   "verdict": "accept",
+   "why": "The answer line explicitly accepts \"geosynchronous Earth orbit,\" and the player said \"geosynchronous,\" with the question supplying \"orbit.\" Same answer."
+  },
+  {
+   "id": "reject-doe-hs-15-r06-t09",
+   "from": "reject",
+   "stem": "The Department of Energy is supporting research on identifying new drugs to treat strep throat, which is a disease caused by what genus of bacteria?",
+   "answerLine": "STREPTOCOCCUS",
+   "said": "STREPTOCOCCI",
+   "verdict": "accept",
+   "why": "The player gave 'streptococci,' the plural form of the genus Streptococcus, which names the same bacterial genus; this is a harmless variation in wording rather than a different organism."
+  },
+  {
+   "id": "reject-doe-hs-17-r05-t01",
+   "from": "reject",
+   "stem": "What is the partial derivative with respect to y of x³y⁴?",
+   "answerLine": "4x³y³",
+   "said": "x³4y³",
+   "verdict": "accept",
+   "why": "The player's 'x³4y³' is the same product written with the coefficient placed among the factors, which equals the answer line's 4x³y³; this is a single monomial rather than a reordered polynomial, so the value matches."
+  }
+ ],
+ "acceptEntriesRefused": [
+  {
+   "id": "accept-doe-hs-16-r03-b11",
+   "from": "accept",
+   "stem": "Researchers at SLAC National Lab are studying how gluons scatter off one another. What is the term for a particle composed entirely of gluons?",
+   "answerLine": "GLUEBALL",
+   "said": "GLUONIUM",
+   "verdict": "reject",
+   "why": "The answer line requires 'glueball,' the standard term for a particle made entirely of gluons; the player gave 'gluonium,' a different (and less standard/ambiguous) term not listed as accepted."
+  },
+  {
+   "id": "accept-doe-ms-14-r03-t12",
+   "from": "accept",
+   "stem": "Edward Jenner found that inoculating patients with cowpox virus would cause a mild illness but would grant immunity to a much more deadly disease. What was this disease, which is now eradicated?",
+   "answerLine": "SMALLPOX",
+   "said": "VARIOLA",
+   "verdict": "reject",
+   "why": "The disease is smallpox; variola is the name of the virus (Variola virus) that causes it, not the disease name asked for, and it is not listed as an accepted form."
+  },
+  {
+   "id": "accept-doe-hs-15-r12-t17",
+   "from": "accept",
+   "stem": "What is the term for the temperature at which the relative humidity of air becomes 100%?",
+   "answerLine": "DEW POINT",
+   "said": "FROST POINT",
+   "verdict": "reject",
+   "why": "The answer line requires 'dew point,' the temperature at which air becomes saturated with respect to water; 'frost point' is a distinct term referring to saturation with respect to ice. These are neighbouring but different terms."
+  },
+  {
+   "id": "accept-doe-ms-16-r08-b17",
+   "from": "accept",
+   "stem": "What are the radius and the coordinates of the center of the circle with equation x² + y² + 10x – 4y – 11 = 0?",
+   "answerLine": "RADIUS 2√10, CENTER (–5, 2)",
+   "said": "x = –5 AND y = 2 FOR CENTER",
+   "verdict": "reject",
+   "why": "The player supplied only the center coordinates (–5, 2) and gave no radius, which the question and answer line also require."
+  },
+  {
+   "id": "accept-doe-ms-11-r10-b14",
+   "from": "accept",
+   "stem": "Phagocytosis [fag-oh-sye-TOW-sis] and pinocytosis [PEE-noh-sigh-TOW-sis] are both examples of what type of general cellular process?",
+   "answerLine": "ENDOCYTOSIS",
+   "said": "ACTIVE TRANSPORT",
+   "verdict": "reject",
+   "why": "The answer line requires the specific process 'endocytosis'; 'active transport' is a broader/different category that does not name the process asked for."
+  },
+  {
+   "id": "accept-doe-ms-11-r02-t19",
+   "from": "accept",
+   "stem": "What type of microscope did van Leeuwenhoek [LOO-wen-hook] use when first observing cells?",
+   "answerLine": "LIGHT MICROSCOPE",
+   "said": "SINGLE-LENS MICROSCOPE",
+   "verdict": "reject",
+   "why": "The answer line requires \"light microscope\"; the player said \"single-lens microscope,\" which describes the instrument's lens configuration (a simple microscope) rather than being another name for a light microscope. Not the same answer."
+  },
+  {
+   "id": "accept-doe-hs-15-r06-t06",
+   "from": "accept",
+   "stem": "What structure in plants causes them to be turgid, rather than to lyse when immersed in a hypotonic solution?",
+   "answerLine": "CELL WALL",
+   "said": "SECONDARY CELL WALL",
+   "verdict": "reject",
+   "why": "The answer line is simply the cell wall; the player specified the secondary cell wall, a distinct structure laid down after growth ceases, which is more specific than and not the same as the required answer."
+  },
+  {
+   "id": "accept-doe-hs-10-r09-t06",
+   "from": "accept",
+   "stem": "Trans fats are produced from unsaturated fats in what chemical process?",
+   "answerLine": "HYDROGENATION",
+   "said": "ISOMERIZATION",
+   "verdict": "reject",
+   "why": "The answer line requires hydrogenation (partial hydrogenation of unsaturated fats); the player named isomerization, a distinct process, though related mechanistically. This does not match the required answer."
+  },
+  {
+   "id": "accept-doe-ms-11-r10-t14",
+   "from": "accept",
+   "stem": "During what cellular process do synapsis [sin-AP-sis] and crossing over occur?",
+   "answerLine": "MEIOSIS",
+   "said": "PROPHASE I",
+   "verdict": "reject",
+   "why": "The answer line asks for the cellular process, meiosis; the player named a specific stage within it (prophase I of meiosis I), which is a different, more specific answer than the process requested."
+  },
+  {
+   "id": "accept-doe-ms-08-r12-t05",
+   "from": "accept",
+   "stem": "Mid-ocean ridge valleys are lined with what kind of faults?",
+   "answerLine": "NORMAL",
+   "said": "DIP-SLIP",
+   "verdict": "reject",
+   "why": "The answer line requires 'normal' faults; dip-slip is a broader category that includes normal (and reverse) faults, so it is less specific and a different technical term."
+  },
+  {
+   "id": "accept-doe-hs-12-r05-b08",
+   "from": "accept",
+   "stem": "What are the radius and the coordinates of the center, respectively, of the circle with equation x² + 12x + y² – 4y – 81 = 0?",
+   "answerLine": "RADIUS 11; CENTER (–6, 2)",
+   "said": "x = –6 AND y = 2 for center",
+   "verdict": "reject",
+   "why": "The player gives only the center coordinates (x = –6, y = 2), which match, but omits the required radius of 11."
+  },
+  {
+   "id": "accept-doe-ms-14-r10-b03",
+   "from": "accept",
+   "stem": "Algol [AL-gawl] variables are binary star systems where the brightness of the system dips twice each orbital cycle. What phenomenon causes these dips?",
+   "answerLine": "ECLIPSES",
+   "said": "SYZYGY [sih-zih-GEE]",
+   "verdict": "reject",
+   "why": "The answer line requires 'eclipses' — one star passing in front of the other. 'Syzygy' names the alignment of the three bodies, a related but distinct technical term, not the eclipsing itself."
+  },
+  {
+   "id": "accept-doe-hs-14-r06-t07",
+   "from": "accept",
+   "stem": "The Orion Nebula is an example of what type of nebula?",
+   "answerLine": "EMISSION",
+   "said": "REFLECTION",
+   "verdict": "reject",
+   "why": "The answer line requires an emission nebula; the player said a reflection nebula, a different class of nebula."
+  },
+  {
+   "id": "accept-doe-hs-10-r02-b20",
+   "from": "accept",
+   "stem": "The terminal side of an angle in standard position passes through the point (8, –15). Find the sine and tangent, respectively, of the angle.",
+   "answerLine": "SINE = –15/17, TANGENT = –15/8",
+   "said": "–1 7/8",
+   "verdict": "reject",
+   "why": "The player gave only the tangent, as a mixed number equal to –15/8, and omitted the required sine value of –15/17; the question asks for both, respectively."
+  },
+  {
+   "id": "accept-doe-hs-10-r01-b02",
+   "from": "accept",
+   "stem": "Transesterification is a reaction used to generate biodiesel from what class of biomolecule?",
+   "answerLine": "TRIGLYCERIDES",
+   "said": "LIPIDS",
+   "verdict": "reject",
+   "why": "The answer line requires the specific class 'triglycerides'; 'lipids' is a broader category and therefore less specific."
+  },
+  {
+   "id": "accept-doe-hs-10-r03-b10",
+   "from": "accept",
+   "stem": "If a helicopter loses engine power at a sufficient height and speed, it is able to autorotate to the ground, extracting energy from the air and, sometimes, landing safely. In this case, gravitational potential energy is converted into what type of energy?",
+   "answerLine": "MECHANICAL",
+   "said": "KINETIC",
+   "verdict": "reject",
+   "why": "The answer line requires \"mechanical\" energy; the player gave \"kinetic,\" which is a different, narrower term not listed as accepted."
+  },
+  {
+   "id": "accept-doe-ms-09-r06-b18",
+   "from": "accept",
+   "stem": "What is the term for the total energy used to manufacture a finished product, including the energy to extract raw materials from nature, plus the energy used in primary and secondary manufacturing activities?",
+   "answerLine": "EMBODIED ENERGY",
+   "said": "EMBEDDED ENERGY",
+   "verdict": "reject",
+   "why": "The required term is 'embodied energy'; the player said 'embedded energy,' a near-miss variant of the technical term, and the answer line lists no accepted alternatives."
+  },
+  {
+   "id": "accept-doe-hs-13-r03-t04",
+   "from": "accept",
+   "stem": "What term is used to describe a hydrocarbon that only possesses carbon-carbon single bonds?",
+   "answerLine": "SATURATED",
+   "said": "ALKANE",
+   "verdict": "reject",
+   "why": "The answer line requires the descriptive term 'saturated'; 'alkane' names a specific family (and would exclude cycloalkanes, which also have only single bonds), so it is a different, less matching response."
+  },
+  {
+   "id": "accept-doe-hs-11-r03-t15",
+   "from": "accept",
+   "stem": "Researchers at Lawrence Berkeley National Lab are currently using statistical methods to determine the destiny of every cell in the Drosophila [droh-SAWF-il-ah] zygote [ZYE-goat] as it becomes an adult, as has been previously done for C. elegans. What is the term for this methodology?",
+   "answerLine": "FATE MAPPING",
+   "said": "CELL LINEAGE TRACING",
+   "verdict": "reject",
+   "why": "The answer line requires 'fate mapping'; the player gave 'cell lineage tracing,' a related but distinct technique (tracking ancestry/divisions rather than determining cell destiny) and not an accepted synonym."
+  },
+  {
+   "id": "accept-doe-ms-14-r05-b08",
+   "from": "accept",
+   "stem": "Rock strata exposed by the Colorado River at the Grand Canyon are separated by intervals where no net sedimentary deposition occurred. What is the general term for these unrecorded intervals of time in the rock record?",
+   "answerLine": "UNCONFORMITY",
+   "said": "DISCONFORMITY",
+   "verdict": "reject",
+   "why": "The answer line requires the general term 'unconformity'; a disconformity is one specific type of unconformity (parallel strata), so it is a neighbouring, less general term rather than the same answer."
+  }
+ ],
+ "results": [
+  {
+   "id": "accept-doe-ms-11-r13-b10",
+   "from": "accept",
+   "stem": "What is the sum of the mean, median, and mode of the following list of eight numbers: 1, 2, 3, 3, 6, 9, 11, 13?",
+   "answerLine": "13.5",
+   "said": "27/2",
+   "verdict": "accept",
+   "why": "27/2 equals 13.5 exactly, so it is the same value in another exact form."
+  },
+  {
+   "id": "accept-doe-ms-15-r02-t12",
+   "from": "accept",
+   "stem": "Oak Ridge National Lab scientists are studying how certain bacteria defend themselves from foreign DNA by using enzymes that cut DNA strands when they recognize a certain sequence. What is the term for these enzymes?",
+   "answerLine": "RESTRICTION ENZYME",
+   "said": "RESTRICTION ENDONUCLEASE",
+   "verdict": "accept",
+   "why": "Restriction endonucleases are the standard full name for restriction enzymes, which are the enzymes that recognize specific sequences and cut DNA. Same term for the same thing."
+  },
+  {
+   "id": "accept-doe-hs-15-r16-b16",
+   "from": "accept",
+   "stem": "Three nine-volt batteries are connected in series to a 10-micro-farad capacitor. In milli-coulombs, what is the magnitude of the equilibrium charge on the capacitor?",
+   "answerLine": "0.27",
+   "said": "27/100",
+   "verdict": "accept",
+   "why": "27/100 is the exact fraction equal to 0.27 milli-coulombs, in lowest terms, so it matches the answer line's value."
+  },
+  {
+   "id": "accept-doe-ms-11-r11-b01",
+   "from": "accept",
+   "stem": "What is the name of the device that uses hydrogen as a fuel and creates an electric current with the main waste product being water?",
+   "answerLine": "HYDROGEN FUEL CELL",
+   "said": "FUEL CELL",
+   "verdict": "accept",
+   "why": "The question itself specifies that the device uses hydrogen as fuel, so 'fuel cell' omits only a word already supplied by the question, matching 'hydrogen fuel cell'."
+  },
+  {
+   "id": "accept-doe-hs-16-r07-b11",
+   "from": "accept",
+   "stem": "Nitrification by soil bacteria results in the oxidation of ammonia. What ion is the final product of this process?",
+   "answerLine": "NITRATE",
+   "said": "NO₃-",
+   "verdict": "accept",
+   "why": "NO₃⁻ is the standard formula for the nitrate ion, the same species the answer line names."
+  },
+  {
+   "id": "accept-doe-hs-15-r09-b20",
+   "from": "accept",
+   "stem": "The energy that it takes to eject an electron from the n = 3 state is how many times that to excite an electron from the ground state to the n = 3 state?",
+   "answerLine": "1/8",
+   "said": "0.125",
+   "verdict": "accept",
+   "why": "The player's 0.125 is the exact decimal equivalent of the required ratio 1/8, and the question does not specify a decimal form."
+  },
+  {
+   "id": "accept-doe-hs-09-r11-t08",
+   "from": "accept",
+   "stem": "What pentameric antibody is generally the first to be secreted during primary immune response and is responsible for promoting agglutination reactions?",
+   "answerLine": "IgM",
+   "said": "IMMUNOGLOBULIN M",
+   "verdict": "accept",
+   "why": "Immunoglobulin M is simply the spelled-out form of the abbreviation IgM, the same pentameric antibody."
+  },
+  {
+   "id": "accept-doe-hs-13-r07-b21",
+   "from": "accept",
+   "stem": "An object is undergoing one-dimensional motion at time t = 0. If its velocity equals 3 times the exponential of –2t, then, as times increases, what value does the total displacement of the object approach?",
+   "answerLine": "3/2",
+   "said": "1.5",
+   "verdict": "accept",
+   "why": "The integral of 3e^(-2t) from 0 to infinity is 3/2, and 1.5 is exactly the same value written as a decimal, with no rounding requested. Same value in another exact form."
+  },
+  {
+   "id": "accept-doe-hs-12-r01-t22",
+   "from": "accept",
+   "stem": "What is the ratio of the intensity of a 30-decibel sound to that of a 20-decibel sound?",
+   "answerLine": "10",
+   "said": "10 TO 1",
+   "verdict": "accept",
+   "why": "The player's \"10 to 1\" expresses the same ratio as the answer line's 10 (a tenfold intensity ratio), just written as a ratio notation."
+  },
+  {
+   "id": "accept-doe-hs-12-r10-b05",
+   "from": "accept",
+   "stem": "Express the fraction with numerator 1 – 4i and denominator 3 + i in standard a + bi form.",
+   "answerLine": "–1/10 – (13/10)i",
+   "said": "–0.1 – 1.3i",
+   "verdict": "accept",
+   "why": "The player's decimal form –0.1 – 1.3i is exactly equal to –1/10 – (13/10)i and is in a + bi form; the question did not require a particular notation, and this is the same value in another exact form."
+  },
+  {
+   "id": "accept-doe-ms-09-r16-b04",
+   "from": "accept",
+   "stem": "What is the term for the small, atmospheric particles onto which water vapor condenses to form clouds?",
+   "answerLine": "CONDENSATION NUCLEI",
+   "said": "CLOUD CONDENSATION NUCLEI",
+   "verdict": "accept",
+   "why": "The player said \"cloud condensation nuclei,\" which is simply the full name of the same particles as the answer line's \"condensation nuclei.\" This is a harmless additional word for the same term."
+  },
+  {
+   "id": "accept-doe-hs-16-r03-b11",
+   "from": "accept",
+   "stem": "Researchers at SLAC National Lab are studying how gluons scatter off one another. What is the term for a particle composed entirely of gluons?",
+   "answerLine": "GLUEBALL",
+   "said": "GLUONIUM",
+   "verdict": "reject",
+   "why": "The answer line requires 'glueball,' the standard term for a particle made entirely of gluons; the player gave 'gluonium,' a different (and less standard/ambiguous) term not listed as accepted."
+  },
+  {
+   "id": "accept-doe-ms-11-r12-t14",
+   "from": "accept",
+   "stem": "In mechanics, what name is given to the useful quantity that is equal to the sum of the kinetic energy and the potential energy of an object?",
+   "answerLine": "TOTAL ENERGY",
+   "said": "MECHANICAL ENERGY",
+   "verdict": "accept",
+   "why": "The sum of an object's kinetic and potential energy is standardly called its (total) mechanical energy, which is the same quantity the answer line names as total energy."
+  },
+  {
+   "id": "accept-doe-ms-08-r16-t16",
+   "from": "accept",
+   "stem": "What is the term that refers to waves at high tide during a spring tide?",
+   "answerLine": "TIDAL SURGES",
+   "said": "TIDAL SURGE",
+   "verdict": "accept",
+   "why": "The player's answer 'tidal surge' is the same term as 'tidal surges', differing only in number."
+  },
+  {
+   "id": "accept-doe-ms-14-r09-b23",
+   "from": "accept",
+   "stem": "During what phase of meiosis [my-OH-sis] does crossing over occur?",
+   "answerLine": "PROPHASE I",
+   "said": "PACHYTENE",
+   "verdict": "accept",
+   "why": "Pachytene is the substage of prophase I in which crossing over occurs, so the player's answer is correct but more specific than 'prophase I'; the answer line only bars the less specific 'prophase'."
+  },
+  {
+   "id": "accept-doe-ms-12-r12-b01",
+   "from": "accept",
+   "stem": "What is the y-coordinate of the y-intercept of the line with slope –4/5 that contains the point (–3, 8)?",
+   "answerLine": "28/5",
+   "said": "5 3/5",
+   "verdict": "accept",
+   "why": "5 3/5 equals 28/5 (5.6), the same value in another exact form."
+  },
+  {
+   "id": "accept-doe-ms-14-r03-t12",
+   "from": "accept",
+   "stem": "Edward Jenner found that inoculating patients with cowpox virus would cause a mild illness but would grant immunity to a much more deadly disease. What was this disease, which is now eradicated?",
+   "answerLine": "SMALLPOX",
+   "said": "VARIOLA",
+   "verdict": "reject",
+   "why": "The disease is smallpox; variola is the name of the virus (Variola virus) that causes it, not the disease name asked for, and it is not listed as an accepted form."
+  },
+  {
+   "id": "accept-doe-ms-11-r17-t11",
+   "from": "accept",
+   "stem": "During what phase of the cell cycle do cells synthesize new DNA?",
+   "answerLine": "S PHASE",
+   "said": "S",
+   "verdict": "accept",
+   "why": "The player answered \"S,\" the standard abbreviation for S phase, the same phase named in the answer line."
+  },
+  {
+   "id": "accept-doe-hs-11-r07-t19",
+   "from": "accept",
+   "stem": "What is the slope of the line with equation 3x – 8y = –24?",
+   "answerLine": "3/8",
+   "said": "0.375",
+   "verdict": "accept",
+   "why": "3/8 = 0.375 exactly, and the question did not specify a required form, so the decimal states the same value."
+  },
+  {
+   "id": "accept-doe-ms-13-r17-t03",
+   "from": "accept",
+   "stem": "The ureters connect the kidneys to what other organ?",
+   "answerLine": "BLADDER",
+   "said": "URINARY BLADDER",
+   "verdict": "accept",
+   "why": "The player said 'urinary bladder,' which is the same organ as the answer line's bladder."
+  },
+  {
+   "id": "accept-doe-ms-15-r01-t13",
+   "from": "accept",
+   "stem": "Scientists at Pacific Northwest National Lab are studying antibiotic resistance in the bacterial genus Mycobacterium. What human lung disease, which can be diagnosed with a PPD skin test, is caused by bacteria in this genus?",
+   "answerLine": "TUBERCULOSIS",
+   "said": "TB",
+   "verdict": "accept",
+   "why": "The player gave the standard abbreviation \"TB\" for tuberculosis, which names the same disease as the answer line."
+  },
+  {
+   "id": "accept-doe-ms-16-r02-b12",
+   "from": "accept",
+   "stem": "Brookhaven National Lab scientists are using low-energy ion-scattering spectroscopy to examine the surfaces of bismuth vanadate [VAN-ah-date] electrodes used for the water-splitting reaction. This technique involves bombarding the analyte with atoms that consist of 2 protons, 2 neutrons, and 1 electron. What atomic species does this represent?",
+   "answerLine": "HELIUM PLUS",
+   "said": "SINGLY IONIZED HELIUM",
+   "verdict": "accept",
+   "why": "Singly ionized helium is the same as He+, i.e., a helium atom missing one electron (2 protons, 2 neutrons, 1 electron), which matches the answer line's 'helium plus.'"
+  },
+  {
+   "id": "accept-doe-hs-10-r11-t03",
+   "from": "accept",
+   "stem": "If a solar power farm doesn't operate for 28% of the time in a month, what is its month-averaged capacity factor?",
+   "answerLine": "72%",
+   "said": "0.72",
+   "verdict": "accept",
+   "why": "The player gives the same quantity as a decimal (0.72) rather than a percentage (72%); capacity factor is a dimensionless ratio, so this is the same value in another exact form."
+  },
+  {
+   "id": "accept-doe-ms-11-r08-b09",
+   "from": "accept",
+   "stem": "Lawrence Livermore Lab researchers have developed 3D-printed graphene aerogel electrodes for supercapacitors. What do supercapacitors store?",
+   "answerLine": "ELECTRICITY",
+   "said": "ELECTRICAL ENERGY",
+   "verdict": "accept",
+   "why": "\"Electrical energy\" is just another way of saying \"electricity,\" which is the answer line's answer."
+  },
+  {
+   "id": "accept-doe-ms-14-r12-b19",
+   "from": "accept",
+   "stem": "Vince measures a cube’s volume in liters, an SI derived unit. If he wants to express the volume in SI base units, what unit should he use?",
+   "answerLine": "METERS CUBED",
+   "said": "CUBIC METERS",
+   "verdict": "accept",
+   "why": "The player said 'cubic meters', which is just another way of naming the SI base unit of volume given as 'meters cubed' (m³). Same unit, no order requirement here."
+  },
+  {
+   "id": "accept-doe-hs-13-r09-b15",
+   "from": "accept",
+   "stem": "Researchers at Oak Ridge National Lab have been examining how glaucoma drugs interact with a human enzyme that converts carbon dioxide and water to bicarbonate. What is the common name of this enzyme?",
+   "answerLine": "CARBONIC ANHYDRASE",
+   "said": "HUMAN CARBONIC ANHYDRASE",
+   "verdict": "accept",
+   "why": "The player named carbonic anhydrase, adding only the qualifier 'human', which is harmless since the question already specifies a human enzyme."
+  },
+  {
+   "id": "accept-doe-hs-14-r03-t19",
+   "from": "accept",
+   "stem": "A geometric sequence has second term –5 and third term 3. What is its first term?",
+   "answerLine": "25/3",
+   "said": "8 1/3",
+   "verdict": "accept",
+   "why": "The player's mixed number 8 1/3 equals 25/3, the same value as the answer line."
+  },
+  {
+   "id": "accept-doe-hs-15-r11-t06",
+   "from": "accept",
+   "stem": "The uppermost, white clouds on Neptune are generally composed of ices of what molecule?",
+   "answerLine": "METHANE",
+   "said": "CH₄₎",
+   "verdict": "accept",
+   "why": "CH₄ is the chemical formula for methane, the same molecule named in the answer line, and the formula uniquely identifies methane."
+  },
+  {
+   "id": "accept-doe-hs-12-r02-t22",
+   "from": "accept",
+   "stem": "In order for tropomyosin [troh-poh-MY-oh-sin] to be removed from the myosin-binding sites on actin, troponin [TROH-poh-nin] must bind to what second messenger?",
+   "answerLine": "CALCIUM",
+   "said": "CALCIUM TWO PLUS",
+   "verdict": "accept",
+   "why": "The player named the calcium ion (Ca²⁺), which is the same second messenger as the answer line's \"calcium\"; the charge specification is a harmless addition."
+  },
+  {
+   "id": "accept-doe-ms-11-r15-t12",
+   "from": "accept",
+   "stem": "In electrochemistry, what electrode potential is defined as 0 volts?",
+   "answerLine": "HYDROGEN ELECTRODE",
+   "said": "STANDARD HYDROGEN ELECTRODE",
+   "verdict": "accept",
+   "why": "The standard hydrogen electrode is the hydrogen electrode whose potential is defined as 0 volts, so this is the same answer with a harmless qualifier."
+  },
+  {
+   "id": "accept-doe-hs-15-r12-t17",
+   "from": "accept",
+   "stem": "What is the term for the temperature at which the relative humidity of air becomes 100%?",
+   "answerLine": "DEW POINT",
+   "said": "FROST POINT",
+   "verdict": "reject",
+   "why": "The answer line requires 'dew point,' the temperature at which air becomes saturated with respect to water; 'frost point' is a distinct term referring to saturation with respect to ice. These are neighbouring but different terms."
+  },
+  {
+   "id": "accept-doe-hs-15-r15-b04",
+   "from": "accept",
+   "stem": "A musical instrument is made from a 2-meter tube that is open on one end and closed at the other. In meters, what is the wavelength of the first overtone of this instrument?",
+   "answerLine": "8/3",
+   "said": "2 2/3",
+   "verdict": "accept",
+   "why": "The player's 2 2/3 equals 8/3, the same exact value written as a mixed number."
+  },
+  {
+   "id": "accept-doe-ms-09-r03-b07",
+   "from": "accept",
+   "stem": "What method is currently used to produce most of the world’s renewable energy?",
+   "answerLine": "HYDROPOWER",
+   "said": "HYDROELECTRIC",
+   "verdict": "accept",
+   "why": "The player's answer 'hydroelectric' is another standard term for the answer line's hydropower, referring to the same method of generating electricity."
+  },
+  {
+   "id": "accept-doe-hs-10-r05-b19",
+   "from": "accept",
+   "stem": "What quantum number determines if an orbital is s, p, d, or f?",
+   "answerLine": "AZIMUTHAL",
+   "said": "ANGULAR MOMENTUM",
+   "verdict": "accept",
+   "why": "The azimuthal quantum number (ℓ) is standardly also called the angular momentum quantum number, so the player named the same quantum number by an accepted synonym, and it is the one that determines s, p, d, f character."
+  },
+  {
+   "id": "accept-doe-ms-12-r09-t12",
+   "from": "accept",
+   "stem": "Scientists at Oak Ridge National Lab are developing the next generation of lithium ion batteries. Identify all of the following three statements that are TRUE of these batteries: 1) They are rechargeable; 2) They use intercalation reactions; 3) The lithium ions are the charge carriers.",
+   "answerLine": "ALL",
+   "said": "1, 2, AND 3",
+   "verdict": "accept",
+   "why": "The answer line requires all three statements to be true, and the player listed statements 1, 2, and 3, which is the same response."
+  },
+  {
+   "id": "accept-doe-hs-17-r14-b05",
+   "from": "accept",
+   "stem": "Scientists at Lawrence Berkeley National Lab are studying polycyclic aromatic hydrocarbons, or PAHs. Which PAH consists of 60 carbon atoms fused into a geodesic dome-like structure?",
+   "answerLine": "BUCKMINSTERFULLERENE",
+   "said": "C60 FULLERENE",
+   "verdict": "accept",
+   "why": "The player's 'C60 fullerene' is another name for the same molecule as buckminsterfullerene (Buckminsterfullerene is C60), so it names the same thing."
+  },
+  {
+   "id": "accept-doe-ms-10-r14-t22",
+   "from": "accept",
+   "stem": "What is the term for the amount of energy required to homolytically break a bond between two atoms?",
+   "answerLine": "BOND DISSOCIATION ENERGY",
+   "said": "BOND DISSOCIATION",
+   "verdict": "accept",
+   "why": "The player gave 'bond dissociation', which is the answer term with the word 'energy' omitted — a word the question itself supplies ('the amount of energy required'). This parallels the accepted practice of dropping a supplied word, and the term clearly refers to the same quantity."
+  },
+  {
+   "id": "accept-doe-hs-14-r07-b12",
+   "from": "accept",
+   "stem": "What is the monomer used to synthesize teflon?",
+   "answerLine": "TETRA-FLUORO-ETHYLENE",
+   "said": "C2F4",
+   "verdict": "accept",
+   "why": "The player gave the chemical formula C2F4 for tetrafluoroethylene, the Teflon monomer, which unambiguously identifies the same compound in this context."
+  },
+  {
+   "id": "accept-doe-hs-11-r08-b07",
+   "from": "accept",
+   "stem": "In 1943, a volcano suddenly appeared in a corn field in the village of Paricutin and began erupting lava bombs and ash. What type of volcano was this?",
+   "answerLine": "CINDER CONE",
+   "said": "SCORIA CONE",
+   "verdict": "accept",
+   "why": "\"Scoria cone\" is a standard synonym for \"cinder cone\" in volcanology, so it names the same type of volcano. This should be accepted as the same answer."
+  },
+  {
+   "id": "accept-doe-hs-11-r02-b16",
+   "from": "accept",
+   "stem": "Rank the following four atoms in order of increasing atomic radius: 1) Lithium; 2) Fluorine [FLOOR-een]; 3) Sodium; 4) Chlorine.",
+   "answerLine": "2, 4, 1, 3",
+   "said": "FLUORINE, CHLORINE, LITHIUM, SODIUM",
+   "verdict": "accept",
+   "why": "The answer line 2, 4, 1, 3 corresponds to fluorine, chlorine, lithium, sodium, which is exactly the player's order."
+  },
+  {
+   "id": "accept-doe-ms-16-r03-b17",
+   "from": "accept",
+   "stem": "The chordae tendineae [KOR-day tendin-EE-ah], which are colloquially known as the heartstrings, attach what set of structures within the heart to the heart wall?",
+   "answerLine": "VALVES",
+   "said": "ATRIOVENTRICULAR VALVES",
+   "verdict": "accept",
+   "why": "The answer line asks for the valves (the chordae tendineae anchor the atrioventricular/mitral and tricuspid valves to the ventricular wall), and the player's 'atrioventricular valves' names the same structures, just more specifically. That specificity is consistent with the question."
+  },
+  {
+   "id": "accept-doe-hs-17-r02-t02",
+   "from": "accept",
+   "stem": "A solid, spherical object is floating in equilibrium in the water with one-third of the object submerged. What is the ratio of the magnitude of the buoyant force on the object to the magnitude of the force of gravity on the object?",
+   "answerLine": "1",
+   "said": "1 TO 1",
+   "verdict": "accept",
+   "why": "The object floats in equilibrium, so the buoyant force equals gravity and the ratio is 1; '1 to 1' expresses that same ratio."
+  },
+  {
+   "id": "accept-doe-ms-16-r08-b17",
+   "from": "accept",
+   "stem": "What are the radius and the coordinates of the center of the circle with equation x² + y² + 10x – 4y – 11 = 0?",
+   "answerLine": "RADIUS 2√10, CENTER (–5, 2)",
+   "said": "x = –5 AND y = 2 FOR CENTER",
+   "verdict": "reject",
+   "why": "The player supplied only the center coordinates (–5, 2) and gave no radius, which the question and answer line also require."
+  },
+  {
+   "id": "accept-doe-ms-14-r17-t22",
+   "from": "accept",
+   "stem": "The same region of DNA results in different mRNA transcripts, depending on the organ in which the gene is expressed. This is an example of what form of RNA processing?",
+   "answerLine": "SPLICING",
+   "said": "ALTERNATIVE SPLICING",
+   "verdict": "accept",
+   "why": "The player gave 'alternative splicing,' which names the same RNA processing event as the answer line's 'splicing' (alternative/differential splicing), just with the customary qualifier. A judge would accept this."
+  },
+  {
+   "id": "accept-doe-ms-09-r12-b08",
+   "from": "accept",
+   "stem": "What is the y-intercept of the line that contains the points (1, 4) and (5, 10)?",
+   "answerLine": "5/2",
+   "said": "2.5",
+   "verdict": "accept",
+   "why": "The player gave 2.5, which is the exact same value as 5/2; the question did not require a fractional form specifically."
+  },
+  {
+   "id": "accept-doe-ms-13-r09-t03",
+   "from": "accept",
+   "stem": "Scientists at Oak Ridge National Lab are studying how plants respond to extreme weather events, like heat waves. In times of high ambient temperature, plants will close stomata [stow-MAH-tah] to conserve what?",
+   "answerLine": "WATER",
+   "said": "H2O",
+   "verdict": "accept",
+   "why": "The answer line requires 'water,' and H2O is the standard chemical formula for water, naming the same thing."
+  },
+  {
+   "id": "accept-doe-ms-16-r05-t15",
+   "from": "accept",
+   "stem": "The role of cristae is to increase the surface area of the inner membrane of what eukaryotic organelle?",
+   "answerLine": "MITOCHONDRIA",
+   "said": "MITOCHONDRION",
+   "verdict": "accept",
+   "why": "The player named the same organelle, just in singular form (mitochondrion vs. mitochondria). This is the same answer."
+  },
+  {
+   "id": "accept-doe-hs-08-r02-b12",
+   "from": "accept",
+   "stem": "Order the following four sources of energy from least to greatest in terms of the percentage share of total electricity generation in the United States: 1) coal; 2) nuclear; 3) petroleum; 4) hydropower.",
+   "answerLine": "3, 4, 2, 1",
+   "said": "PETROLEUM, HYDROPOWER, NUCLEAR, COAL",
+   "verdict": "accept",
+   "why": "The player listed petroleum, hydropower, nuclear, coal in that order, which matches the answer line's 3, 4, 2, 1 exactly."
+  },
+  {
+   "id": "accept-doe-ms-12-r12-b04",
+   "from": "accept",
+   "stem": "Scientists at SLAC [slack] are working on improving the sensitivity of what interferometer [inter-feer-AW-meh-ter] that was responsible for the first detection of gravitational waves?",
+   "answerLine": "LASER INTERFEROMETER GRAVITATIONAL-WAVE OBSERVATORY",
+   "said": "LIGO",
+   "verdict": "accept",
+   "why": "LIGO is the standard abbreviation for the Laser Interferometer Gravitational-Wave Observatory, the same thing as the answer line."
+  },
+  {
+   "id": "accept-doe-hs-13-r05-b04",
+   "from": "accept",
+   "stem": "Jan heats a kilogram of an unknown solid at a rate of 25 kilojoules per minute. The solid rises in temperature for 2 minutes, melts for a minute and a half, then rises in temperature for 6 minutes until Jan ends the experiment. In kilojoules per kilogram, what is the heat of fusion for this substance?",
+   "answerLine": "37.5",
+   "said": "37½",
+   "verdict": "accept",
+   "why": "The player gave 37½, which is exactly the same value as 37.5 kJ/kg."
+  },
+  {
+   "id": "accept-doe-ms-12-r10-t17",
+   "from": "accept",
+   "stem": "What is the slope-intercept equation of the line through the origin that contains the point (6, –24) ?",
+   "answerLine": "y = –4x",
+   "said": "y = –4x + 0",
+   "verdict": "accept",
+   "why": "y = –4x + 0 is the same line/equation as y = –4x, just written with the intercept shown explicitly; the value is identical."
+  },
+  {
+   "id": "accept-doe-hs-10-r05-t09",
+   "from": "accept",
+   "stem": "Identify all of the following four forces that are real in inertial reference frames: 1) Centrifugal; 2) Centripetal; 3) Lorentz; 4) Coriolis.",
+   "answerLine": "2, 3",
+   "said": "CENTRIPETAL, LORENTZ",
+   "verdict": "accept",
+   "why": "The player named centripetal and Lorentz, matching the required items 2 and 3 in order."
+  },
+  {
+   "id": "accept-doe-hs-12-r08-t22",
+   "from": "accept",
+   "stem": "If the probability of it raining on a given day is 0.21, what is the probability of it NOT raining?",
+   "answerLine": "0.79",
+   "said": "79/100",
+   "verdict": "accept",
+   "why": "The player's 79/100 is the same exact value as 0.79, expressed as a fraction in lowest terms; the question does not require decimal form."
+  },
+  {
+   "id": "accept-doe-hs-12-r07-t12",
+   "from": "accept",
+   "stem": "Berkeley lab scientists are studying “gateway” proteins associated with the nuclear pore complex, which are responsible for blocking aberrant strands of what RNA-polymerase [paw-LIM-er-ace] II-synthesized macromolecule?",
+   "answerLine": "MESSENGER RNA",
+   "said": "mRNA",
+   "verdict": "accept",
+   "why": "The player gave 'mRNA', the standard abbreviation for the answer line's MESSENGER RNA — the same molecule."
+  },
+  {
+   "id": "accept-doe-hs-11-r13-b11",
+   "from": "accept",
+   "stem": "Rank the following three stars in order of increasing surface temperature: 1) Arcturus; 2) Betelgeuse; 3) The Sun.",
+   "answerLine": "2, 1, 3",
+   "said": "BETELGEUSE, ARCTURUS, THE SUN",
+   "verdict": "accept",
+   "why": "The answer line 2, 1, 3 corresponds to Betelgeuse, Arcturus, the Sun, which is exactly the player's list in the same order."
+  },
+  {
+   "id": "accept-doe-hs-14-r07-t19",
+   "from": "accept",
+   "stem": "In the lac operon in E. coli, CAP acts as an activator protein. What second messenger must bind to CAP to activate transcription of the DNA?",
+   "answerLine": "CYCLIC AMP",
+   "said": "cAMP",
+   "verdict": "accept",
+   "why": "cAMP is the standard abbreviation for cyclic AMP, the same molecule as the answer line."
+  },
+  {
+   "id": "accept-doe-ms-13-r07-t04",
+   "from": "accept",
+   "stem": "Scientists at Pacific Northwest National Lab are researching the production of biofuel from marine kelp biomass. What specific biofuel, which today is made from corn and sugar cane, are they seeking to produce?",
+   "answerLine": "ETHANOL",
+   "said": "BIOETHANOL",
+   "verdict": "accept",
+   "why": "\"Bioethanol\" is just ethanol specified as a biofuel, naming the same substance as the answer line."
+  },
+  {
+   "id": "accept-doe-hs-09-r13-t02",
+   "from": "accept",
+   "stem": "What is the name of the compound in which methane is sequestered into water-ice, forming a crystal structure in which water molecules create a cage for a single methane molecule?",
+   "answerLine": "METHANE CLATHRATE",
+   "said": "METHANE HYDRATE",
+   "verdict": "accept",
+   "why": "Methane hydrate is the standard synonym for methane clathrate — the same compound in which water cages enclose methane molecules, so it names the same thing another way."
+  },
+  {
+   "id": "accept-doe-hs-11-r10-b15",
+   "from": "accept",
+   "stem": "Identify all of the following three diatomic [dye-ah-TOM-ik] compounds that MO theory predicts to be paramagnetic: 1) B₂; 2) C₂; 3) N₂.",
+   "answerLine": "1",
+   "said": "B₂",
+   "verdict": "accept",
+   "why": "The answer line designates compound 1, B₂, which is exactly what the player named. Same answer."
+  },
+  {
+   "id": "accept-doe-hs-11-r03-t23",
+   "from": "accept",
+   "stem": "The maximal increase in the velocity of an ideal rocket is linearly proportional to what property of the rocket?",
+   "answerLine": "EXHAUST VELOCITY",
+   "said": "EXHAUST SPEED",
+   "verdict": "accept",
+   "why": "\"Exhaust speed\" is the same quantity as exhaust velocity (the effective exhaust speed v_e in the rocket equation), just worded differently."
+  },
+  {
+   "id": "accept-doe-hs-13-r07-b19",
+   "from": "accept",
+   "stem": "An erratic, such as Big Rock in Alberta, Canada, is a large boulder whose geology differs significantly from that of its current location. What carried this erratic to its current location?",
+   "answerLine": "GLACIER",
+   "said": "ICE",
+   "verdict": "unsure",
+   "why": "The answer line requires the transporting agent, a glacier; 'ice' names the material rather than the specific agent (ice could mean sea ice or icebergs), so it is arguably less specific, though it is closely related."
+  },
+  {
+   "id": "accept-doe-ms-11-r09-t22",
+   "from": "accept",
+   "stem": "What is 36% of 3?",
+   "answerLine": "1.08",
+   "said": "27/25",
+   "verdict": "accept",
+   "why": "27/25 is exactly 1.08, the same value in lowest-terms fractional form, and the question does not require a decimal form."
+  },
+  {
+   "id": "accept-doe-ms-11-r10-b14",
+   "from": "accept",
+   "stem": "Phagocytosis [fag-oh-sye-TOW-sis] and pinocytosis [PEE-noh-sigh-TOW-sis] are both examples of what type of general cellular process?",
+   "answerLine": "ENDOCYTOSIS",
+   "said": "ACTIVE TRANSPORT",
+   "verdict": "reject",
+   "why": "The answer line requires the specific process 'endocytosis'; 'active transport' is a broader/different category that does not name the process asked for."
+  },
+  {
+   "id": "accept-doe-hs-15-r16-t23",
+   "from": "accept",
+   "stem": "A zone of disrupted and fractured terrain on Mercury is located at the antipode of what large impact basin?",
+   "answerLine": "CALORIS",
+   "said": "CALORIS PLANITIA",
+   "verdict": "accept",
+   "why": "The player said 'Caloris Planitia,' which is the same feature as the Caloris basin named in the answer line."
+  },
+  {
+   "id": "accept-doe-hs-10-r08-t18",
+   "from": "accept",
+   "stem": "Ced-3 and ced-4 are genes likely involved in what cell process?",
+   "answerLine": "APOPTOSIS",
+   "said": "PROGRAMMED CELL DEATH",
+   "verdict": "accept",
+   "why": "Apoptosis is the form of programmed cell death discovered in the C. elegans ced mutants, and 'programmed cell death' is the standard descriptive synonym for it, so this names the same process."
+  },
+  {
+   "id": "accept-doe-hs-17-r09-t18",
+   "from": "accept",
+   "stem": "What second-century mathematician is responsible for developing the geocentric model of the solar system that persisted for centuries until it was displaced by the heliocentric model?",
+   "answerLine": "PTOLEMY",
+   "said": "PTOLEMY OF ALEXANDRIA",
+   "verdict": "accept",
+   "why": "The player named Ptolemy of Alexandria, the same person as the answer line's Ptolemy, with an added geographic identifier."
+  },
+  {
+   "id": "accept-doe-hs-13-r06-t22",
+   "from": "accept",
+   "stem": "Benzene demonstrates what special type of conjugation due to its 6 pi [pie] electrons?",
+   "answerLine": "AROMATICITY",
+   "said": "AROMATIC",
+   "verdict": "accept",
+   "why": "The answer line is aromaticity; the player's \"aromatic\" is the same term in adjectival form, a harmless wording difference for a question asking for the type of conjugation."
+  },
+  {
+   "id": "accept-doe-ms-11-r02-t19",
+   "from": "accept",
+   "stem": "What type of microscope did van Leeuwenhoek [LOO-wen-hook] use when first observing cells?",
+   "answerLine": "LIGHT MICROSCOPE",
+   "said": "SINGLE-LENS MICROSCOPE",
+   "verdict": "reject",
+   "why": "The answer line requires \"light microscope\"; the player said \"single-lens microscope,\" which describes the instrument's lens configuration (a simple microscope) rather than being another name for a light microscope. Not the same answer."
+  },
+  {
+   "id": "accept-doe-hs-15-r06-t06",
+   "from": "accept",
+   "stem": "What structure in plants causes them to be turgid, rather than to lyse when immersed in a hypotonic solution?",
+   "answerLine": "CELL WALL",
+   "said": "SECONDARY CELL WALL",
+   "verdict": "reject",
+   "why": "The answer line is simply the cell wall; the player specified the secondary cell wall, a distinct structure laid down after growth ceases, which is more specific than and not the same as the required answer."
+  },
+  {
+   "id": "accept-doe-hs-12-r16-b13",
+   "from": "accept",
+   "stem": "What is the spin-to-orbit resonance ratio of Mercury?",
+   "answerLine": "3 TO 2",
+   "said": "1.5",
+   "verdict": "accept",
+   "why": "3:2 equals 1.5, so the player gave the same ratio as an exact decimal value, and it is not the reversed 2:3 that is barred."
+  },
+  {
+   "id": "accept-doe-hs-13-r05-b09",
+   "from": "accept",
+   "stem": "Telescope A has 2 times the light gathering power of telescope B. If telescopes A and B are of the same type of telescope, what is the ratio of the diameter of telescope A to that of telescope B?",
+   "answerLine": "√2",
+   "said": "√2 TO ONE",
+   "verdict": "accept",
+   "why": "The player gives √2 to one, which is the same ratio as √2; the added 'to one' is just how a ratio is stated."
+  },
+  {
+   "id": "accept-doe-hs-14-r08-b13",
+   "from": "accept",
+   "stem": "What microsatellite genetic markers do forensic scientists typically use for crime scene DNA analysis?",
+   "answerLine": "STRs",
+   "said": "SHORT TANDEM REPEATS",
+   "verdict": "accept",
+   "why": "The player gave the full term 'short tandem repeats' for STRs, which is the same thing."
+  },
+  {
+   "id": "accept-doe-hs-10-r09-t06",
+   "from": "accept",
+   "stem": "Trans fats are produced from unsaturated fats in what chemical process?",
+   "answerLine": "HYDROGENATION",
+   "said": "ISOMERIZATION",
+   "verdict": "reject",
+   "why": "The answer line requires hydrogenation (partial hydrogenation of unsaturated fats); the player named isomerization, a distinct process, though related mechanistically. This does not match the required answer."
+  },
+  {
+   "id": "accept-doe-hs-10-r14-t01",
+   "from": "accept",
+   "stem": "What class of barred spiral galaxies has the most tightly wound arms?",
+   "answerLine": "SBa",
+   "said": "a",
+   "verdict": "unsure",
+   "why": "The answer line specifies the barred-spiral class SBa; the player gave only 'a', the Hubble arm-winding stage, which is related but omits the SB designation that names the barred class. Since the question itself already states 'barred spiral', a judge could reasonably take 'a' as the distinguishing class, but the standard class name is SBa."
+  },
+  {
+   "id": "accept-doe-hs-09-r05-b03",
+   "from": "accept",
+   "stem": "What stage of aerobic cellular respiration is most closely associated with the mitochondrial matrix?",
+   "answerLine": "KREBS CYCLE",
+   "said": "TRICARBOXYLIC ACID CYCLE",
+   "verdict": "accept",
+   "why": "The player named the tricarboxylic acid cycle, another standard name for the Krebs (citric acid) cycle, so it's the same stage."
+  },
+  {
+   "id": "accept-doe-hs-13-r06-b18",
+   "from": "accept",
+   "stem": "Identify all of the following three sulfate salts that are soluble in water: 1) Zinc sulfate; 2) Aluminum sulfate; 3) Iron(III) sulfate.",
+   "answerLine": "1, 2, AND 3",
+   "said": "ALL",
+   "verdict": "accept",
+   "why": "The answer line lists all three salts (1, 2, and 3) as soluble, and the player's 'ALL' refers to the same set of three."
+  },
+  {
+   "id": "accept-doe-hs-14-r06-b13",
+   "from": "accept",
+   "stem": "Consider a yo-yo that is made by winding a string around a uniform disc of radius 1 centimeter. If the disc is allowed to fall vertically and unroll the string without slipping, then in terms of the acceleration g due to gravity, what is the acceleration of the yo-yo?",
+   "answerLine": "2g/3",
+   "said": "2/3 g",
+   "verdict": "accept",
+   "why": "The player's '2/3 g' is the same value as the answer line's 2g/3."
+  },
+  {
+   "id": "accept-doe-ms-11-r10-t14",
+   "from": "accept",
+   "stem": "During what cellular process do synapsis [sin-AP-sis] and crossing over occur?",
+   "answerLine": "MEIOSIS",
+   "said": "PROPHASE I",
+   "verdict": "reject",
+   "why": "The answer line asks for the cellular process, meiosis; the player named a specific stage within it (prophase I of meiosis I), which is a different, more specific answer than the process requested."
+  },
+  {
+   "id": "accept-doe-hs-13-r01-b12",
+   "from": "accept",
+   "stem": "Consider a square ABCD where there is a one-ohm resistor on each side of the square. If there is also a one-ohm resistor bridging the AC diagonal, what is the equivalent resistance in ohms between points A and C?",
+   "answerLine": "1/2",
+   "said": "0.5",
+   "verdict": "accept",
+   "why": "0.5 is the same exact value as 1/2; the question asks for a value in ohms without specifying form, so the decimal equivalent is accepted."
+  },
+  {
+   "id": "accept-doe-ms-11-r14-t23",
+   "from": "accept",
+   "stem": "In humans, what type of cells are responsible for carrying oxygen to tissues?",
+   "answerLine": "ERYTHROCYTES",
+   "said": "RED BLOOD CELLS",
+   "verdict": "accept",
+   "why": "Red blood cells are simply the common name for erythrocytes; the question asks for the type of cell, not a technical term specifically. Same answer."
+  },
+  {
+   "id": "accept-doe-ms-14-r08-b21",
+   "from": "accept",
+   "stem": "Consider a table resting on the surface of the Earth. Which of the four fundamental forces is responsible for resisting the pull of the gravitational force on the table?",
+   "answerLine": "ELECTROMAGNETIC",
+   "said": "EM",
+   "verdict": "accept",
+   "why": "The player gave \"EM,\" a standard abbreviation for the electromagnetic force, which is the answer line's answer."
+  },
+  {
+   "id": "accept-doe-ms-12-r07-b04",
+   "from": "accept",
+   "stem": "Scientists are using the Advanced Photon Source to study the structure of cellulose, a polymer composed of what monomer?",
+   "answerLine": "GLUCOSE",
+   "said": "BETA-GLUCOSE",
+   "verdict": "accept",
+   "why": "Cellulose's monomer is glucose, specifically in its beta form; the player's \"beta-glucose\" names the same thing, just more specifically, which a judge would accept."
+  },
+  {
+   "id": "accept-doe-ms-08-r07-b23",
+   "from": "accept",
+   "stem": "In the arithmetic operation long division, answers are often expressed as a whole number quotient with a whole number remainder. Indicate all of the following four choices that are also commonly used to represent the result of long division: 1) improper fraction, 2) mixed fraction, 3) decimal, 4) logarithm",
+   "answerLine": "MIXED FRACTION AND DECIMAL",
+   "said": "2 AND 3",
+   "verdict": "accept",
+   "why": "The player listed choices 2 and 3, which correspond to mixed fraction and decimal — the same as the answer line."
+  },
+  {
+   "id": "accept-doe-ms-08-r12-t05",
+   "from": "accept",
+   "stem": "Mid-ocean ridge valleys are lined with what kind of faults?",
+   "answerLine": "NORMAL",
+   "said": "DIP-SLIP",
+   "verdict": "reject",
+   "why": "The answer line requires 'normal' faults; dip-slip is a broader category that includes normal (and reverse) faults, so it is less specific and a different technical term."
+  },
+  {
+   "id": "accept-doe-hs-10-r10-b14",
+   "from": "accept",
+   "stem": "Characterized by its \"rotten-egg smell,\" what gas released by geothermal plants is of great environmental concern?",
+   "answerLine": "HYDROGEN SULFIDE",
+   "said": "H2S",
+   "verdict": "accept",
+   "why": "H2S is the standard chemical formula for hydrogen sulfide, and no other compound shares that formula."
+  },
+  {
+   "id": "accept-doe-hs-17-r13-t15",
+   "from": "accept",
+   "stem": "In mammals, most non-shivering heat production happens in what specialized adipose [AD-ih-pohss] tissue?",
+   "answerLine": "BROWN FAT",
+   "said": "BROWN",
+   "verdict": "accept",
+   "why": "The question already supplies 'adipose tissue,' so answering 'brown' names the same tissue as 'brown fat,' analogous to the accepted omission of a word the question provides."
+  },
+  {
+   "id": "accept-doe-ms-13-r14-b13",
+   "from": "accept",
+   "stem": "Scientists at Lawrence Berkeley National Lab are modeling the development of tropical cyclones and hurricanes. These types of storms are classified according to what severity scale?",
+   "answerLine": "SAFFIR-SIMPSON",
+   "said": "SSHWS",
+   "verdict": "unsure",
+   "why": "The player wrote 'SSHWS', the initialism for the Saffir-Simpson (Hurricane Wind) Scale, which refers to the same scale but is an obscure acronym rather than the name asked for; a judge could take it as a standard abbreviation or refuse it as not naming the scale."
+  },
+  {
+   "id": "accept-doe-ms-15-r09-t08",
+   "from": "accept",
+   "stem": "Scientists at Lawrence Berkeley National Lab are making artificial mimics of the Y-shaped immune system proteins that the body uses to neutralize pathogens. What is the term for these proteins?",
+   "answerLine": "ANTIBODIES",
+   "said": "IMMUNOGLOBULINS",
+   "verdict": "accept",
+   "why": "Immunoglobulins are the standard technical synonym for antibodies, so it names the same proteins as the answer line."
+  },
+  {
+   "id": "accept-doe-ms-09-r03-b01",
+   "from": "accept",
+   "stem": "An object in free-fall on the Earth will eventually stop accelerating. What is the term for the speed of the object when it reaches this point?",
+   "answerLine": "TERMINAL VELOCITY",
+   "said": "TERMINAL SPEED",
+   "verdict": "accept",
+   "why": "The player said \"terminal speed,\" which is the standard synonym for the answer line's terminal velocity (the constant maximum speed when acceleration ceases). This names the same quantity, so a judge would accept it."
+  },
+  {
+   "id": "accept-doe-ms-14-r16-t12",
+   "from": "accept",
+   "stem": "Many enzymes in signaling cascades are called kinases [KYE-nases], because they move what inorganic group usually from ATP onto substrates?",
+   "answerLine": "PHOSPHATE",
+   "said": "PO₄⁻",
+   "verdict": "accept",
+   "why": "The player wrote PO₄⁻, the formula for the phosphate group (the charge is loosely written rather than 3−, but this is the standard shorthand biochemists use for phosphate). This names the same thing as the answer line."
+  },
+  {
+   "id": "accept-doe-ms-14-r06-t22",
+   "from": "accept",
+   "stem": "Bacterial cells are an example of what type of cell that lacks a nucleus and membrane-bound organelles?",
+   "answerLine": "PROKARYOTIC",
+   "said": "PROKARYOTE",
+   "verdict": "accept",
+   "why": "The player said 'prokaryote' where the answer is 'prokaryotic'; a prokaryote is exactly the type of cell described, so this is a harmless wording difference."
+  },
+  {
+   "id": "accept-doe-ms-12-r05-b20",
+   "from": "accept",
+   "stem": "Besides carbon and oxygen, what other two elements compose the largest portion of the mass of human beings?",
+   "answerLine": "HYDROGEN AND NITROGEN",
+   "said": "H AND N",
+   "verdict": "accept",
+   "why": "The player gave the standard chemical symbols for hydrogen and nitrogen, which are the same two elements as the answer line, in the same order."
+  },
+  {
+   "id": "accept-doe-ms-10-r05-b16",
+   "from": "accept",
+   "stem": "Wind blowing across the top of a chimney creates lower pressure in the chimney, drawing smoke up through the fireplace rather than allowing it to spread into a room. What principle does this illustrate?",
+   "answerLine": "BERNOULLI'S PRINCIPLE",
+   "said": "BERNOULLI",
+   "verdict": "accept",
+   "why": "The player named Bernoulli, which is the shorthand reference to Bernoulli's principle; the question already supplies the word 'principle', so this is the same answer."
+  },
+  {
+   "id": "accept-doe-ms-14-r14-b05",
+   "from": "accept",
+   "stem": "Epinephrine [eh-pih-NEH-frin] and norepinephrine [NOR-eh-pih-NEH-frin], which are responsible for the fight or flight response, are primarily synthesized in what organ?",
+   "answerLine": "ADRENAL GLANDS",
+   "said": "SUPRARENAL GLANDS",
+   "verdict": "accept",
+   "why": "Suprarenal glands is a standard synonym for the adrenal glands, naming the same organ."
+  },
+  {
+   "id": "accept-doe-hs-15-r02-t13",
+   "from": "accept",
+   "stem": "In a system consisting of two bodies acting on each other via a central force, the angular momentum of the system is constant and dependent on the reduced mass of the system, the angular velocity, and the distance squared. This statement is equivalent to which of Kepler’s Laws?",
+   "answerLine": "SECOND",
+   "said": "LAW OF EQUAL AREAS IN EQUAL TIME",
+   "verdict": "accept",
+   "why": "The player named Kepler's law of equal areas in equal times, which is the name of the second law, matching the answer line 'SECOND'."
+  },
+  {
+   "id": "accept-doe-hs-12-r02-t11",
+   "from": "accept",
+   "stem": "What is the term for the point of origin within the Earth of seismic waves in an earthquake?",
+   "answerLine": "FOCUS",
+   "said": "HYPOCENTER",
+   "verdict": "accept",
+   "why": "Hypocenter is a standard synonym for the focus (hypocenter and focus both denote the point of origin within the Earth), so it names the same thing."
+  },
+  {
+   "id": "accept-doe-hs-09-r08-b22",
+   "from": "accept",
+   "stem": "What common second messenger is released after epinephrine binds to liver GPCRs and was the subject of the 1994 Nobel Prize?",
+   "answerLine": "CYCLIC AMP",
+   "said": "cAMP",
+   "verdict": "accept",
+   "why": "cAMP is the standard abbreviation for cyclic AMP, the same molecule."
+  },
+  {
+   "id": "accept-doe-hs-12-r05-b08",
+   "from": "accept",
+   "stem": "What are the radius and the coordinates of the center, respectively, of the circle with equation x² + 12x + y² – 4y – 81 = 0?",
+   "answerLine": "RADIUS 11; CENTER (–6, 2)",
+   "said": "x = –6 AND y = 2 for center",
+   "verdict": "reject",
+   "why": "The player gives only the center coordinates (x = –6, y = 2), which match, but omits the required radius of 11."
+  },
+  {
+   "id": "accept-doe-ms-14-r05-t11",
+   "from": "accept",
+   "stem": "What is the x-intercept of the line with equation 5x – 6y = –60?",
+   "answerLine": "–12",
+   "said": "(–12, 0)",
+   "verdict": "accept",
+   "why": "The player gave the x-intercept as the point (–12, 0), which is the same value as the answer line's –12 expressed as coordinates; this is a standard equivalent way of stating the intercept."
+  },
+  {
+   "id": "accept-doe-ms-14-r10-b03",
+   "from": "accept",
+   "stem": "Algol [AL-gawl] variables are binary star systems where the brightness of the system dips twice each orbital cycle. What phenomenon causes these dips?",
+   "answerLine": "ECLIPSES",
+   "said": "SYZYGY [sih-zih-GEE]",
+   "verdict": "reject",
+   "why": "The answer line requires 'eclipses' — one star passing in front of the other. 'Syzygy' names the alignment of the three bodies, a related but distinct technical term, not the eclipsing itself."
+  },
+  {
+   "id": "accept-doe-ms-13-r11-b23",
+   "from": "accept",
+   "stem": "Two charges each have their magnitudes tripled, and the distance separating them is doubled. By what factor is the magnitude of the electric force between them multiplied?",
+   "answerLine": "9/4",
+   "said": "2 ¼",
+   "verdict": "accept",
+   "why": "2 ¼ equals 9/4, the same value in an equivalent exact form."
+  },
+  {
+   "id": "accept-doe-ms-13-r03-t10",
+   "from": "accept",
+   "stem": "What is the term for the heat required to change the phase of a solid to a liquid?",
+   "answerLine": "HEAT OF FUSION",
+   "said": "ENTHALPY OF FUSION",
+   "verdict": "accept",
+   "why": "\"Enthalpy of fusion\" is simply the formal synonym for the heat of fusion (ΔH_fus), naming the same quantity, so it conveys the same answer."
+  },
+  {
+   "id": "accept-doe-hs-14-r06-t07",
+   "from": "accept",
+   "stem": "The Orion Nebula is an example of what type of nebula?",
+   "answerLine": "EMISSION",
+   "said": "REFLECTION",
+   "verdict": "reject",
+   "why": "The answer line requires an emission nebula; the player said a reflection nebula, a different class of nebula."
+  },
+  {
+   "id": "accept-doe-hs-17-r02-t15",
+   "from": "accept",
+   "stem": "Anterograde trafficking of proteins within a cell involves entry of proteins at the cis [sis] face and exit from the trans face of what organelle?",
+   "answerLine": "GOLGI",
+   "said": "GOLGI BODY",
+   "verdict": "accept",
+   "why": "The Golgi body is just another name for the Golgi apparatus, the same organelle named in the answer line."
+  },
+  {
+   "id": "accept-doe-hs-10-r02-b20",
+   "from": "accept",
+   "stem": "The terminal side of an angle in standard position passes through the point (8, –15). Find the sine and tangent, respectively, of the angle.",
+   "answerLine": "SINE = –15/17, TANGENT = –15/8",
+   "said": "–1 7/8",
+   "verdict": "reject",
+   "why": "The player gave only the tangent, as a mixed number equal to –15/8, and omitted the required sine value of –15/17; the question asks for both, respectively."
+  },
+  {
+   "id": "accept-doe-hs-11-r13-t19",
+   "from": "accept",
+   "stem": "What is the major acidic species that forms when an acid is dissolved in water?",
+   "answerLine": "HYDRONIUM",
+   "said": "H3O+",
+   "verdict": "accept",
+   "why": "H3O+ is the standard formula for the hydronium ion, the same species named in the answer line; the question asks for the species rather than explicitly demanding a name."
+  },
+  {
+   "id": "accept-doe-hs-17-r09-t04",
+   "from": "accept",
+   "stem": "Travelers' diarrhea is most commonly caused by an enterotoxigenic [en-tur-o-tox-ih-JEN-ik] strain of what bacterium?",
+   "answerLine": "E. COLI",
+   "said": "ESCHERICHIA COLI",
+   "verdict": "accept",
+   "why": "The player gave the full name of the same bacterium, Escherichia coli, which is just the unabbreviated form of E. coli."
+  },
+  {
+   "id": "accept-doe-hs-10-r01-b02",
+   "from": "accept",
+   "stem": "Transesterification is a reaction used to generate biodiesel from what class of biomolecule?",
+   "answerLine": "TRIGLYCERIDES",
+   "said": "LIPIDS",
+   "verdict": "reject",
+   "why": "The answer line requires the specific class 'triglycerides'; 'lipids' is a broader category and therefore less specific."
+  },
+  {
+   "id": "accept-doe-hs-15-r07-t10",
+   "from": "accept",
+   "stem": "A special coin has a 3/5 probability of landing on heads, and a 2/5 probability of landing on tails. In a series of three coin flips, what is the probability of the outcome sequence heads, tails, heads?",
+   "answerLine": "18/125",
+   "said": "0.144",
+   "verdict": "accept",
+   "why": "18/125 equals 0.144 exactly, so the decimal is the same value in another exact form; the question did not request a fraction or a specific rounding."
+  },
+  {
+   "id": "accept-doe-ms-10-r11-t15",
+   "from": "accept",
+   "stem": "What type of radioactive decay does carbon-14 undergo to become nitrogen-14?",
+   "answerLine": "BETA",
+   "said": "BETA MINUS",
+   "verdict": "accept",
+   "why": "Carbon-14 converting to nitrogen-14 occurs via beta-minus decay, which is the same process as the answer line's \"BETA\"; the added specificity is harmless."
+  },
+  {
+   "id": "accept-doe-hs-12-r08-b17",
+   "from": "accept",
+   "stem": "What are the coordinates of the vertex of the graph of y = –3x² – 12x – 7?",
+   "answerLine": "(–2, 5)",
+   "said": "x = –2 AND y = 5",
+   "verdict": "accept",
+   "why": "The player states x = –2 and y = 5, which is exactly the vertex point (–2, 5), just expressed as separate coordinate values rather than an ordered pair."
+  },
+  {
+   "id": "accept-doe-ms-10-r04-t03",
+   "from": "accept",
+   "stem": "How many real solutions are there to the equation 2x² – 3x + 4 = 0?",
+   "answerLine": "0",
+   "said": "NONE",
+   "verdict": "accept",
+   "why": "The question asks for the number of real solutions, the answer line is 0, and 'none' conveys exactly zero solutions. This is the same answer stated in words."
+  },
+  {
+   "id": "accept-doe-ms-14-r12-b16",
+   "from": "accept",
+   "stem": "What type of current is produced by a generator that produces electricity by spinning a loop of wire in a magnetic field?",
+   "answerLine": "ALTERNATING CURRENT",
+   "said": "AC",
+   "verdict": "accept",
+   "why": "The player gave the standard abbreviation \"AC\" for alternating current, which is the same answer."
+  },
+  {
+   "id": "accept-doe-hs-12-r05-t04",
+   "from": "accept",
+   "stem": "The conversion of carbon-14 into nitrogen-14 is an example of what type of radioactive decay?",
+   "answerLine": "BETA DECAY",
+   "said": "BETA MINUS DECAY",
+   "verdict": "accept",
+   "why": "Carbon-14 to nitrogen-14 is beta-minus decay, which is the process the answer line 'beta decay' refers to; 'beta minus decay' is just the more precise standard name for the same thing."
+  },
+  {
+   "id": "accept-doe-hs-11-r16-t17",
+   "from": "accept",
+   "stem": "Scientists at Argonne National Lab are using computational chemistry to probe the catalytic properties of iridium [ih-RID-ee-um] oxide nanoparticles. What computational method, descended from Hartree-Fock theory, is most commonly used for quantum mechanical modeling?",
+   "answerLine": "DENSITY FUNCTIONAL THEORY",
+   "said": "DFT",
+   "verdict": "accept",
+   "why": "The player gave the standard abbreviation DFT for density functional theory, which names the same method."
+  },
+  {
+   "id": "accept-doe-hs-11-r04-b09",
+   "from": "accept",
+   "stem": "Rank the following four elements in terms of increasing melting point: 1) Boron; 2) Sodium; 3) Lithium; 4) Tungsten.",
+   "answerLine": "2, 3, 1, 4",
+   "said": "SODIUM, LITHIUM, BORON, TUNGSTEN",
+   "verdict": "accept",
+   "why": "The player listed sodium, lithium, boron, tungsten, which corresponds exactly to 2, 3, 1, 4 in the required increasing-melting-point order."
+  },
+  {
+   "id": "accept-doe-ms-11-r03-b23",
+   "from": "accept",
+   "stem": "Simplify the fraction with numerator 1 – √3 and denominator 1 + √3.",
+   "answerLine": "–2 + √3",
+   "said": "√3 – 2",
+   "verdict": "accept",
+   "why": "√3 – 2 is the same value as –2 + √3, merely with the two terms commuted; since this is a constant surd expression rather than a polynomial in a variable, the ordering convention does not apply."
+  },
+  {
+   "id": "accept-doe-hs-15-r16-t07",
+   "from": "accept",
+   "stem": "Chlorosis in plant leaves can be caused by a deficiency in what metal ion, which is chelated by the organic portion of chlorophyll?",
+   "answerLine": "MAGNESIUM",
+   "said": "MAGNESIUM 2+",
+   "verdict": "accept",
+   "why": "The question asks for the metal ion, and the answer line is magnesium; the player gave magnesium 2+, which is the same ion with the charge specified."
+  },
+  {
+   "id": "accept-doe-hs-08-r17-b08",
+   "from": "accept",
+   "stem": "By number, give all of the following three statements that are true of Carnot engines: 1) Carnot’s theorem limits the efficiency of engines to less than that of a Carnot engine; 2) The Carnot cycle consists of only reversible steps; 3) The concept of entropy arose from the limits stated by the Carnot cycle.",
+   "answerLine": "1, 2, 3",
+   "said": "ALL OF THEM",
+   "verdict": "accept",
+   "why": "The answer line is all three statements (1, 2, 3), and the player's \"all of them\" identifies the same three statements."
+  },
+  {
+   "id": "accept-doe-hs-15-r03-t22",
+   "from": "accept",
+   "stem": "Most cases of genomic imprinting involve the addition of what functional group to DNA?",
+   "answerLine": "METHYL",
+   "said": "CH₃₎",
+   "verdict": "accept",
+   "why": "The question asks for the functional group added to DNA, and the answer line says methyl; the player gave CH₃, the formula for the methyl group (with a stray character typo). This names the same thing."
+  },
+  {
+   "id": "accept-doe-hs-15-r10-b03",
+   "from": "accept",
+   "stem": "Researchers at Argonne National Lab are studying the isotope nickel-68, which has 28 protons and 40 neutrons. What is the LEAST massive particle that is released in the decay of this isotope?",
+   "answerLine": "ANTINEUTRINO",
+   "said": "ELECTRON ANTINEUTRINO",
+   "verdict": "accept",
+   "why": "The player's 'electron antineutrino' is the same particle as the answer line's antineutrino, just specified by lepton flavor; a judge would accept it."
+  },
+  {
+   "id": "accept-doe-ms-14-r07-b16",
+   "from": "accept",
+   "stem": "A piece of styrofoam has a mass of 50 grams and a volume of 200 cubic centimeters. If it is at rest while floating in water, what fraction of its volume will be above the surface of the water?",
+   "answerLine": "3/4",
+   "said": "0.75",
+   "verdict": "accept",
+   "why": "0.75 is the exact same value as 3/4, just in decimal form, and the question did not require a particular form."
+  },
+  {
+   "id": "accept-doe-ms-09-r16-b08",
+   "from": "accept",
+   "stem": "Sam places 2 red shirts and one green shirt in a bag. He places 3 blue pairs of shorts and one brown pair of shorts in a separate bag. He also places 3 pairs of white socks in a third bag. If he draws once from each bag, what is the probability that he will create a red, white, and blue outfit?",
+   "answerLine": "50%",
+   "said": "½",
+   "verdict": "accept",
+   "why": "The probability is (2/3)(3/4)(1) = 1/2, which is the same value as the answer line's 50%; the question does not require a percent form."
+  },
+  {
+   "id": "accept-doe-hs-10-r03-b10",
+   "from": "accept",
+   "stem": "If a helicopter loses engine power at a sufficient height and speed, it is able to autorotate to the ground, extracting energy from the air and, sometimes, landing safely. In this case, gravitational potential energy is converted into what type of energy?",
+   "answerLine": "MECHANICAL",
+   "said": "KINETIC",
+   "verdict": "reject",
+   "why": "The answer line requires \"mechanical\" energy; the player gave \"kinetic,\" which is a different, narrower term not listed as accepted."
+  },
+  {
+   "id": "accept-doe-hs-09-r17-b04",
+   "from": "accept",
+   "stem": "Nitrogen monoxide decomposes into diatomic nitrogen and oxygen at high temperatures. A one-liter reaction vessel at 2000°C contains an equilibrium mixture of 192 grams of O₂, 112 grams of N₂, and 3 grams of NO. Using values of 14 grams per mole and 16 grams per mole for the respective molar masses of atomic nitrogen and oxygen, what is the equilibrium constant for the decomposition at this temperature to two significant figures?",
+   "answerLine": "2.4x10³",
+   "said": "2400",
+   "verdict": "accept",
+   "why": "The player's 2400 is the same value as 2.4×10³, just written as a whole number rather than scientific notation; the question did not require scientific notation."
+  },
+  {
+   "id": "accept-doe-ms-14-r08-t06",
+   "from": "accept",
+   "stem": "What celestial object was created as the result of a collision involving the Earth approximately 4.5 billion years ago?",
+   "answerLine": "THE MOON",
+   "said": "EARTH'S MOON",
+   "verdict": "accept",
+   "why": "The player named Earth's moon, the same object as the answer line's THE MOON."
+  },
+  {
+   "id": "accept-doe-hs-12-r05-b16",
+   "from": "accept",
+   "stem": "In land plants, what is the term for the male gametangia [gam-ih-TAN-jee-ah]?",
+   "answerLine": "ANTHERIDIA",
+   "said": "ANTHERIDIUM",
+   "verdict": "accept",
+   "why": "The player gave the singular form of the same term, ANTHERIDIUM versus the answer line's plural ANTHERIDIA. This is the same term for the male gametangium, just inflected differently."
+  },
+  {
+   "id": "accept-doe-ms-09-r06-b18",
+   "from": "accept",
+   "stem": "What is the term for the total energy used to manufacture a finished product, including the energy to extract raw materials from nature, plus the energy used in primary and secondary manufacturing activities?",
+   "answerLine": "EMBODIED ENERGY",
+   "said": "EMBEDDED ENERGY",
+   "verdict": "reject",
+   "why": "The required term is 'embodied energy'; the player said 'embedded energy,' a near-miss variant of the technical term, and the answer line lists no accepted alternatives."
+  },
+  {
+   "id": "accept-doe-hs-14-r03-t20",
+   "from": "accept",
+   "stem": "Consider a planet that is orbiting the Sun in uniform circular motion and has total mechanical energy E. What is the total mechanical energy, in terms of E, of a planet orbiting at twice the radius, also in uniform circular motion?",
+   "answerLine": "E/2",
+   "said": "0.5E",
+   "verdict": "accept",
+   "why": "The player's 0.5E is the same value as the answer line's E/2."
+  },
+  {
+   "id": "accept-doe-hs-10-r15-b02",
+   "from": "accept",
+   "stem": "What unrefined chemical by-product of biodiesel production has potential uses in the manufacture of industrial chemicals and fuel additives?",
+   "answerLine": "GLYCERIN",
+   "said": "GLYCEROL",
+   "verdict": "accept",
+   "why": "Glycerol is simply another (IUPAC-style) name for glycerin, the same compound, so the answer matches."
+  },
+  {
+   "id": "accept-doe-ms-11-r04-b09",
+   "from": "accept",
+   "stem": "Identify all of the following three quantities that, when changed, would affect the period of a pendulum: 1) Mass of the bob; 2) Density of the bob; 3) Length of the string.",
+   "answerLine": "3",
+   "said": "LENGTH OF THE STRING",
+   "verdict": "accept",
+   "why": "The answer line identifies option 3, which is the length of the string; the player named that same quantity."
+  },
+  {
+   "id": "accept-doe-ms-14-r12-t21",
+   "from": "accept",
+   "stem": "What is the slope-intercept equation of the line through the origin that contains the point (3, –36) ?",
+   "answerLine": "y = –12x",
+   "said": "y = –12x + 0",
+   "verdict": "accept",
+   "why": "The player's answer states the identical line; writing the zero y-intercept explicitly is a harmless alternative form of y = –12x."
+  },
+  {
+   "id": "accept-doe-hs-13-r03-t04",
+   "from": "accept",
+   "stem": "What term is used to describe a hydrocarbon that only possesses carbon-carbon single bonds?",
+   "answerLine": "SATURATED",
+   "said": "ALKANE",
+   "verdict": "reject",
+   "why": "The answer line requires the descriptive term 'saturated'; 'alkane' names a specific family (and would exclude cycloalkanes, which also have only single bonds), so it is a different, less matching response."
+  },
+  {
+   "id": "accept-doe-ms-09-r03-t01",
+   "from": "accept",
+   "stem": "What kind of collision conserves both kinetic energy and linear momentum?",
+   "answerLine": "ELASTIC",
+   "said": "PERFECTLY ELASTIC",
+   "verdict": "accept",
+   "why": "The player said 'perfectly elastic,' which is just a synonym for an elastic collision — the same thing the answer line requires, with only a harmless added word."
+  },
+  {
+   "id": "accept-doe-hs-10-r07-b07",
+   "from": "accept",
+   "stem": "The industrial production of ammonia involves a reaction that combines what two gases?",
+   "answerLine": "NITROGEN AND HYDROGEN",
+   "said": "N2 AND H2",
+   "verdict": "accept",
+   "why": "N2 and H2 are the standard formulas for nitrogen and hydrogen, the same two gases as the answer line, in the same order."
+  },
+  {
+   "id": "accept-doe-ms-14-r01-t13",
+   "from": "accept",
+   "stem": "What human organ system is responsible for transporting blood throughout the body?",
+   "answerLine": "CARDIOVASCULAR",
+   "said": "CIRCULATORY",
+   "verdict": "accept",
+   "why": "The circulatory system is the standard synonym for the cardiovascular system, so the player named the same organ system."
+  },
+  {
+   "id": "accept-doe-hs-11-r03-t15",
+   "from": "accept",
+   "stem": "Researchers at Lawrence Berkeley National Lab are currently using statistical methods to determine the destiny of every cell in the Drosophila [droh-SAWF-il-ah] zygote [ZYE-goat] as it becomes an adult, as has been previously done for C. elegans. What is the term for this methodology?",
+   "answerLine": "FATE MAPPING",
+   "said": "CELL LINEAGE TRACING",
+   "verdict": "reject",
+   "why": "The answer line requires 'fate mapping'; the player gave 'cell lineage tracing,' a related but distinct technique (tracking ancestry/divisions rather than determining cell destiny) and not an accepted synonym."
+  },
+  {
+   "id": "accept-doe-hs-16-r04-b13",
+   "from": "accept",
+   "stem": "If x is proportional to y and inversely proportional to z², and if x = 3 when y = 4 and z = 8, what is the value of x when y = 6 and z = 10?",
+   "answerLine": "72/25",
+   "said": "2.88",
+   "verdict": "accept",
+   "why": "The player gave the decimal 2.88, which is exactly equal to 72/25; the question did not request a particular form, so this is the same value stated as an exact terminating decimal."
+  },
+  {
+   "id": "accept-doe-ms-14-r05-b08",
+   "from": "accept",
+   "stem": "Rock strata exposed by the Colorado River at the Grand Canyon are separated by intervals where no net sedimentary deposition occurred. What is the general term for these unrecorded intervals of time in the rock record?",
+   "answerLine": "UNCONFORMITY",
+   "said": "DISCONFORMITY",
+   "verdict": "reject",
+   "why": "The answer line requires the general term 'unconformity'; a disconformity is one specific type of unconformity (parallel strata), so it is a neighbouring, less general term rather than the same answer."
+  },
+  {
+   "id": "accept-doe-hs-12-r17-t21",
+   "from": "accept",
+   "stem": "What is the name of the jelly-like fluid that fills the human eye?",
+   "answerLine": "VITREOUS HUMOR",
+   "said": "VITREOUS BODY",
+   "verdict": "accept",
+   "why": "The vitreous body is a standard synonym for the vitreous humor, the jelly-like fluid filling the eye, so it names the same thing."
+  },
+  {
+   "id": "accept-doe-ms-13-r02-t04",
+   "from": "accept",
+   "stem": "Scientists at the National Energy Technology Lab are studying the use of anhydrous, nonvolatile solvents for carbon capture. What specific compound is being captured?",
+   "answerLine": "CARBON DIOXIDE",
+   "said": "CO2",
+   "verdict": "accept",
+   "why": "CO2 is the standard chemical formula for carbon dioxide, the compound named in the answer line."
+  },
+  {
+   "id": "accept-doe-hs-11-r14-b04",
+   "from": "accept",
+   "stem": "Using the harmonic oscillator model, and assuming the force constant is unchanged between the two molecules, what is the ratio of the fundamental vibrational frequency of hydrogen to that of deuterium?",
+   "answerLine": "√2",
+   "said": "√2 TO 1",
+   "verdict": "accept",
+   "why": "The player gives the ratio as √2 to 1, which is the same value as √2 expressed as a ratio."
+  },
+  {
+   "id": "accept-doe-hs-10-r02-b22",
+   "from": "accept",
+   "stem": "The term capnophile, used to describe a microbe, refers to the microbe's preference for environments high in what?",
+   "answerLine": "CARBON DIOXIDE",
+   "said": "CARBON DIOXIDE GAS",
+   "verdict": "accept",
+   "why": "The player named carbon dioxide, with the harmless addition of 'gas', which is the same substance as the answer line."
+  },
+  {
+   "id": "accept-doe-hs-11-r13-b08",
+   "from": "accept",
+   "stem": "In the Grand Unified Theory, which of its three unified forces separates from the other two earliest on?",
+   "answerLine": "STRONG",
+   "said": "STRONG NUCLEAR",
+   "verdict": "accept",
+   "why": "The player names the strong (nuclear) force, which is the same force as the answer line's 'STRONG'; the added word 'nuclear' is harmless."
+  },
+  {
+   "id": "accept-doe-ms-11-r13-t15",
+   "from": "accept",
+   "stem": "What earthquake intensity scale classifies earthquakes based on the damage they cause?",
+   "answerLine": "MODIFIED-MERCALLI SCALE",
+   "said": "MERCALLI INDEX",
+   "verdict": "accept",
+   "why": "The player named the Mercalli (intensity) scale, the same damage-based intensity scale, using 'index' instead of 'scale' and dropping the 'modified' modifier; that is a harmless naming variant of the same answer."
+  },
+  {
+   "id": "accept-doe-hs-15-r14-t06",
+   "from": "accept",
+   "stem": "Lawrence Berkeley National Lab researchers are studying the oxygen-evolving complex in photosystem II. This complex creates oxygen gas by oxidizing what molecule?",
+   "answerLine": "WATER",
+   "said": "H_(2O)",
+   "verdict": "accept",
+   "why": "The player gave the chemical formula for water, which is the same molecule as the answer line's WATER."
+  },
+  {
+   "id": "accept-doe-hs-16-r10-b01",
+   "from": "accept",
+   "stem": "A theoretical circuit has an infinite number of resistors placed in parallel. The first resistor has a resistance of one ohm, and each following resistor has twice the resistance of the previous one. In ohms, what is the total resistance across the circuit?",
+   "answerLine": "1/2",
+   "said": "0.5",
+   "verdict": "accept",
+   "why": "The player's 0.5 is the same exact value as 1/2, and the question did not require a fraction or a specific decimal format."
+  },
+  {
+   "id": "accept-doe-hs-10-r13-b21",
+   "from": "accept",
+   "stem": "Identify all of the following four plant structures that are determinate: 1) Leaves; 2) Shoot apical meristems; 3) Root apical meristems; 4) Flowers.",
+   "answerLine": "1, 4",
+   "said": "LEAVES, FLOWERS",
+   "verdict": "accept",
+   "why": "The answer line lists items 1 and 4, which are leaves and flowers; the player named leaves and flowers in the same order."
+  },
+  {
+   "id": "accept-doe-ms-14-r14-b01",
+   "from": "accept",
+   "stem": "The Cambrian Explosion documents the sudden increase in diversity primarily in what kingdom of life?",
+   "answerLine": "ANIMALIA",
+   "said": "ANIMALS",
+   "verdict": "accept",
+   "why": "The answer line requires the kingdom Animalia; 'animals' names the same kingdom in ordinary form."
+  },
+  {
+   "id": "accept-doe-ms-11-r14-b14",
+   "from": "accept",
+   "stem": "At what value of y does the line that contains the points (2, 4) and (5, 12) cross the y-axis?",
+   "answerLine": "–4/3",
+   "said": "–1 1/3",
+   "verdict": "accept",
+   "why": "The player's mixed number –1 1/3 equals –4/3, the same value as the answer line."
+  },
+  {
+   "id": "reject-doe-ms-13-r06-t17",
+   "from": "reject",
+   "stem": "What is the adjective for a force that acts on a circularly-traveling object and is directed towards the center of rotation?",
+   "answerLine": "CENTRIPETAL",
+   "said": "CENTRIFUGAL",
+   "verdict": "reject",
+   "why": "The answer line requires 'centripetal' (directed toward the center); the player answered 'centrifugal,' which is the opposite direction. Different term."
+  },
+  {
+   "id": "reject-doe-ms-13-r06-b21",
+   "from": "reject",
+   "stem": "Solve the following equation for x: the square root of open parenthesis 3x – 8 close parenthesis = x – 6.",
+   "answerLine": "11",
+   "said": "4",
+   "verdict": "reject",
+   "why": "The answer line gives 11; the player answered 4, which is an extraneous root. Different value, so not acceptable."
+  },
+  {
+   "id": "reject-doe-ms-13-r02-t19",
+   "from": "reject",
+   "stem": "What is the term for a chunk of interplanetary debris that lands on the surface of the Earth?",
+   "answerLine": "METEORITE",
+   "said": "METEOR",
+   "verdict": "reject",
+   "why": "The answer line requires 'meteorite,' the debris that survives and lands on Earth; 'meteor' is the streak of light in the atmosphere, a distinct term."
+  },
+  {
+   "id": "reject-doe-ms-14-r09-b20",
+   "from": "reject",
+   "stem": "Most bacteria undergo a form of asexual reproduction in which the cells divide into two. What is the term for this type of reproduction?",
+   "answerLine": "FISSION",
+   "said": "MITOSIS",
+   "verdict": "reject",
+   "why": "The answer line requires fission (binary fission), the asexual division of bacteria; mitosis is a distinct process of nuclear division in eukaryotic cells and is not a listed acceptable form."
+  },
+  {
+   "id": "reject-doe-hs-13-r02-t22",
+   "from": "reject",
+   "stem": "Mature plant cells have the ability to de-differentiate and then give rise to all of the cell types found in the adult organism. What is the term for this potential?",
+   "answerLine": "TOTIPOTENT",
+   "said": "PLURIPOTENT",
+   "verdict": "reject",
+   "why": "The player said 'pluripotent,' a distinct term meaning the ability to form all body cell types but not extraembryonic tissues; the answer line requires totipotent/totipotency. These are neighbouring but different technical terms."
+  },
+  {
+   "id": "reject-doe-hs-10-r08-b11",
+   "from": "reject",
+   "stem": "What compounds, examples of which include glyceraldehyde [glih-ser-AL-de-hide] and mannose, are formally polyhydroxy [polly-high-DROX-ee] ketones with empirical formula CH2O and are the basic energy, storage, and structural molecules of life?",
+   "answerLine": "CARBOHYDRATES",
+   "said": "POLYSACCHARIDES",
+   "verdict": "reject",
+   "why": "The answer line requires carbohydrates (or sugars/monosaccharides); the player said polysaccharides, a specific subclass of complex carbohydrates rather than the general class asked for, and it is not on the accept list."
+  },
+  {
+   "id": "reject-doe-hs-08-r15-t16",
+   "from": "reject",
+   "stem": "What type of device is used to quantitatively measure the heat released by chemical reactions and physical changes at constant volume?",
+   "answerLine": "BOMB CALORIMETER",
+   "said": "CALORIMETER",
+   "verdict": "reject",
+   "why": "The answer line requires the constant-volume device, a bomb calorimeter; 'calorimeter' alone is less specific and could refer to a constant-pressure calorimeter."
+  },
+  {
+   "id": "reject-doe-ms-08-r13-b11",
+   "from": "reject",
+   "stem": "Two proteins share similar tertiary structure and function, but do NOT have a common ancestor. What specific evolutionary phenomenon can account for their similarity?",
+   "answerLine": "CONVERGENT EVOLUTION",
+   "said": "EVOLUTION",
+   "verdict": "reject",
+   "why": "The answer line requires the specific phenomenon, convergent evolution; 'evolution' alone is far too general and names a different, broader concept."
+  },
+  {
+   "id": "reject-doe-hs-16-r09-b14",
+   "from": "reject",
+   "stem": "What nuclide has the lowest average nuclear binding energy per nucleon?",
+   "answerLine": "HYDROGEN-1",
+   "said": "HYDROGEN",
+   "verdict": "reject",
+   "why": "The answer line specifies the nuclide hydrogen-1 (protium); the player gave only the element name 'hydrogen', which does not identify a specific nuclide and could include deuterium or tritium, which have higher binding energy per nucleon."
+  },
+  {
+   "id": "reject-doe-ms-14-r02-t19",
+   "from": "reject",
+   "stem": "What is the term for the feature separating adjacent drainage basins?",
+   "answerLine": "DIVIDE",
+   "said": "WATERSHED",
+   "verdict": "reject",
+   "why": "The player said \"watershed,\" which names the drainage basin itself rather than the dividing feature; the accepted form is \"watershed boundary\" or divide."
+  },
+  {
+   "id": "reject-doe-ms-14-r04-b04",
+   "from": "reject",
+   "stem": "What element, while not strictly essential for humans, is needed to maintain healthy tooth structure?",
+   "answerLine": "FLUORINE",
+   "said": "FLUORIDE",
+   "verdict": "reject",
+   "why": "The answer line requires the element name, fluorine; the player gave 'fluoride,' which is the anion/ionic form of the element rather than the element itself, and it is not listed among accepted forms. Since the question specifically asks for an element, this is a different (neighboring) term."
+  },
+  {
+   "id": "reject-doe-ms-14-r04-t01",
+   "from": "reject",
+   "stem": "What is the term for a rock fragment that originated from an asteroid or planetesimal, passed through Earth's atmosphere, and landed on the surface?",
+   "answerLine": "METEORITE",
+   "said": "METEOR",
+   "verdict": "reject",
+   "why": "The answer line requires METEORITE, a rock that survived to land; METEOR refers to the streak of light in the atmosphere, which is a different term (the question specifically specifies landing on the surface)."
+  },
+  {
+   "id": "reject-doe-hs-15-r08-b19",
+   "from": "reject",
+   "stem": "Two complex numbers have absolute values of 5√2 and 3√3, and angles of 257 degrees and 136 degrees, respectively. What are the absolute value and the angle degree measure of their product?",
+   "answerLine": "ABSOLUTE VALUE = 15√6; ANGLE = 33",
+   "said": "393",
+   "verdict": "reject",
+   "why": "The answer line requires the product's absolute value 15√6 and angle 33 degrees; the player's answer '393' matches neither value (and possibly a misread form such as 39√3), so it is not the required answer."
+  },
+  {
+   "id": "reject-doe-ms-10-r04-t11",
+   "from": "reject",
+   "stem": "What specific fuel is predominantly used in modern blast furnaces?",
+   "answerLine": "COKE",
+   "said": "COAL",
+   "verdict": "reject",
+   "why": "The answer line requires coke, the carbonized product specifically used in blast furnaces; coal is the raw material, a different (though related) substance."
+  },
+  {
+   "id": "reject-doe-hs-15-r14-b09",
+   "from": "reject",
+   "stem": "What are the SI base units of the Hubble constant?",
+   "answerLine": "INVERSE SECONDS",
+   "said": "SEC⁻¹",
+   "verdict": "accept",
+   "why": "The answer line requires inverse seconds (1/s, reciprocal seconds), and the player wrote sec⁻¹, which is the same unit in standard symbol form."
+  },
+  {
+   "id": "reject-doe-hs-10-r17-b04",
+   "from": "reject",
+   "stem": "What compound, traditionally added as an anti-knocking additive to gasoline, was banned in the United States in 1996 due to health and environmental concerns?",
+   "answerLine": "TETRAETHYL LEAD",
+   "said": "LEAD",
+   "verdict": "reject",
+   "why": "The question asks for the compound, tetraethyl lead; the player gave only 'lead', which is the element rather than the compound and is less specific than required."
+  },
+  {
+   "id": "reject-doe-ms-16-r02-b12",
+   "from": "reject",
+   "stem": "Brookhaven National Lab scientists are using low-energy ion-scattering spectroscopy to examine the surfaces of bismuth vanadate [VAN-ah-date] electrodes used for the water-splitting reaction. This technique involves bombarding the analyte with atoms that consist of 2 protons, 2 neutrons, and 1 electron. What atomic species does this represent?",
+   "answerLine": "HELIUM PLUS",
+   "said": "helium",
+   "verdict": "reject",
+   "why": "The answer line requires the ionized species, He⁺ (singly ionized helium); the player gave only neutral helium, which omits the charge that defines the species."
+  },
+  {
+   "id": "reject-doe-hs-17-r01-b09",
+   "from": "reject",
+   "stem": "What type of object did Jocelyn Bell discover in 1967 that emitted bursts of radio waves at very precise intervals?",
+   "answerLine": "PULSAR",
+   "said": "neutron star",
+   "verdict": "reject",
+   "why": "The answer line requires the specific term 'pulsar'; the player gave 'neutron star', which is a related but distinct term describing the physical object rather than the radio-emitting phenomenon discovered by Bell. By the convention that the required technical term is needed, this is not accepted."
+  },
+  {
+   "id": "reject-doe-hs-14-r05-b09",
+   "from": "reject",
+   "stem": "Scientists at Pacific Northwest National Lab are studying the production of lipid metabolites by fungi. These metabolites are produced by the oxidation of simpler lipids by cytochrome [SIGH-tow-krohm] P450 enzymes in what double-membrane-bound organelle?",
+   "answerLine": "SMOOTH ENDOPLASMIC RETICULUM",
+   "said": "ROUGH ER",
+   "verdict": "reject",
+   "why": "The answer line specifies the smooth endoplasmic reticulum (accepting the unqualified 'endoplasmic reticulum/ER'), but the player specified rough ER, a different form of the organelle. Adding the incorrect 'rough' qualifier makes this a different answer."
+  },
+  {
+   "id": "reject-doe-ms-10-r16-t19",
+   "from": "reject",
+   "stem": "What is the term for the change in direction that a wave experiences when it goes from one medium to another?",
+   "answerLine": "REFRACTION",
+   "said": "REFLECTION",
+   "verdict": "reject",
+   "why": "The answer line requires refraction; the player gave reflection, which is a different phenomenon."
+  },
+  {
+   "id": "reject-doe-hs-09-r11-t03",
+   "from": "reject",
+   "stem": "What is the limit as x approaches zero of the fraction with numerator x + 1 and denominator x?",
+   "answerLine": "DOES NOT EXIST",
+   "said": "INFINITY",
+   "verdict": "reject",
+   "why": "The answer line requires \"does not exist\"; the player said \"infinity,\" which is a different answer (the one-sided limits are +∞ and −∞, so the two-sided limit does not exist)."
+  },
+  {
+   "id": "reject-doe-ms-13-r11-b06",
+   "from": "reject",
+   "stem": "In the fight-or-flight response, there is a release of what neurotransmitter that is directly synthesized from dopamine [DOPE-ah-meen]?",
+   "answerLine": "NOREPINEPHRINE",
+   "said": "ADRENALINE",
+   "verdict": "reject",
+   "why": "The answer line is norepinephrine (noradrenaline); adrenaline is epinephrine, a different catecholamine synthesized downstream from norepinephrine, and it is not on the accept list."
+  },
+  {
+   "id": "reject-doe-hs-10-r01-t01",
+   "from": "reject",
+   "stem": "Planck was able to describe the color change of black bodies at different temperatures by introducing what concept?",
+   "answerLine": "QUANTUM",
+   "said": "PHOTON",
+   "verdict": "reject",
+   "why": "The answer line is 'quantum' (quantization/quanta) — Planck's hypothesis of discrete energy amounts. 'Photon' is a distinct concept, introduced by Einstein for light quanta, and is not an accepted form here."
+  },
+  {
+   "id": "reject-doe-hs-15-r15-b23",
+   "from": "reject",
+   "stem": "A seismic wave denoted as PKP is detected following a seismic event. The K in PKP denotes that this wave has traveled through what layer of the Earth’s interior?",
+   "answerLine": "OUTER CORE",
+   "said": "CORE",
+   "verdict": "reject",
+   "why": "The answer line requires the outer core specifically; \"core\" is less specific and would include the inner core, so a judge would not accept it."
+  },
+  {
+   "id": "reject-doe-hs-12-r08-t17",
+   "from": "reject",
+   "stem": "How many exterior angles does an octagon have?",
+   "answerLine": "16",
+   "said": "8",
+   "verdict": "reject",
+   "why": "The answer line requires 16 (one exterior angle per vertex at each of the two exterior angles), while the player answered 8, a different value."
+  },
+  {
+   "id": "reject-doe-ms-09-r14-t05",
+   "from": "reject",
+   "stem": "What type of rechargeable battery, often used in cell phones and laptop computers, includes a lithium-cobalt oxide cathode and a carbon cathode?",
+   "answerLine": "LITHIUM-ION",
+   "said": "LITHIUM",
+   "verdict": "reject",
+   "why": "The question asks for the rechargeable battery type, lithium-ion; \"lithium\" is a different, less specific answer (lithium cells are typically primary/non-rechargeable)."
+  },
+  {
+   "id": "reject-doe-hs-08-r06-b01",
+   "from": "reject",
+   "stem": "The large intestine is made of six parts starting with the cecum [SEE-kuhm] and ending with the rectum. Name the other four parts, in order from the cecum to the rectum.",
+   "answerLine": "ASCENDING COLON, TRANSVERSE COLON, DESCENDING COLON, SIGMOID COLON",
+   "said": "LEFT (SPLENIC) COLIC FLEXURE",
+   "verdict": "reject",
+   "why": "The answer line requires four parts in order (ascending, transverse, descending, and sigmoid colon); the player gave only one item, the left colic flexure, which is not one of the four required answers."
+  },
+  {
+   "id": "reject-doe-ms-12-r03-t09",
+   "from": "reject",
+   "stem": "SN 1987A was what type of cosmic event?",
+   "answerLine": "SUPERNOVA",
+   "said": "TYPE-ONE SUPERNOVA",
+   "verdict": "reject",
+   "why": "The answer line requires a supernova, specifically a type-two supernova; the player said a type-one supernova, which contradicts the accepted specification."
+  },
+  {
+   "id": "reject-doe-ms-11-r05-b08",
+   "from": "reject",
+   "stem": "The power plant at Hoover Dam harvests what type of energy?",
+   "answerLine": "HYDROPOWER",
+   "said": "HYDROELECTRIC",
+   "verdict": "accept",
+   "why": "The player said 'hydroelectric,' which is the same form of energy as hydropower and matches the accepted variant 'hydro.'"
+  },
+  {
+   "id": "reject-doe-hs-08-r11-b04",
+   "from": "reject",
+   "stem": "A uniform magnetic field is applied perpendicularly to the velocity vector of a moving charged particle. What shape will the path of the charged particle be?",
+   "answerLine": "CIRCLE",
+   "said": "HELICAL",
+   "verdict": "reject",
+   "why": "The answer line is CIRCLE (uniform circular motion when velocity is entirely perpendicular to B); HELICAL is the answer when the velocity has a component along the field, a different path shape."
+  },
+  {
+   "id": "reject-doe-ms-08-r10-b19",
+   "from": "reject",
+   "stem": "In an experiment, you expect a plant to photosynthesize optimally with 440 nm of light. Instead you observe optimal photosynthesis at 460 nm. This is most likely due to the presence of what pigment?",
+   "answerLine": "CHLOROPHYLL B",
+   "said": "CHLOROPHYLL ALONE",
+   "verdict": "reject",
+   "why": "The answer line specifies chlorophyll b, which absorbs near 460 nm; the player answered 'chlorophyll alone,' which does not name chlorophyll b (and chlorophyll a absorbs near 430 nm). This is a different, non-specific answer."
+  },
+  {
+   "id": "reject-doe-hs-13-r04-t20",
+   "from": "reject",
+   "stem": "What is the name of the largest canyon on the planet Mars?",
+   "answerLine": "VALLES MARINERIS",
+   "said": "MARINER VALLEY",
+   "verdict": "reject",
+   "why": "The required name is Valles Marineris; 'Mariner Valley' is a different, non-standard name for it, and the question asks for the name itself."
+  },
+  {
+   "id": "reject-doe-hs-13-r01-t04",
+   "from": "reject",
+   "stem": "When performing a titration [tie-TRAY-shun], what point is defined as the point at which the indicator changes color?",
+   "answerLine": "ENDPOINT",
+   "said": "EQUIVALENCE POINT",
+   "verdict": "reject",
+   "why": "The answer line requires 'endpoint,' the point where the indicator changes color; the player gave the 'equivalence point,' a distinct concept (stoichiometric equivalence of titrant and analyte), which is typically listed as a near miss."
+  },
+  {
+   "id": "reject-doe-hs-15-r15-t21",
+   "from": "reject",
+   "stem": "ACTH and FSH are examples of what type of hormones that exclusively target other endocrine tissues?",
+   "answerLine": "TROPIC",
+   "said": "TROPHIC",
+   "verdict": "reject",
+   "why": "The answer line requires \"tropic\"; the player said \"trophic,\" which is a different (nutrition-related) term rather than the hormone classification asked for."
+  },
+  {
+   "id": "reject-doe-hs-16-r10-t01",
+   "from": "reject",
+   "stem": "An arch supported only by its own strength will be strongest if the shape of the arch follows what mathematical curve?",
+   "answerLine": "CATENARY",
+   "said": "PARABOLA",
+   "verdict": "reject",
+   "why": "The answer line requires the catenary (inverted catenary / hyperbolic cosine); the player named a parabola, which is a different curve and is what an arch would follow under a uniform horizontal load, not its own weight."
+  },
+  {
+   "id": "reject-doe-hs-15-r02-t12",
+   "from": "reject",
+   "stem": "Researchers at the National Energy Technology Laboratory are developing membranes that can capture carbon dioxide from the air before it is emitted from power plants. What is the term for the process by which gas molecules adhere to the surface of a solid?",
+   "answerLine": "ADSORPTION",
+   "said": "ABSORPTION",
+   "verdict": "reject",
+   "why": "The answer line requires \"adsorption,\" the surface adhesion of gas molecules; the player answered \"absorption,\" which is a distinct process (uptake into the bulk) and is not a harmless variation."
+  },
+  {
+   "id": "reject-doe-ms-16-r08-b05",
+   "from": "reject",
+   "stem": "Solve the following equation for x: x – 5 equals the square root of open parenthesis, 4x + 1, close parenthesis.",
+   "answerLine": "12",
+   "said": "2",
+   "verdict": "reject",
+   "why": "The answer line requires x = 12; the player gave 2, which is the extraneous root of the squared equation."
+  },
+  {
+   "id": "reject-doe-ms-12-r07-b18",
+   "from": "reject",
+   "stem": "What are the two most abundant ions in seawater?",
+   "answerLine": "CHLORIDE AND SODIUM",
+   "said": "CHLORINE",
+   "verdict": "reject",
+   "why": "The question asks for two ions; the player supplied only one, and even that was given as the element name 'chlorine' rather than the chloride ion. A partial answer naming only one of the two ions is not accepted."
+  },
+  {
+   "id": "reject-doe-ms-14-r14-t01",
+   "from": "reject",
+   "stem": "Inflammation can be driven by what signaling molecule that is contained within mast cells, and whose inhibitors are commonly used as allergy medications?",
+   "answerLine": "HISTAMINE",
+   "said": "HISTIDINE",
+   "verdict": "reject",
+   "why": "The answer line is histamine; the player said histidine, the amino acid precursor, which is a different molecule."
+  },
+  {
+   "id": "reject-doe-ms-13-r01-t08",
+   "from": "reject",
+   "stem": "The Milky Way, Andromeda, and Maffei 1 [MAF-eye-one] are examples of what systems that can be found in space?",
+   "answerLine": "GALAXY",
+   "said": "SPIRAL GALAXY",
+   "verdict": "reject",
+   "why": "The answer line asks simply for galaxies; the player specified 'spiral galaxy,' which is a different, narrower answer (and Maffei 1 is in fact an elliptical/lenticular galaxy), so it is not the same answer."
+  },
+  {
+   "id": "reject-doe-hs-10-r04-b16",
+   "from": "reject",
+   "stem": "Special water for a 600-liter aquarium is only sold in 35-liter containers. What is the minimum number of these 35-liter containers you would need to buy to be able to completely fill the tank?",
+   "answerLine": "18",
+   "said": "17 1/7",
+   "verdict": "reject",
+   "why": "The answer line requires 18 whole containers; the player gave 17 1/7, the unrounded quotient 600/35, which is a different value and not the minimum number of whole containers."
+  },
+  {
+   "id": "reject-doe-ms-16-r07-b10",
+   "from": "reject",
+   "stem": "Two complex numbers have absolute values of 5√3 and 2√3, and angles of 263 degrees and 158 degrees, respectively. What are the absolute value and the angle degree measure of their product?",
+   "answerLine": "ABSOLUTE VALUE = 30; ANGLE = 61",
+   "said": "421",
+   "verdict": "reject",
+   "why": "The answer line requires absolute value 30 and angle 61 degrees; the player gave only 421, which is the unreduced sum of the angles and not the required angle (nor the absolute value)."
+  },
+  {
+   "id": "reject-doe-ms-11-r16-t07",
+   "from": "reject",
+   "stem": "If an object is moving in uniform circular motion, there is a force vector pointing towards the center of the circle. What is the name of this force?",
+   "answerLine": "CENTRIPETAL FORCE",
+   "said": "CENTRIFUGAL FORCE",
+   "verdict": "reject",
+   "why": "The answer line requires centripetal force; the player named centrifugal force, which is a distinct (and opposite-directed) term."
+  },
+  {
+   "id": "reject-doe-hs-16-r06-b15",
+   "from": "reject",
+   "stem": "Scientists at Brookhaven National Lab are studying a quantum-mechanical phase of matter that is a gas composed of only bosons. What is the term for this type of gas?",
+   "answerLine": "BOSE GAS",
+   "said": "BOSE EINSTEIN CONDENSATE",
+   "verdict": "reject",
+   "why": "The answer line asks for 'Bose gas'; the player gave 'Bose-Einstein condensate,' which is a related but distinct term (a specific low-temperature phase/state rather than the gas itself), and it is not listed as an accepted form."
+  },
+  {
+   "id": "reject-doe-ms-14-r12-b22",
+   "from": "reject",
+   "stem": "What is the term for the bending of a wave as it moves from one medium to another?",
+   "answerLine": "REFRACTION",
+   "said": "DIFFRACTION",
+   "verdict": "reject",
+   "why": "The answer line requires refraction (bending due to a change of medium); the player gave diffraction, which is bending around obstacles or through openings, a different phenomenon."
+  },
+  {
+   "id": "reject-doe-hs-11-r09-b17",
+   "from": "reject",
+   "stem": "What is the limit as x approaches 0 of the fraction with numerator eˣ – 1 and denominator x⁵?",
+   "answerLine": "INFINITY",
+   "said": "DOES NOT EXIST",
+   "verdict": "reject",
+   "why": "The answer line requires infinity (positive infinity); the player's \"does not exist\" is a different response and is not listed as an acceptable form."
+  },
+  {
+   "id": "reject-doe-hs-08-r01-t07",
+   "from": "reject",
+   "stem": "What form of transport across membranes is mediated by channel proteins and requires no input of energy?",
+   "answerLine": "FACILITATED DIFFUSION",
+   "said": "SIMPLE DIFFUSION",
+   "verdict": "reject",
+   "why": "Simple diffusion is the direct passage of molecules through the lipid bilayer, not channel-mediated transport; the answer line requires facilitated diffusion/facilitated transport."
+  },
+  {
+   "id": "reject-doe-hs-10-r17-t18",
+   "from": "reject",
+   "stem": "What allotrope of carbon is known for its strong bonds within the plane, but weak bonds between planes?",
+   "answerLine": "GRAPHITE",
+   "said": "GRAPHENE",
+   "verdict": "reject",
+   "why": "The answer line is graphite, the layered allotrope with weak bonds between planes; graphene is a single sheet, a different allotrope without interlayer bonding."
+  },
+  {
+   "id": "reject-doe-ms-13-r05-t10",
+   "from": "reject",
+   "stem": "Identify all of the following three statements that are TRUE of vaccines: 1) Vaccines can only be used to prevent viral diseases; 2) Some vaccines require multiple injections; 3) The measles-mumps-rubella vaccine is linked to the development of autism.",
+   "answerLine": "2",
+   "said": "3",
+   "verdict": "reject",
+   "why": "The answer line states that only statement 2 is true; the player answered statement 3, which the MMR-autism link claim is false and is not the answer line's answer."
+  },
+  {
+   "id": "reject-doe-ms-12-r14-b12",
+   "from": "reject",
+   "stem": "Solve the following equation for x: the square root of open parenthesis 3x + 1 close parenthesis = x – 3",
+   "answerLine": "8",
+   "said": "1",
+   "verdict": "reject",
+   "why": "The answer line gives x = 8; the player answered 1, which is an extraneous solution, not the required value."
+  },
+  {
+   "id": "reject-doe-ms-08-r07-b01",
+   "from": "reject",
+   "stem": "What four categories of biological macromolecules make up cells?",
+   "answerLine": "PROTEINS, NUCLEIC ACIDS, CARBOHYDRATES, AND LIPIDS",
+   "said": "FATS",
+   "verdict": "reject",
+   "why": "The player named only one category (fats, and a narrower one at that) instead of the four required: proteins, nucleic acids, carbohydrates, and lipids."
+  },
+  {
+   "id": "reject-doe-hs-17-r15-t04",
+   "from": "reject",
+   "stem": "Researchers at Ames Lab are developing algorithms to search the space of possible elemental combinations for optimal high-entropy alloys. Their method uses what type of algorithm, which is inspired by mutations and natural selection in biological systems?",
+   "answerLine": "EVOLUTIONARY ALGORITHM",
+   "said": "NEURAL NETWORKS",
+   "verdict": "reject",
+   "why": "The answer line requires an evolutionary (genetic) algorithm; the player answered neural networks, a distinct machine-learning technique not inspired by mutation and natural selection."
+  },
+  {
+   "id": "reject-doe-ms-12-r02-t14",
+   "from": "reject",
+   "stem": "During what phase of the cell cycle does a eukaryotic [YOU-care-ee-AW-tic] cell divide into two genetically identical daughter cells?",
+   "answerLine": "MITOSIS",
+   "said": "TELOPHASE",
+   "verdict": "reject",
+   "why": "The answer line requires mitosis (the phase of the cell cycle); telophase is only the final substage of mitosis, not the phase asked for, so it is a different, less specific answer."
+  },
+  {
+   "id": "reject-doe-ms-11-r13-b07",
+   "from": "reject",
+   "stem": "What is the name of the effect for the Earth's axis slightly shifting due to the gravitational tug of the moon as it orbits the Earth?",
+   "answerLine": "NUTATION",
+   "said": "PRECESSION",
+   "verdict": "reject",
+   "why": "The answer line asks for nutation; the player gave precession, which is a different (slower, longer-term) motion of Earth's axis."
+  },
+  {
+   "id": "reject-doe-ms-14-r01-b13",
+   "from": "reject",
+   "stem": "What is the term for the genetic interaction in which two alleles are both equally expressed, resulting in a phenotype such as AB blood type that has properties of both traits?",
+   "answerLine": "CODOMINANCE",
+   "said": "INCOMPLETE DOMINANCE",
+   "verdict": "reject",
+   "why": "The answer line is codominance, where both alleles are fully expressed; incomplete dominance is a distinct interaction producing a blended intermediate phenotype."
+  },
+  {
+   "id": "reject-doe-ms-08-r12-t10",
+   "from": "reject",
+   "stem": "The galactic center appears in which constellation?",
+   "answerLine": "SAGITTARIUS",
+   "said": "SAGITTA",
+   "verdict": "reject",
+   "why": "The answer line is Sagittarius; the player said Sagitta, a different (though similar-named) constellation."
+  },
+  {
+   "id": "reject-doe-ms-14-r09-t07",
+   "from": "reject",
+   "stem": "While most complexes in the cell are made of proteins, ribosomes are mostly composed of protein and what other macromolecule?",
+   "answerLine": "NUCLEIC ACIDS",
+   "said": "DNA",
+   "verdict": "reject",
+   "why": "The answer line requires nucleic acids, specifically RNA (ribosomal RNA); the player answered DNA, a different molecule not present in ribosomes."
+  },
+  {
+   "id": "reject-doe-ms-14-r03-t07",
+   "from": "reject",
+   "stem": "What is the term for the force that is necessary for keeping an object in uniform circular motion?",
+   "answerLine": "CENTRIPETAL",
+   "said": "CENTRIFUGAL",
+   "verdict": "reject",
+   "why": "The required answer is centripetal force; the player gave centrifugal, which is the opposite (apparent outward) force, not the force maintaining uniform circular motion."
+  },
+  {
+   "id": "reject-doe-hs-17-r09-t12",
+   "from": "reject",
+   "stem": "Losing streams are streams whose surface is above what hydrologic feature?",
+   "answerLine": "WATER TABLE",
+   "said": "AQUIFERS",
+   "verdict": "reject",
+   "why": "The answer line requires the water table, the surface marking the top of saturation; an aquifer is a permeable body of rock or sediment, a different hydrologic feature. Not the same answer."
+  },
+  {
+   "id": "reject-doe-hs-10-r10-b02",
+   "from": "reject",
+   "stem": "What type of learning involves an animal associating a behavioral response with punishment or reward?",
+   "answerLine": "OPERANT LEARNING",
+   "said": "CLASSICAL CONDITIONING",
+   "verdict": "reject",
+   "why": "The answer line requires operant (instrumental) conditioning; classical conditioning is a distinct type of learning involving associating stimuli rather than responses with reward or punishment."
+  },
+  {
+   "id": "reject-doe-ms-15-r07-t03",
+   "from": "reject",
+   "stem": "What theory, proposed by Einstein, explains gravity in terms of the properties of space and time?",
+   "answerLine": "GENERAL THEORY OF RELATIVITY",
+   "said": "THEORY OF RELATIVITY",
+   "verdict": "reject",
+   "why": "The answer line requires the general theory (or general relativity); the player said only 'theory of relativity,' which is less specific and could refer to special relativity."
+  },
+  {
+   "id": "reject-doe-hs-10-r15-b16",
+   "from": "reject",
+   "stem": "What is the molecular geometry about the nitrogen atoms in hydrazine [HIGH-drah-zeen]?",
+   "answerLine": "TRIGONAL PYRAMIDAL",
+   "said": "PYRAMIDAL",
+   "verdict": "unsure",
+   "why": "The player said only 'pyramidal,' omitting the 'trigonal' descriptor required by the answer line; it is the right family of geometry but slightly less specific than 'trigonal pyramidal,' and it isn't on the accept list."
+  },
+  {
+   "id": "reject-doe-hs-15-r03-b02",
+   "from": "reject",
+   "stem": "Levels of what gas in the blood are most responsible for regulating respiratory rate in humans?",
+   "answerLine": "CARBON DIOXIDE",
+   "said": "BICARBONATE",
+   "verdict": "reject",
+   "why": "The answer line requires carbon dioxide (CO₂), the gas whose blood levels drive respiratory rate; the player named bicarbonate, a different ion used as the buffer indicator rather than the gas asked for."
+  },
+  {
+   "id": "reject-doe-hs-11-r17-t15",
+   "from": "reject",
+   "stem": "In 1967, Jocelyn Bell detected a regularly pulsing radio signal, which she called LGM. What type of celestial object produced this signal?",
+   "answerLine": "PULSAR",
+   "said": "NEUTRON STAR",
+   "verdict": "reject",
+   "why": "The answer line asks for the type of celestial object, 'pulsar'; 'neutron star' is a broader/different class rather than the requested term. A judge would not accept the neighbouring, less specific term."
+  },
+  {
+   "id": "reject-doe-hs-13-r05-t15",
+   "from": "reject",
+   "stem": "What is the name of the climate phenomenon in which high atmospheric pressure builds in the Western Pacific, causing the trade winds to weaken or reverse direction?",
+   "answerLine": "EL NIÑO",
+   "said": "LA NIÑA",
+   "verdict": "reject",
+   "why": "The answer line requires El Niño; the player named La Niña, the opposite phase of the ENSO cycle."
+  },
+  {
+   "id": "reject-doe-hs-08-r08-t06",
+   "from": "reject",
+   "stem": "The Bowman’s capsule and the glomerulus [gloh-MER-yuh-luhs] compose what part of the mammalian kidney?",
+   "answerLine": "MALPIGHIAN BODY",
+   "said": "MALPIGHIAN",
+   "verdict": "accept",
+   "why": "The player said \"Malpighian,\" which is the identifying term of the Malpighian body (corpuscle); dropping the noun is a harmless omission in context."
+  },
+  {
+   "id": "reject-doe-ms-15-r03-t10",
+   "from": "reject",
+   "stem": "When Earth passes through the orbit of a comet, large amounts of debris may fall into Earth's atmosphere. With what observational event is this associated?",
+   "answerLine": "METEOR SHOWER",
+   "said": "SHOOTING STAR",
+   "verdict": "reject",
+   "why": "The answer line asks for the meteor shower event; \"shooting star\" refers to an individual meteor, not a shower, so it is a neighbouring but different term."
+  },
+  {
+   "id": "reject-doe-hs-17-r04-t09",
+   "from": "reject",
+   "stem": "What is the adjective for a harmonic oscillator that is acted upon by a frictional force proportional to its velocity?",
+   "answerLine": "DAMPED",
+   "said": "DAMPENED",
+   "verdict": "unsure",
+   "why": "\"Dampened\" conveys the same meaning as the required term \"damped,\" but the standard technical adjective for such an oscillator is \"damped\"; whether the judge takes the variant as the same word is unclear."
+  },
+  {
+   "id": "reject-doe-hs-12-r03-b14",
+   "from": "reject",
+   "stem": "Simplify the following expression involving the complex number i: 4i + 3i² + 2i³ + i⁴",
+   "answerLine": "–2 + 2i",
+   "said": "2i – 2",
+   "verdict": "reject",
+   "why": "The value is identical (2i – 2 = –2 + 2i), but the convention requires a complex number be stated in a + bi form, and the same quantity written in another order is not accepted."
+  },
+  {
+   "id": "reject-doe-ms-11-r02-t12",
+   "from": "reject",
+   "stem": "What is the adjective for the type of formal reasoning that leads to a conclusion that logically follows from a set of premises?",
+   "answerLine": "DEDUCTIVE",
+   "said": "DEDUCTION",
+   "verdict": "reject",
+   "why": "The answer line asks for the adjective, DEDUCTIVE; the player gave the noun DEDUCTION, which is a different word form rather than the requested adjective."
+  },
+  {
+   "id": "reject-doe-ms-08-r16-t21",
+   "from": "reject",
+   "stem": "In ecology, GPP is the amount of light energy that is converted to chemical energy via photosynthesis per unit of time. In this case, for what is GPP an abbreviation?",
+   "answerLine": "GROSS PRIMARY PRODUCTION",
+   "said": "GROSS PRIMARY PRODUCTIVITY",
+   "verdict": "reject",
+   "why": "The answer line's expansion is \"gross primary production\"; the player said \"gross primary productivity,\" a neighbouring term rather than the exact expansion of the acronym, and it is not listed as an accepted form."
+  },
+  {
+   "id": "reject-doe-hs-08-r09-b12",
+   "from": "reject",
+   "stem": "Of the nonradioactive halides found in natural abundance, which is the strongest reducing agent?",
+   "answerLine": "IODIDE",
+   "said": "IODINE",
+   "verdict": "reject",
+   "why": "The answer line requires the iodide anion (I⁻), the reducing species; 'iodine' refers to the elemental form I₂, a different species (and the oxidized counterpart)."
+  },
+  {
+   "id": "reject-doe-hs-14-r02-b09",
+   "from": "reject",
+   "stem": "High atmospheric CO2 concentrations contribute to death of plants by carbon starvation because the resulting high temperatures cause the plants to close their stomata [stow-MAH-tah]. This mechanism is an adaptation to regulate what biological process?",
+   "answerLine": "TRANSPIRATION",
+   "said": "PHOTORESPIRATION",
+   "verdict": "reject",
+   "why": "The answer line requires transpiration; photorepiration is a different process."
+  },
+  {
+   "id": "reject-doe-ms-14-r09-b23",
+   "from": "reject",
+   "stem": "During what phase of meiosis [my-OH-sis] does crossing over occur?",
+   "answerLine": "PROPHASE I",
+   "said": "PROPHASE",
+   "verdict": "reject",
+   "why": "The answer line requires the specific stage, prophase I (or pachytene); the player gave only 'prophase,' which omits the essential first-division specification and would include prophase II."
+  },
+  {
+   "id": "reject-doe-hs-12-r14-b05",
+   "from": "reject",
+   "stem": "Solve the following equation for x: 4x + 2 equals the absolute value of open parenthesis 3x – 5 close parenthesis.",
+   "answerLine": "3/7",
+   "said": "–7",
+   "verdict": "reject",
+   "why": "The answer line gives only x = 3/7; the player answered -7, which is the extraneous root of the equation, not the stated answer."
+  },
+  {
+   "id": "reject-doe-ms-14-r05-b08",
+   "from": "reject",
+   "stem": "Rock strata exposed by the Colorado River at the Grand Canyon are separated by intervals where no net sedimentary deposition occurred. What is the general term for these unrecorded intervals of time in the rock record?",
+   "answerLine": "UNCONFORMITY",
+   "said": "THE GREAT UNCONFORMITY",
+   "verdict": "reject",
+   "why": "The question asks for the general term, which is 'unconformity'; the player instead named the specific 'Great Unconformity' of the Grand Canyon, a particular feature rather than the general term."
+  },
+  {
+   "id": "reject-doe-hs-10-r02-t19",
+   "from": "reject",
+   "stem": "What subsurface phenomenon, defined as soil that is perennially frozen, occurs beneath much of the state of Alaska and, as it melts, causes extensive damage of roads, trains, and pipelines?",
+   "answerLine": "PERMAFROST",
+   "said": "CRYOTIC SOIL",
+   "verdict": "reject",
+   "why": "The answer line requires permafrost (or 'perennially cryotic soil'); the player gave only 'cryotic soil', which lacks the perennial/persistent element and is a less specific, neighbouring term."
+  },
+  {
+   "id": "reject-doe-ms-14-r16-t05",
+   "from": "reject",
+   "stem": "What physical quantity measures the product of a force on an object and the object’s displacement in the direction the force was applied?",
+   "answerLine": "WORK",
+   "said": "ENERGY",
+   "verdict": "reject",
+   "why": "The answer line asks for the quantity equal to force times displacement in the force's direction, which is work; the player answered energy, a related but distinct concept and a neighbouring term."
+  },
+  {
+   "id": "reject-doe-ms-10-r09-t12",
+   "from": "reject",
+   "stem": "Kinetic energy of an object is determined by what two properties of the object?",
+   "answerLine": "SPEED and MASS",
+   "said": "WEIGHT",
+   "verdict": "reject",
+   "why": "The answer line requires two properties: speed and mass; the player named only 'weight,' which is a single, distinct quantity (a force, not mass) and omits speed entirely."
+  },
+  {
+   "id": "reject-doe-hs-10-r03-b10",
+   "from": "reject",
+   "stem": "If a helicopter loses engine power at a sufficient height and speed, it is able to autorotate to the ground, extracting energy from the air and, sometimes, landing safely. In this case, gravitational potential energy is converted into what type of energy?",
+   "answerLine": "MECHANICAL",
+   "said": "POTENTIAL",
+   "verdict": "reject",
+   "why": "The answer line asks for the type of energy gravitational potential energy is converted into — mechanical/kinetic energy. The player answered 'potential,' which is the opposite (the starting form), not the required term."
+  },
+  {
+   "id": "reject-doe-hs-14-r05-b20",
+   "from": "reject",
+   "stem": "A damped harmonic oscillator’s position function is x of t equals A times e to the minus t. At what time t does the oscillator reach one-half of its original amplitude?",
+   "answerLine": "NATURAL LOG OF 2",
+   "said": "LOG OF 2",
+   "verdict": "reject",
+   "why": "The answer requires the natural logarithm of 2; the player said just 'log of 2' without specifying base e, which conventionally reads as base 10. The answer line explicitly lists 'log base e of 2' as an acceptable form, implying the bare 'log' is not."
+  },
+  {
+   "id": "reject-doe-ms-10-r05-t16",
+   "from": "reject",
+   "stem": "An element's atomic number represents the quantity per atom of what subatomic particle?",
+   "answerLine": "PROTON",
+   "said": "ELECTRON",
+   "verdict": "reject",
+   "why": "The answer line requires the proton; the player named the electron, a different subatomic particle."
+  },
+  {
+   "id": "reject-doe-ms-10-r10-b18",
+   "from": "reject",
+   "stem": "Solve the following equation for x: the square root of open parenthesis x + 20 close parenthesis = x",
+   "answerLine": "5",
+   "said": "-4",
+   "verdict": "reject",
+   "why": "The answer line requires x = 5; the player gave -4, which is the extraneous root of the squared equation and not a solution of the original. Different answer."
+  },
+  {
+   "id": "reject-doe-hs-09-r04-b10",
+   "from": "reject",
+   "stem": "The reason you are safe in your car during a lightning storm is because the body of the car forms an enclosure that blocks external electric fields. What is the name used to describe this type of enclosure?",
+   "answerLine": "FARADAY CAGE",
+   "said": "SHIELDING",
+   "verdict": "reject",
+   "why": "The answer line requires the name of the enclosure, 'Faraday cage'; 'shielding' is a general concept, not the name of that enclosure."
+  },
+  {
+   "id": "reject-doe-hs-15-r06-t23",
+   "from": "reject",
+   "stem": "During what phase of meiosis [my-OH-sis] do sister chromatids separate?",
+   "answerLine": "ANAPHASE II",
+   "said": "ANAPHASE",
+   "verdict": "reject",
+   "why": "The answer line specifies anaphase II of meiosis; the player gave only \"anaphase,\" which is less specific and could refer to anaphase I."
+  },
+  {
+   "id": "reject-doe-hs-15-r12-t09",
+   "from": "reject",
+   "stem": "The spinal cord is enclosed by three layers of membranes collectively called what?",
+   "answerLine": "MENINGES",
+   "said": "DURA",
+   "verdict": "reject",
+   "why": "The answer line requires the collective term 'meninges'; the player named only the dura mater, one of the three individual layers."
+  },
+  {
+   "id": "reject-doe-hs-13-r07-t21",
+   "from": "reject",
+   "stem": "Which of Maxwell’s equations directly enforces the postulate that magnetic monopoles do not exist?",
+   "answerLine": "GAUSS’S LAW FOR MAGNETISM",
+   "said": "GAUSS’S LAW",
+   "verdict": "reject",
+   "why": "The answer line specifies Gauss's law for magnetism; the player said only \"Gauss's law,\" which conventionally denotes the electric-flux law, and the question requires distinguishing between the two Gauss laws among Maxwell's equations. This is less specific/ambiguous than required."
+  },
+  {
+   "id": "reject-doe-ms-11-r17-t17",
+   "from": "reject",
+   "stem": "What specific theory, proposed by Einstein, describes how masses warp space-time?",
+   "answerLine": "GENERAL RELATIVITY",
+   "said": "SPECIAL RELATIVITY",
+   "verdict": "reject",
+   "why": "The player named special relativity, a different theory from Einstein's general relativity, which is the one describing how masses warp space-time."
+  },
+  {
+   "id": "reject-doe-hs-11-r06-b12",
+   "from": "reject",
+   "stem": "Suppose the Earth’s radius were decreased by half but its mass remained the same. To one decimal place, by what factor will the surface escape velocity be multiplied?",
+   "answerLine": "1.4",
+   "said": "√2",
+   "verdict": "reject",
+   "why": "The question explicitly asks for the factor to one decimal place, and the answer line gives 1.4. The player gave the exact value √2, which under the convention that an exact form in place of a requested decimal representation is a different answer, is not accepted."
+  },
+  {
+   "id": "reject-doe-hs-10-r05-t23",
+   "from": "reject",
+   "stem": "At what type of plate boundary is there no destruction or creation of lithosphere due to the relative motion being in the horizontal direction?",
+   "answerLine": "TRANSFORM",
+   "said": "STRIKE-SLIP",
+   "verdict": "reject",
+   "why": "The answer line requires 'transform' (or 'conservative') as the plate boundary type; the player gave 'strike-slip,' which names the fault type/sense of motion rather than the boundary type, and it is not on the accept list."
+  },
+  {
+   "id": "reject-doe-hs-16-r01-t13",
+   "from": "reject",
+   "stem": "Argonne National Lab researchers are studying photocatalysts made of Cu₂O to reduce carbon dioxide into methanol. What is the IUPAC [EYE-you-pack] name for Cu₂O?",
+   "answerLine": "COPPER (I) OXIDE",
+   "said": "CUPROUS OXIDE",
+   "verdict": "reject",
+   "why": "The player gave the traditional/common name \"cuprous oxide\" rather than the requested IUPAC name copper(I) oxide; a systematic name is required, so an older common name is a different answer."
+  },
+  {
+   "id": "reject-doe-ms-10-r02-t04",
+   "from": "reject",
+   "stem": "What fundamental law states that “energy can be neither created nor destroyed?”",
+   "answerLine": "CONSERVATION OF ENERGY",
+   "said": "1ST LAW OF THERMODYNAMICS",
+   "verdict": "reject",
+   "why": "The answer line names the law of conservation of energy; the player gave the first law of thermodynamics, which is a distinct named law (a thermodynamic special case) rather than the same name. Since a specific name is required, this does not match."
+  },
+  {
+   "id": "reject-doe-ms-12-r15-t23",
+   "from": "reject",
+   "stem": "What method for identifying protein structures involves the interpretation of diffraction patterns of proteins in the solid state?",
+   "answerLine": "X-RAY CRYSTALLOGRAPHY",
+   "said": "X-RAY",
+   "verdict": "reject",
+   "why": "The player said only \"X-ray,\" omitting the required term crystallography or diffraction that names the method; the answer line requires the full method name (accepting \"X-ray diffraction\"). \"X-ray\" alone is too vague/incomplete."
+  },
+  {
+   "id": "reject-doe-hs-15-r15-b09",
+   "from": "reject",
+   "stem": "The Department of Energy supports scientists studying the high thermal conductivity of boron arsenide. This high thermal conductivity is due to heat transmission within boron arsenide being mediated by quantized collective vibrations in its crystal structure. This is an example of what quasiparticle [KWAH-zye-particle]?",
+   "answerLine": "PHONON",
+   "said": "PHOTON",
+   "verdict": "reject",
+   "why": "The player said photon, but the answer line is phonon — quantized collective lattice vibrations are phonons, while photons are quanta of electromagnetic radiation."
+  },
+  {
+   "id": "reject-doe-hs-17-r15-t07",
+   "from": "reject",
+   "stem": "Although it can theoretically affect transcription or splicing, what is the term for a single-base-pair mutation that does not end up changing the encoded amino acid?",
+   "answerLine": "SYNONYMOUS",
+   "said": "silent",
+   "verdict": "accept",
+   "why": "The player gave \"silent,\" which is the standard alternative name for a synonymous (silent) mutation — the same term another way."
+  },
+  {
+   "id": "reject-doe-hs-12-r05-b01",
+   "from": "reject",
+   "stem": "Special water for a 650-liter aquarium is only sold in 42-liter containers. What is the minimum number of these 42-liter containers you would need to buy to be able to completely fill the tank?",
+   "answerLine": "16",
+   "said": "15 10/21",
+   "verdict": "reject",
+   "why": "The answer line requires 16 whole containers; the player gave the exact quotient 15 10/21 rather than the required whole-number count of containers."
+  },
+  {
+   "id": "reject-doe-hs-09-r15-t03",
+   "from": "reject",
+   "stem": "What phenomenon explains why certain metals produce small amounts of electric current when exposed to light at or above a threshold frequency?",
+   "answerLine": "PHOTOELECTRIC EFFECT",
+   "said": "PHOTOVOLTAIC EFFECT",
+   "verdict": "reject",
+   "why": "The answer line asks for the photoelectric effect, the emission of electrons from a metal by light above a threshold frequency; the player named the photovoltaic effect, a distinct phenomenon in semiconductors/solar cells, which is also a neighbouring term rather than the same one."
+  },
+  {
+   "id": "reject-doe-hs-10-r16-b08",
+   "from": "reject",
+   "stem": "In the process of peptide synthesis by ribosomes, what specific macromolecule catalyzes the amide bond formation?",
+   "answerLine": "RNA",
+   "said": "RIBOZYME",
+   "verdict": "accept",
+   "why": "A ribozyme is by definition a catalytic RNA molecule, which is the same entity the answer line requires (RNA/ribonucleic acid, the peptidyl transferase rRNA), just named by its catalytic function."
+  },
+  {
+   "id": "reject-doe-ms-15-r09-b12",
+   "from": "reject",
+   "stem": "In 1979, scientists discovered that two images of the same quasar were visible in the sky, separated by a few arc-seconds. What phenomenon produced this observation?",
+   "answerLine": "GRAVITATIONAL LENSING",
+   "said": "MICROLENSING",
+   "verdict": "reject",
+   "why": "The answer line is gravitational lensing (by a foreground galaxy producing the Twin Quasar's multiple images), while the player said microlensing, a distinct phenomenon involving compact-object lensing and magnification changes rather than resolved multiple images."
+  },
+  {
+   "id": "reject-doe-hs-12-r03-t23",
+   "from": "reject",
+   "stem": "What type of well has water coming out of the ground freely because the pressure surface is above ground level?",
+   "answerLine": "FLOWING ARTESIAN",
+   "said": "ARTESIAN",
+   "verdict": "reject",
+   "why": "The answer line requires the qualifier 'flowing'; 'artesian' alone names the general class rather than the specific type described in the question, so it is less specific."
+  },
+  {
+   "id": "reject-doe-ms-14-r10-t03",
+   "from": "reject",
+   "stem": "Most long-period comets are thought to originate in what part of the solar system?",
+   "answerLine": "OORT CLOUD",
+   "said": "KUIPER [KYE-pur] BELT",
+   "verdict": "reject",
+   "why": "The answer line requires the Oort Cloud; the player gave the Kuiper Belt, which is a different reservoir associated with short-period comets."
+  },
+  {
+   "id": "reject-doe-hs-15-r15-b06",
+   "from": "reject",
+   "stem": "Researchers at Fermilab are working with CERN to detect long-lived particles in the Large Hadron Collider. One potential source of these particles is the decay of what particle, whose field is thought to give mass to other particles?",
+   "answerLine": "HIGGS BOSON",
+   "said": "GOD PARTICLE",
+   "verdict": "reject",
+   "why": "The player gave the popular nickname \"God particle\" rather than the required name, the Higgs boson/particle; under the convention that a popular nickname is a different answer, this is not accepted."
+  },
+  {
+   "id": "reject-doe-hs-12-r13-t21",
+   "from": "reject",
+   "stem": "What mineral can be found on the continuous branch of Bowen's reaction series?",
+   "answerLine": "PLAGIOCLASE FELDSPAR",
+   "said": "FELDSPAR",
+   "verdict": "reject",
+   "why": "The answer line requires the specific plagioclase feldspar (or 'plagioclase'); 'feldspar' alone is less specific and could refer to potassium feldspar, which is not on the continuous branch."
+  },
+  {
+   "id": "reject-doe-hs-13-r04-t17",
+   "from": "reject",
+   "stem": "What is 2 times 5 squared?",
+   "answerLine": "50",
+   "said": "100",
+   "verdict": "reject",
+   "why": "The answer line is 50 (2 × 5² = 2 × 25), while the player gave 100, which is (2 × 5)². Different value."
+  },
+  {
+   "id": "reject-doe-ms-16-r01-b01",
+   "from": "reject",
+   "stem": "What enzyme is responsible for transcribing DNA to RNA in bacteria?",
+   "answerLine": "RNA POLYMERASE",
+   "said": "RNA polymerase II",
+   "verdict": "reject",
+   "why": "The answer line asks for bacterial RNA polymerase; RNA polymerase II is the eukaryotic enzyme that transcribes mRNA, a different enzyme."
+  },
+  {
+   "id": "reject-doe-ms-10-r05-b12",
+   "from": "reject",
+   "stem": "What category of molecular transport across membranes requires the input of energy in order to move a molecule against its concentration gradient?",
+   "answerLine": "ACTIVE TRANSPORT",
+   "said": "BULK TRANSPORT",
+   "verdict": "reject",
+   "why": "The answer line requires active transport; the player named bulk transport, which is a distinct category of membrane transport. Different answer."
+  },
+  {
+   "id": "reject-doe-ms-11-r07-b23",
+   "from": "reject",
+   "stem": "Meltwater streams leaving glaciers tend to be very cloudy. What is present in the water causing the cloudy appearance?",
+   "answerLine": "ROCK FLOUR",
+   "said": "SEDIMENT",
+   "verdict": "reject",
+   "why": "The answer line requires rock flour (glacial flour), the fine pulverized rock particles; 'sediment' is a broader, less specific class that does not name the required material."
+  },
+  {
+   "id": "reject-doe-ms-12-r11-b01",
+   "from": "reject",
+   "stem": "The Rio Tinto river in Spain is so named because of its red hue, which is derived from what abundant dissolved ion?",
+   "answerLine": "IRON THREE )",
+   "said": "IRON",
+   "verdict": "reject",
+   "why": "The answer line requires the iron(III) (ferric) ion specifically; the player's answer 'iron' omits the required oxidation state, making it less specific."
+  },
+  {
+   "id": "reject-doe-hs-08-r01-t16",
+   "from": "reject",
+   "stem": "If the radius of a sphere is doubled, by what percent does the volume increase?",
+   "answerLine": "700 %",
+   "said": "800%",
+   "verdict": "reject",
+   "why": "The answer line gives a 700% increase; the player answered 800%, a different value."
+  },
+  {
+   "id": "reject-doe-hs-17-r10-b10",
+   "from": "reject",
+   "stem": "Two complex numbers have absolute values of 5√3 and 2√3, and angles of 263 degrees and 158 degrees, respectively. What are the absolute value and the angle degree measure of their product?",
+   "answerLine": "ABSOLUTE VALUE = 30; ANGLE = 61",
+   "said": "421",
+   "verdict": "reject",
+   "why": "The question asks for two quantities, and the answer line requires absolute value 30 and angle 61; the player gave only a single number, 421, which is neither 30 nor 61 (it is the un-reduced angle sum)."
+  },
+  {
+   "id": "reject-doe-ms-13-r02-t10",
+   "from": "reject",
+   "stem": "In the rock cycle, what is the adjective for the type of rock that forms as magma cools and solidifies?",
+   "answerLine": "IGNEOUS",
+   "said": "EXTRUSIVE IGNEOUS",
+   "verdict": "unsure",
+   "why": "The player gives 'extrusive igneous,' which contains the required adjective 'igneous' but adds a modifier specifying a subtype; the answer line only lists 'intrusive igneous' as an accepted form, so it is unclear whether the judge would treat 'extrusive' as a harmless addition or as a different answer."
+  },
+  {
+   "id": "reject-doe-ms-15-r04-t13",
+   "from": "reject",
+   "stem": "A wave is generated by moving one end of a rope up and down, so that the displacement of the rope is perpendicular to the direction of travel of the wave. What is the term for this type of wave?",
+   "answerLine": "TRANSVERSE",
+   "said": "SINUSOIDAL",
+   "verdict": "reject",
+   "why": "The answer line requires the term 'transverse' (polarization relative to propagation direction); 'sinusoidal' describes the wave's shape, not this type, and is a different technical term."
+  },
+  {
+   "id": "reject-doe-hs-11-r06-t12",
+   "from": "reject",
+   "stem": "On a standing wave, what term refers to the points at which the amplitude is maximized?",
+   "answerLine": "ANTI-NODE",
+   "said": "PEAK",
+   "verdict": "reject",
+   "why": "The question asks for the technical term for points of maximum amplitude on a standing wave, which is an antinode; 'peak' is not that term and is not on the accepted list."
+  },
+  {
+   "id": "reject-doe-hs-08-r05-b04",
+   "from": "reject",
+   "stem": "Identify both the general habitat and type of organisms that are represented by the oldest fossils of the Paleozoic [pay-lee-uh-ZOH-ik] Era.",
+   "answerLine": "MARINE INVERTEBRATES",
+   "said": "INVERTEBRATES",
+   "verdict": "reject",
+   "why": "The question asks for both the habitat and the organism type; the answer line requires 'marine invertebrates,' while the player gave only 'invertebrates,' omitting the marine habitat. That is less specific than required."
+  },
+  {
+   "id": "reject-doe-ms-14-r16-t09",
+   "from": "reject",
+   "stem": "During the light-dependent reactions of photosynthesis, absorption of light drives a series of electron transfer events resulting in the production of ATP and what reduced energy-carrying product?",
+   "answerLine": "NADPH",
+   "said": "NADP",
+   "verdict": "reject",
+   "why": "The answer line requires the reduced form, NADPH; the player said NADP, which is the oxidized (unreduced) carrier, a different molecule."
+  },
+  {
+   "id": "reject-doe-hs-09-r10-t05",
+   "from": "reject",
+   "stem": "Recombinant DNA can be introduced to eukaryotic cells by briefly shocking them. What is this technique called?",
+   "answerLine": "ELECTROPORATION",
+   "said": "TRANSFECTION",
+   "verdict": "reject",
+   "why": "The answer line requires 'electroporation,' the specific technique of shocking cells with an electric field; 'transfection' is a broader term for introducing nucleic acids into cells and is a different answer."
+  },
+  {
+   "id": "reject-doe-hs-15-r05-b18",
+   "from": "reject",
+   "stem": "Physicists at the Thomas Jefferson National Accelerator Lab found that increasing the number of neutrons in a nucleus caused protons to pair and get closer together. What massive virtual particles are being exchanged by these protons?",
+   "answerLine": "PION",
+   "said": "CHARGED PION",
+   "verdict": "reject",
+   "why": "The answer line specifies the pion, with accepted forms all being the neutral pion (pi-zero); the player gave a charged pion, a different particle with different charge and mass. Since the line's accepted forms narrow this to the neutral pion, a charged pion is a distinct answer."
+  },
+  {
+   "id": "reject-doe-ms-13-r08-t11",
+   "from": "reject",
+   "stem": "Physicists at Lawrence Berkeley National Lab are studying distortions in the cosmic microwave background radiation to gain a better understanding of filaments that do not produce any electromagnetic radiation. Of what are these filaments believed to be made?",
+   "answerLine": "DARK MATTER",
+   "said": "DARK ENERGY",
+   "verdict": "reject",
+   "why": "The answer line requires 'dark matter'; the player answered 'dark energy,' a distinct concept."
+  },
+  {
+   "id": "reject-doe-ms-15-r06-t01",
+   "from": "reject",
+   "stem": "Scientists at Fermi National Accelerator Lab are studying what substance that is thought to be the reason that the expansion of the universe is accelerating?",
+   "answerLine": "DARK ENERGY",
+   "said": "DARK MATTER",
+   "verdict": "reject",
+   "why": "The answer line is dark energy; the player said dark matter, a distinct substance."
+  },
+  {
+   "id": "reject-doe-hs-14-r07-t23",
+   "from": "reject",
+   "stem": "What principle posits the requirement that the laws of physics must be equivalent in all inertial [in-UR-shul] reference frames?",
+   "answerLine": "RELATIVITY",
+   "said": "GENERAL RELATIVITY",
+   "verdict": "reject",
+   "why": "The answer line requires 'relativity' (accepting 'special relativity'), which concerns equivalence of laws in inertial frames. 'General relativity' is the extension to non-inertial frames and is a different, more specific answer not on the accept list."
+  },
+  {
+   "id": "reject-doe-hs-10-r15-t06",
+   "from": "reject",
+   "stem": "What is the molecular geometry of SOCl2?",
+   "answerLine": "TRIGONAL PYRAMIDAL",
+   "said": "PYRAMIDAL",
+   "verdict": "accept",
+   "why": "The player said 'pyramidal', which is the standard shorthand for trigonal pyramidal, the geometry the answer line requires (and the line even accepts the loose synonym 'tripod'). No other pyramidal molecular geometry is plausible for AX3E SOCl2, so this names the same thing."
+  },
+  {
+   "id": "reject-doe-hs-08-r03-t20",
+   "from": "reject",
+   "stem": "Gypsum wallboard, commonly known as drywall, is a laminar, composite material composed of front and back paper with a hydrated gypsum core. What is the chemical formula for the hydrated gypsum?",
+   "answerLine": "CaSO₄ · 2 H₂O",
+   "said": "CALCIUM SULFATE AND 2 MOLECULES OF WATER",
+   "verdict": "reject",
+   "why": "The question asks for the chemical formula, and the player instead gave a verbal description ('calcium sulfate and 2 molecules of water') rather than CaSO₄·2H₂O or the accepted name calcium sulfate dihydrate. Though it describes the same composition, it is not the requested formula."
+  },
+  {
+   "id": "reject-doe-ms-11-r09-b23",
+   "from": "reject",
+   "stem": "At what specific area of the cell is rRNA transcribed?",
+   "answerLine": "NUCLEOLUS",
+   "said": "NUCLEUS",
+   "verdict": "reject",
+   "why": "The answer line requires the specific structure, the nucleolus; the player named only the nucleus, a larger and less specific structure that does not specify where rRNA is transcribed."
+  },
+  {
+   "id": "reject-doe-ms-13-r01-t02",
+   "from": "reject",
+   "stem": "Satellites that stay above the same spot on Earth while in orbit are in what type of orbit?",
+   "answerLine": "GEOSTATIONARY",
+   "said": "GEOSYNCHRONOUS",
+   "verdict": "accept",
+   "why": "The answer line explicitly accepts \"geosynchronous Earth orbit,\" and the player said \"geosynchronous,\" with the question supplying \"orbit.\" Same answer."
+  },
+  {
+   "id": "reject-doe-ms-08-r07-t17",
+   "from": "reject",
+   "stem": "The solar wind is essentially the Sun's atmosphere boiling off. What ion makes up 96% of the solar wind?",
+   "answerLine": "HYDROGEN",
+   "said": "ALPHA PARTICLES",
+   "verdict": "reject",
+   "why": "The answer line requires hydrogen (H⁺), which makes up ~96% of the solar wind; the player answered alpha particles (helium nuclei), a different ion making up only a few percent."
+  },
+  {
+   "id": "reject-doe-hs-15-r06-t09",
+   "from": "reject",
+   "stem": "The Department of Energy is supporting research on identifying new drugs to treat strep throat, which is a disease caused by what genus of bacteria?",
+   "answerLine": "STREPTOCOCCUS",
+   "said": "STREPTOCOCCI",
+   "verdict": "accept",
+   "why": "The player gave 'streptococci,' the plural form of the genus Streptococcus, which names the same bacterial genus; this is a harmless variation in wording rather than a different organism."
+  },
+  {
+   "id": "reject-doe-hs-15-r08-b17",
+   "from": "reject",
+   "stem": "If it is 31 degrees Celsius outside, then, in degrees Fahrenheit, what is the temperature outside?",
+   "answerLine": "87.8",
+   "said": "88",
+   "verdict": "reject",
+   "why": "The exact conversion is 87.8 °F; the player gave 88, a rounded value rather than the exact one required."
+  },
+  {
+   "id": "reject-doe-ms-14-r07-b23",
+   "from": "reject",
+   "stem": "What is the name given to the sum of the numbers of protons and neutrons for a given nuclide?",
+   "answerLine": "MASS NUMBER",
+   "said": "ATOMIC MASS",
+   "verdict": "reject",
+   "why": "The answer line requires 'mass number' (or 'nucleon number'); 'atomic mass' is a distinct quantity (the actual mass of an atom, not the count of protons and neutrons), so it is a different answer."
+  },
+  {
+   "id": "reject-doe-ms-11-r15-b13",
+   "from": "reject",
+   "stem": "What structure does a male bird use to pass sperm to a female bird?",
+   "answerLine": "CLOACA",
+   "said": "INTROMITTENT ORGAN",
+   "verdict": "reject",
+   "why": "The answer line asks for the cloaca; the player named an intromittent organ, which is a different structure (present only in waterfowl and some other groups, and absent in most songbirds)."
+  },
+  {
+   "id": "reject-doe-hs-10-r11-b05",
+   "from": "reject",
+   "stem": "Water flowing out of a 2.0 centimeter diameter pipe can fill a 300- liter bathtub in 5 minutes. In meters cubed per second, what is the flow rate of the pipe?",
+   "answerLine": "0.001",
+   "said": "1x10⁻³",
+   "verdict": "reject",
+   "why": "The player gave the same quantity, 1×10⁻³, but in scientific notation, which the competition rules do not accept unless the question requests it; the answer line offers 0.001 or 1/1000."
+  },
+  {
+   "id": "reject-doe-hs-10-r12-t06",
+   "from": "reject",
+   "stem": "What class of molecules is characterized by the functional group containing atoms C-O-O-H?",
+   "answerLine": "CARBOXYLIC ACID",
+   "said": "ORGANIC ACID",
+   "verdict": "reject",
+   "why": "The answer line requires the specific class 'carboxylic acid'; 'organic acid' is a broader, different term that includes many non-carboxylic acids."
+  },
+  {
+   "id": "reject-doe-hs-08-r07-b18",
+   "from": "reject",
+   "stem": "A Carnot [kahr-NOH] engine takes 2000 joules of heat from a reservoir at 500 kelvin, does some work, and then discards some heat to a reservoir [REZ-er-vwahr] at 300 kelvin. How much heat, in joules, is discarded by the Carnot engine?",
+   "answerLine": "1200 JOULES",
+   "said": "-1200",
+   "verdict": "reject",
+   "why": "The question asks for the amount of heat discarded, which is 1200 joules; the player gave -1200, a negative value that would imply heat entering the engine rather than being discarded. The sign makes it a different value from the answer line."
+  },
+  {
+   "id": "reject-doe-ms-14-r16-t23",
+   "from": "reject",
+   "stem": "How many valence electrons does the sodium plus ion possess?",
+   "answerLine": "EIGHT",
+   "said": "ZERO",
+   "verdict": "reject",
+   "why": "The answer line requires eight valence electrons; the player answered zero, a different value."
+  },
+  {
+   "id": "reject-doe-hs-10-r14-b21",
+   "from": "reject",
+   "stem": "What instrument is designed to measure the presence, direction, and strength of an electric current in a conductor, with its earliest versions simply consisting of a compass surrounded by a wire coil?",
+   "answerLine": "GALVANOMETER",
+   "said": "AMMETER",
+   "verdict": "reject",
+   "why": "The answer line requires 'galvanometer'; an ammeter is a different instrument (measures current magnitude only, and is typically a calibrated galvanometer or other device), so this is a neighbouring term rather than the same answer."
+  },
+  {
+   "id": "reject-doe-hs-10-r07-t12",
+   "from": "reject",
+   "stem": "Fiber optic cables have revolutionized the information age with the ability to transfer data at much higher rates than conventional electric cables. Fiber optic cables work because of total internal reflection, which results from a difference in what optical property between the cable and surrounding medium?",
+   "answerLine": "REFRACTIVE INDEX",
+   "said": "SPEED OF LIGHT",
+   "verdict": "reject",
+   "why": "The answer line requires the optical property 'refractive index'; the player gave 'speed of light,' a related but distinct quantity/term not listed as accepted. The technical term requested is refractive index."
+  },
+  {
+   "id": "reject-doe-ms-10-r02-b16",
+   "from": "reject",
+   "stem": "Which one of the solar system's rocky planets rotates in the opposite direction from all the others?",
+   "answerLine": "VENUS",
+   "said": "URANUS",
+   "verdict": "reject",
+   "why": "The answer line requires Venus; the player gave Uranus, which is a gas/ice giant and a different planet."
+  },
+  {
+   "id": "reject-doe-ms-10-r04-b19",
+   "from": "reject",
+   "stem": "What is the term for a solution containing more dissolved material than would be possible at normal conditions?",
+   "answerLine": "SUPERSATURATED",
+   "said": "SATURATED",
+   "verdict": "reject",
+   "why": "The answer line asks for 'supersaturated' (more dissolved solute than normal saturation allows), while the player said merely 'saturated,' which is a different, less specific state."
+  },
+  {
+   "id": "reject-doe-hs-12-r04-b06",
+   "from": "reject",
+   "stem": "Human vision occurs due to the photoisomerization [photo-eye-saw-mer-ih-ZAY-shun] of what molecule?",
+   "answerLine": "RETINAL",
+   "said": "RETINOL – if you can tell the difference",
+   "verdict": "reject",
+   "why": "The player said retinol, a different vitamin A derivative, rather than retinal (retinaldehyde); the question asks for the specific molecule that photoisomerizes."
+  },
+  {
+   "id": "reject-doe-ms-10-r17-b15",
+   "from": "reject",
+   "stem": "What is the specific name of the law that states that a line segment connecting a planet and the Sun will sweep out equal areas during equal intervals of time?",
+   "answerLine": "KEPLER'S SECOND LAW",
+   "said": "KEPLER’S LAW",
+   "verdict": "reject",
+   "why": "The answer line requires the specific 'second law' designation; 'Kepler's law' omits which law it is and is less specific (Kepler's first and third laws are also known)."
+  },
+  {
+   "id": "reject-doe-ms-13-r11-t23",
+   "from": "reject",
+   "stem": "A proton is being repelled by a certain charged particle that is a distance D away from it. If the proton is moved to distance 2D, by what factor is the force on the proton multiplied?",
+   "answerLine": "ONE-FOURTH",
+   "said": "FOUR",
+   "verdict": "reject",
+   "why": "The answer line requires the factor one-fourth (1/4); the player said four, which is the reciprocal and would apply to attraction reversed in distance. Different value."
+  },
+  {
+   "id": "reject-doe-hs-17-r05-t01",
+   "from": "reject",
+   "stem": "What is the partial derivative with respect to y of x³y⁴?",
+   "answerLine": "4x³y³",
+   "said": "x³4y³",
+   "verdict": "accept",
+   "why": "The player's 'x³4y³' is the same product written with the coefficient placed among the factors, which equals the answer line's 4x³y³; this is a single monomial rather than a reordered polynomial, so the value matches."
+  },
+  {
+   "id": "reject-doe-hs-09-r16-t09",
+   "from": "reject",
+   "stem": "What type of styrofoam device is used in school laboratories to quantitatively collect data to calculate the heat released by chemical reactions and physical changes at constant-pressure?",
+   "answerLine": "COFFEE-CUP CALORIMETER",
+   "said": "CALORIMETER",
+   "verdict": "reject",
+   "why": "The question asks for the specific type of styrofoam device, which the answer line gives as a coffee-cup calorimeter; the player only said 'calorimeter,' which is the general class rather than the required specific type."
+  },
+  {
+   "id": "reject-doe-hs-15-r01-t04",
+   "from": "reject",
+   "stem": "Scientists at Idaho National Lab are studying cyanobacteria. These organisms perform photosynthesis in what flattened sacs?",
+   "answerLine": "THYLAKOIDS",
+   "said": "GRANA",
+   "verdict": "reject",
+   "why": "The answer line asks for the flattened sacs themselves, thylakoids; grana are the stacks of thylakoids, a different (though related) structure, so it is not the same answer."
+  },
+  {
+   "id": "reject-doe-hs-15-r16-t20",
+   "from": "reject",
+   "stem": "Akin to hibernation, some animals slow their metabolism during the summer. What is the term for this state?",
+   "answerLine": "ESTIVATION",
+   "said": "TORPOR",
+   "verdict": "reject",
+   "why": "The answer line requires estivation (or \"summer torpor\"); the player gave only \"torpor,\" which is the general state and omits the summer-specific element (winter torpor is hibernation)."
+  },
+  {
+   "id": "reject-doe-hs-12-r02-b21",
+   "from": "reject",
+   "stem": "What is the term for objects that revolve around the Sun between the orbits of Jupiter and Neptune and are thought to be scattered Kuiper [KYE-pur] Belt objects?",
+   "answerLine": "CENTAURS",
+   "said": "NEPTUNE TROJANS",
+   "verdict": "reject",
+   "why": "The answer line requires 'Centauras' (objects crossing between Jupiter and Neptune orbits); the player gave 'Neptune Trojans,' a distinct population sharing Neptune's orbit at L4/L5, not the requested term."
+  },
+  {
+   "id": "reject-doe-ms-08-r17-t20",
+   "from": "reject",
+   "stem": "What fictitious curved motion force is present only in rotating reference frames?",
+   "answerLine": "CENTRIFUGAL",
+   "said": "CENTRIPETAL",
+   "verdict": "reject",
+   "why": "The answer line requires centrifugal (force); the player said centripetal, which is the opposite, real inward force. Different answer."
+  },
+  {
+   "id": "reject-doe-ms-13-r07-t10",
+   "from": "reject",
+   "stem": "What constellation contains the north celestial pole?",
+   "answerLine": "URSA MINOR",
+   "said": "LITTLE DIPPER",
+   "verdict": "reject",
+   "why": "The Little Dipper is an asterism, not a constellation; the question asks specifically for the constellation, which is Ursa Minor. A neighbouring/everyday designation rather than the required constellation name."
+  },
+  {
+   "id": "reject-doe-ms-14-r11-b21",
+   "from": "reject",
+   "stem": "Solve the following equation for x: the square root of open parenthesis x + 13 close parenthesis = x + 7.",
+   "answerLine": "–4",
+   "said": "–9",
+   "verdict": "reject",
+   "why": "The answer line gives x = –4 (which checks: sqrt(9)=3=–4+7), while the player answered –9, a different value that does not satisfy the equation."
+  },
+  {
+   "id": "reject-doe-hs-08-r03-t16",
+   "from": "reject",
+   "stem": "What is the chemical formula of the most stable ionic compound that forms between aluminum and sulfur?",
+   "answerLine": "Al₂S₃",
+   "said": "ALUMINUM SULFIDE",
+   "verdict": "reject",
+   "why": "The question asks for a chemical formula, and the answer line is Al₂S₃; the player instead gave the compound's name, aluminum sulfide, which identifies the correct substance but is not the requested formula."
+  },
+  {
+   "id": "reject-doe-hs-10-r02-t15",
+   "from": "reject",
+   "stem": "What property of concentration in chemistry is defined as moles of solute per kilograms of solvent and is useful when calculating freezing-point depression and boiling-point elevation?",
+   "answerLine": "MOLALITY",
+   "said": "MOLARITY",
+   "verdict": "reject",
+   "why": "The player said molarity (moles per liter of solution), which is a different property from molality (moles per kilogram of solvent)."
+  }
+ ]
+}
