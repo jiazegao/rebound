@@ -6,6 +6,7 @@ Answer-key fixes from `src/core/importers/doeErrata.ts`, applied after parsing:
 
 - `doe-hs-01-r05-t20` → X: Corrected: DOE printed the answer as "W) MERCURY-OXIDE CELLS", but mercury-oxide cells is choice X. (reviewed 2026-11-07)
 - `doe-hs-01-r10-t19` → Z: Corrected: DOE printed the answer as "W) WINDS", but winds is choice Z. (reviewed 2026-11-07)
+- `doe-hs-05-r14-b07` → accept 1: Corrected: DOE printed "(ACCEPT: 2)", but epilimnion is choice 1. Choice 2 is the hypolimnion, the deep layer that a stratified lake cuts off from the air. (reviewed 2026-12-24)
 
 ## Answers DOE gets wrong
 
@@ -97,7 +98,7 @@ Totals: 257 of 257 round PDFs parsed, 6012 toss-ups, 6012 bonuses, 12024 questio
 | doe-hs-02 | 2012 | 15/15 | 375/375 | 375/375 | 100.0% | 41 | 34 |
 | doe-hs-03 | 2007 | 17/17 | 425/425 | 425/425 | 100.0% | 37 | 33 |
 | doe-hs-04 | 2011 | 17/17 | 425/425 | 425/425 | 100.0% | 64 | 120 |
-| doe-hs-05 | 2011 | 15/15 | 375/375 | 375/375 | 100.0% | 39 | 26 |
+| doe-hs-05 | 2011 | 15/15 | 375/375 | 375/375 | 100.0% | 40 | 26 |
 | doe-hs-06 | 2012 | 15/15 | 375/375 | 375/375 | 100.0% | 46 | 75 |
 | doe-hs-07 | 2013 | 17/17 | 425/425 | 425/425 | 100.0% | 49 | 39 |
 | doe-hs-08 | 2014 | 17/17 | 391/391 | 391/391 | 100.0% | 39 | 23 |
@@ -331,7 +332,7 @@ Disagreements (worth a look when editing the rules):
 | type-mismatch | 16 | printed type contradicts the layout (format follows the layout) |
 | answer-doubtful | 6 | DOE's answer was kept, but no answer is clearly right (src/core/importers/doeKeys.ts; see the note on the question) |
 | choice-letters-fixed | 6 | option letters misprinted in the PDF (read as W, X, Y, Z in order) |
-| erratum | 2 | a reviewed correction from src/core/importers/doeErrata.ts was applied (see the note on the question) |
+| erratum | 3 | a reviewed correction from src/core/importers/doeErrata.ts was applied (see the note on the question) |
 | choices-reordered | 2 | options printed out of letter order; listed W, X, Y, Z with DOE's letters so the answer key still matches |
 | mc-answer-mismatch | 1 | the answer text differs from the option it names |
 | kind-inferred | 1 | TOSS-UP/BONUS marker missing |
@@ -616,7 +617,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 11 | ROUND 11 | Sample-Set-5_Round11.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 12 | ROUND 12 | Sample-Set-5_Round12.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 13 | ROUND 13 | Sample-Set-5_Round13.pdf | 13 | 25/25 | 25/25 | 2 |  |
-| Round 14 | ROUND 14 | Sample-Set-5_Round14.pdf | 13 | 25/25 | 25/25 | 4 |  |
+| Round 14 | ROUND 14 | Sample-Set-5_Round14.pdf | 13 | 25/25 | 25/25 | 5 |  |
 | Round 15 | ROUND 15 | Sample-Set-5_Round15.pdf | 13 | 25/25 | 25/25 | 2 |  |
 
 ### doe-hs-06 (2012)

@@ -13,7 +13,10 @@ import { describe, expect, it } from 'vitest';
 import { type Catalog, type ConceptIndex, type LibraryIndex, type Question, type QuestionSet } from '../schema';
 import { tagQuestion } from '../tagging';
 import { TOPICS } from '../taxonomy';
-import { DOE_ERRATA, DOE_TEXT_FIXES } from './doeErrata';
+import { asksForAll } from '../judge/asks';
+import { listedChoices, pickOf } from '../judge/choices';
+import { normalizeText, samePhrase } from '../judge/normalize';
+import { DOE_ACCEPT_ERRATA, DOE_ERRATA, DOE_TEXT_FIXES } from './doeErrata';
 import { isPrintedPhysicalScience, physicalScienceEvidence } from './doeSubjects';
 import { catalogRound } from '../levels';
 
@@ -45,6 +48,28 @@ describe.skipIf(!built)('the DOE library index', () => {
       'Double Elimination Round 1',
       'Double Elimination Round 3',
     ]);
+  });
+
+  it('names the choices that its answer lines number: "EPILIMNION (ACCEPT: 1)"', () => {
+    const compare = { same: (a: string, b: string) => samePhrase(normalizeText(a), normalizeText(b)), close: () => false };
+    const contradictions: string[] = [];
+    let checked = 0;
+    for (const { q } of index.sets.flatMap((s) => questionsOf(read<QuestionSet>(s.file)))) {
+      const choices = q.format === 'short_answer' ? listedChoices(q.stem) : null;
+      // A corrected answer may accept a second order on purpose (doeKeys.ts).
+      if (!choices || q.flags?.includes('answer-corrected')) continue;
+      const free = asksForAll(q.stem);
+      const picks = [q.answer, ...q.accept].flatMap((a) => {
+        const pick = pickOf(a, choices, compare, { free, key: true });
+        return pick ? [(free ? [...pick.list].sort() : pick.list).join()] : [];
+      });
+      if (picks.length > 1) checked++;
+      if (new Set(picks).size > 1) contradictions.push(`${q.id}: ${q.answerRaw}`);
+    }
+    expect(checked).toBeGreaterThan(300);
+    expect(contradictions).toEqual([]);
+    const byId = new Map(index.sets.flatMap((s) => questionsOf(read<QuestionSet>(s.file)).map(({ q }) => [q.id, q] as const)));
+    for (const e of DOE_ACCEPT_ERRATA) expect(byId.get(e.id), e.id).toMatchObject({ accept: e.accept, notes: expect.arrayContaining([e.note]) });
   });
 
   it('has every reviewed text correction applied, at both levels', () => {

@@ -74,7 +74,7 @@ import {
   type ParseWarning,
 } from '../../src/core/importers/doe';
 import { extractTextLines } from '../../src/core/importers/pdfText';
-import { applyDoeErrata, applyDoeTextFixes, DOE_ERRATA } from '../../src/core/importers/doeErrata';
+import { applyDoeErrata, applyDoeTextFixes, DOE_ACCEPT_ERRATA, DOE_ERRATA } from '../../src/core/importers/doeErrata';
 import { applyDoeKeyCorrections, DOE_KEY_CORRECTIONS } from '../../src/core/importers/doeKeys';
 import { isPrintedPhysicalScience, physicalScienceEvidence, splitPhysicalScience } from '../../src/core/importers/doeSubjects';
 
@@ -726,10 +726,10 @@ function buildReport(
 
   out.push(`# DOE ${hs ? 'high' : 'middle'} school sample questions: import report`, '');
   out.push('## Reviewed corrections', '', 'Answer-key fixes from `src/core/importers/doeErrata.ts`, applied after parsing:', '');
-  const errata = DOE_ERRATA.filter((e) => e.id.startsWith(`doe-${cfg.level.toLowerCase()}-`));
+  const errata = [...DOE_ERRATA, ...DOE_ACCEPT_ERRATA].filter((e) => e.id.startsWith(`doe-${cfg.level.toLowerCase()}-`));
   for (const e of errata) {
     const q = allQuestions.find((x) => x.id === e.id);
-    out.push(`- \`${e.id}\` → ${e.answerLetter}${q?.flags?.includes('erratum') ? '' : ' (NOT APPLIED: question missing)'}: ${esc(e.note)} (reviewed ${e.reviewed})`);
+    out.push(`- \`${e.id}\` → ${'accept' in e ? `accept ${e.accept.join(', ')}` : e.answerLetter}${q?.flags?.includes('erratum') ? '' : ' (NOT APPLIED: question missing)'}: ${esc(e.note)} (reviewed ${e.reviewed})`);
   }
   if (!errata.length) out.push('- none');
   out.push('');

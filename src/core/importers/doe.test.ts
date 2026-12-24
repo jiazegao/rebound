@@ -950,6 +950,17 @@ ANSWER: W) MERCURY-OXIDE CELLS`);
     expect(() => applyDoeErrata(r, [{ ...erratum, answerLetter: 'Y' }])).toThrow(/no longer fits/);
   });
 
+  it('corrects a misprint among the other answers DOE accepts', () => {
+    const r = round(`TOSS-UP
+7) EARTH AND SPACE Short Answer Which of the following layers of a lake takes up oxygen from the air: 1) epilimnion, 2) hypolimnion?
+ANSWER: EPILIMNION (ACCEPT: 2)`);
+    const q = r.pairs[0].tossup;
+    const erratum = { id: q.id, printed: 'EPILIMNION (ACCEPT: 2)', accept: ['1'], note: 'Corrected: test', reviewed: '2026-12-24' };
+    expect(applyDoeErrata(r, [], [erratum])).toEqual([q.id]);
+    expect(q).toMatchObject({ answer: 'EPILIMNION', accept: ['1'], flags: ['erratum'], notes: ['Corrected: test'] });
+    expect(() => applyDoeErrata(r, [], [{ ...erratum, printed: 'EPILIMNION (ACCEPT: 3)' }])).toThrow(/no longer fits/);
+  });
+
   it('restores symbols lost from the PDF by reviewed text corrections, and refuses ones that no longer fit', () => {
     const r = round(`TOSS-UP
 4) MATH Short Answer Given that tangent θ =! 3/4, find the possible values of sine θ:
