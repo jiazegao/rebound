@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isBaseSequence, judgeAnswer, type JudgeInput } from './judge';
-import { parseIntegerList, parseNumber } from './numbers';
+import { isNumeric, parseIntegerList, parseNumber } from './numbers';
 import { normalizeText, samePluralWord, toPlain } from './normalize';
 
 const sa = (answer: string, extra: Partial<JudgeInput> = {}): JudgeInput => ({
@@ -131,6 +131,11 @@ describe('numbers (Rule A-2 a)', () => {
     expect(verdict(v, '25 km/h')).toBe('incorrect');
     expect(verdict(sa('144'), '144 grams')).toBe('correct');
   });
+  it('does not take a number with a thousands separator for a list', () => {
+    for (const said of ['100, 0', '0, 100', '100 and 0']) expect(verdict(sa('100,000'), said), said).toBe('incorrect');
+    for (const said of ['100,000', '100000']) expect(verdict(sa('100,000'), said), said).toBe('correct');
+    expect(verdict(sa('100, 200'), '100,200')).toBe('correct');
+  });
   it('reads thousands separators and integers', () => {
     expect(verdict(sa('5,300'), '5300')).toBe('correct');
     expect(verdict(sa('144'), '145')).toBe('incorrect');
@@ -154,7 +159,7 @@ describe('lists', () => {
       for (const said of ['1, 2, 4', '1 2 4', '1,2,4', '1, 2, and 4', '1, 2 and 4', '1 and 2 and 4', '1; 2; 4', '1 & 2 & 4']) expect(verdict(sa(key), said), `${key}: ${said}`).toBe('correct');
     for (const key of ['KEROSENE, WOOD, NATURAL GAS, COAL', 'KEROSENE, WOOD, NATURAL GAS, AND COAL', 'KEROSENE; WOOD; NATURAL GAS; COAL']) {
       for (const said of ['kerosene, wood, natural gas, coal', 'kerosene, wood, natural gas and coal', 'kerosene; wood; natural gas; and coal']) expect(verdict(sa(key), said), `${key}: ${said}`).toBe('correct');
-      expect(verdict(sa(key), 'wood, kerosene, natural gas, coal'), key).toBe('incorrect');
+      expect(verdict(sa(key, { stem: 'Rank the four from least to most.' }), 'wood, kerosene, natural gas, coal'), key).toBe('incorrect');
       expect(judgeAnswer(sa(key.replace('KEROSENE, ', '')), 'wood and coal').verdict).toBe('incorrect');
     }
     expect(judgeAnswer(sa('GOATS, CAMELS, AND BISON'), 'goats').reason).toMatch(/3 parts/);
@@ -173,6 +178,119 @@ describe('lists', () => {
     expect(verdict(line, 'x = 1 + 2t, y = t, and z = -1 + 4t')).toBe('correct');
     for (const said of ['x = 3t, y = t, z = 3t', 'x = 1 + 2t, y = t, x = 1 + 2t']) expect(verdict(line, said), said).toBe('incorrect');
     expect(verdict(sa('MERCURY; VENUS', { stem: 'Name all planets inside Earth’s orbit from the one closest to the Sun to the one farthest from it.' }), 'venus, mercury')).toBe('incorrect');
+  });
+});
+
+describe('the order of several answers (Rule A-2 e)', () => {
+  const swapped = (answer: string, stem: string, extra: Partial<JudgeInput> = {}) => verdict(sa(answer, { stem, ...extra }), answer.split(/; |, | AND /).reverse().join(', '));
+  it('is free where the question asks for so many things of a kind', () => {
+    for (const stem of [
+      'What two gases make up most of the air?', 'What are the 2 most common gases in the air?', 'Name the two gases that make up most of the air.', 'The air consists mostly of which two gases?',
+      'What are the names of the two gases that make up most of the air?', 'Besides argon, what other two gases does the air hold?', 'Which 2 of the following 3 gases make up most of the air: argon; nitrogen; oxygen',
+    ])
+      expect(swapped('NITROGEN AND OXYGEN', stem), stem).toBe('correct');
+  });
+  it('is free for the solutions of an equation', () => {
+    for (const stem of ['Solve the following equation for x: x² + 4x – 21 = 0', 'What are the roots of x² + 4x – 21?', 'What are the x-intercepts of y = x² + 4x – 21?', 'If (x + 2)² = 25, what are the possible values of x?', 'Find every value of x for which x² + 4x = 21.'])
+      for (const answer of ['3 AND -7', '3, -7', '3; -7']) expect(swapped(answer, stem), stem).toBe('correct');
+    expect(swapped('(1, 2) AND (3, 4)'.replace(/, /g, ','), 'What are the points of intersection of the two curves?')).toBe('correct');
+  });
+  it('counts where the question sets one', () => {
+    for (const stem of ['From the FIRST to the LAST, what are the two stages?', 'What are the two layers from INNERMOST to OUTERMOST?', 'Name the two planets from the one closest to the Sun to the one farthest from it.'])
+      expect(swapped('CORE; CRUST', stem), stem).toBe('incorrect');
+    expect(swapped('DECIDUOUS, CONIFEROUS', 'What are the names of the two groups of trees: those that lose their leaves and those with cones?')).toBe('review');
+    for (const stem of [
+      'What are the smallest and largest prime numbers less than 10?', 'What two gases come first and second by volume, respectively?', 'Arrange the two gases from least to most common.',
+      'How many electrons does each of the two atoms have?', 'Solve the following system for x and y: x + y = 9, x – y = –5',
+    ])
+      expect(swapped('2 AND 7', stem), stem).toBe('incorrect');
+    expect(verdict({ ...sa('ZINC AND COPPER', { stem: 'What two metals does it hold?' }), answerRaw: 'ZINC AND COPPER (IN THAT ORDER)' }, 'copper, zinc')).toBe('incorrect');
+    expect(swapped('SLOPE = 2; Y-INTERCEPT = 5', 'Find the slope and y-intercept.')).toBe('correct');
+    expect(verdict(sa('SLOPE = 2; Y-INTERCEPT = 5', { stem: 'Find the slope and y-intercept.' }), '5, 2')).toBe('incorrect');
+  });
+  it('is the player’s call where the question leaves it open', () => {
+    for (const [answer, stem] of [['METER AND SECOND', 'What are the SI units for length and time?'], ['MERCURY; VENUS', 'What planets pass between the Earth and the Sun?'], ['7, 9', 'The sum of two numbers is 16 and their difference is 2. What are the numbers?']] as const) {
+      expect(swapped(answer, stem), stem).toBe('review');
+      expect(verdict(sa(answer, { stem }), answer), stem).toBe('correct');
+    }
+    expect(verdict(sa('MERCURY; VENUS', { stem: 'What planets pass between the Earth and the Sun?' }), 'venus, mars')).toBe('incorrect');
+  });
+  it('does not matter to someone who says which is which', () => {
+    const atom = sa('9 PROTONS, 10 NEUTRONS', { stem: 'How many protons and neutrons are in the nucleus?' });
+    expect(verdict(atom, '10 neutrons and 9 protons')).toBe('correct');
+    for (const said of ['10 protons and 9 neutrons', '10, 9']) expect(verdict(atom, said), said).toBe('incorrect');
+    const counts = sa('PROTONS: 11; NEUTRONS: 12; ELECTRONS: 11', { stem: 'Identify the number of protons, neutrons, and electrons.' });
+    for (const said of ['11, 12, 11', '12 neutrons, 11 protons, 11 electrons', 'protons: 11, neutrons: 12, electrons: 11']) expect(verdict(counts, said), said).toBe('correct');
+    for (const said of ['12, 11, 11', '11 neutrons, 12 protons, 11 electrons']) expect(verdict(counts, said), said).toBe('incorrect');
+  });
+  it('takes as many of a longer list as the question wants', () => {
+    const q = sa('(ACCEPT TWO) BORON, ALUMINUM, BERYLLIUM', { stem: 'Name two of the elements that are common exceptions to the octet rule.', accept: ['TWO'] });
+    for (const said of ['boron, aluminum', 'beryllium and boron', 'boron, aluminum, beryllium']) expect(verdict(q, said), said).toBe('correct');
+    for (const said of ['boron', 'two', '2', 'boron, boron', 'boron, carbon']) expect(verdict(q, said), said).toBe('incorrect');
+    for (const [answer, stem] of [['Any two of the following: ATLAS, CMS, LHCb', 'List two of the experiments at CERN.'], ['STARS, INTERSTELLAR GAS, DUST', 'Infrared light comes from three sources. Name two of them.'], ['(ANY TWO) THYMINE, URACIL, OR CYTOSINE', 'What are two pyrimidines?']] as const) {
+      const parts = answer.replace(/^.*?(?:: |\) )/, '').replace(/OR /, '').toLowerCase().split(', ');
+      expect(verdict(sa(answer, { stem }), `${parts[2]}, ${parts[0]}`), answer).toBe('correct');
+      expect(verdict(sa(answer, { stem }), parts[0]!), answer).toBe('incorrect');
+    }
+  });
+});
+
+describe('answers that only look like "any so many of"', () => {
+  it('takes "(ACCEPT 4.87)" and "(ACCEPT 4)" for other answers', () => {
+    const q = { ...sa('5', { stem: 'How many are there, to the nearest one?', accept: ['4.87'] }), answerRaw: '5 (ACCEPT 4.87)' };
+    for (const said of ['5', '4.87']) expect(verdict(q, said), said).toBe('correct');
+    const r = { ...sa('5', { accept: ['4'] }), answerRaw: '5 (ACCEPT 4)' };
+    for (const said of ['5', '4', 'four']) expect(verdict(r, said), said).toBe('correct');
+  });
+});
+
+describe('both signs', () => {
+  it('wants both for ±, however they are typed', () => {
+    for (const key of ['±7', '7 AND -7', '7, –7']) {
+      const q = sa(key, { stem: 'Solve for x: x² = 49' });
+      for (const said of ['±7', '+/-7', '+-7', '+ / - 7', 'plus or minus 7', 'positive or negative 7', '7 and -7', '-7, 7', 'x = ±7', '7, negative 7']) expect(verdict(q, said), `${key}: ${said}`).toBe('correct');
+      for (const said of ['7', '-7', '±8', '7 and 7', '49']) expect(verdict(q, said), `${key}: ${said}`).toBe('incorrect');
+    }
+    expect(judgeAnswer(sa('±7'), '7').reason).toMatch(/one of the two/);
+    for (const said of ['4', '-4', '±4']) expect(verdict(sa('4 OR –4', { accept: ['x = ±4'] }), said), said).toBe('correct');
+    expect(verdict(sa('7', { stem: 'What is the positive root of 49?' }), '±7')).toBe('incorrect');
+  });
+  it('reads it inside an expression', () => {
+    const q = sa('−4 ± 2√5');
+    for (const said of ['-4 +/- 2√5', '-4 + 2√5 and -4 - 2√5', '-4 - 2sqrt5, -4 + 2sqrt5']) expect(verdict(q, said), said).toBe('correct');
+    for (const said of ['-4 2√5', '-4 + 2√5', '4 ± 2√5']) expect(verdict(q, said), said).toBe('incorrect');
+    for (const said of ['5 + 3i, 5 - 3i', '5 +/- 3i']) expect(verdict(sa('5 ± 3i'), said), said).toBe('correct');
+    for (const said of ['(5+√33)/4 and (5-√33)/4', '(5 ± √33)/4']) expect(verdict(sa('(5 + √33)/4 AND (5 − √33)/4', { accept: ['(5 ± √33)/4'] }), said), said).toBe('correct');
+  });
+});
+
+describe('sums with a letter in them', () => {
+  it('is not one number', () => {
+    for (const [key, wrong] of [['13 + 8i', '21i'], ['2 – 2i', '0'], ['1 + 2t', '3t'], ['-1 + 4t', '1 + 2t'], ['5 + 2x²', '7x²'], ['3x + 4', '3x + 5'], ['3x+4', '3x+5']] as const) {
+      expect(verdict(sa(key), key), key).toBe('correct');
+      expect(verdict(sa(key), wrong), `${key}: ${wrong}`).toBe('incorrect');
+    }
+  });
+  it('compares both parts of a complex number (Rule A-2 a vi)', () => {
+    for (const said of ['8 + √2i', '8+sqrt(2) i', '8 + √2 i']) expect(verdict(sa('8 + √2 i'), said), said).toBe('correct');
+    expect(verdict(sa('2/5 + (9/5)i'), '0.4 + 1.8i')).toBe('correct');
+    for (const said of ['7i', '0 + 7i']) expect(verdict(sa('0 + 7i'), said), said).toBe('correct');
+    for (const said of ['256', '256 + 0i']) expect(verdict(sa('256 + 0i'), said), said).toBe('correct');
+    for (const said of ['8 - √2 i', '√2 + 8i', '-8 + √2 i']) expect(verdict(sa('8 + √2 i'), said), said).toBe('incorrect');
+  });
+  it('tells letters from units', () => {
+    expect(verdict(sa('4πr²'), '4 pi r^2')).toBe('correct');
+    expect(verdict(sa('4πr²'), '4pir^2')).toBe('correct');
+    for (const said of ['4πr³', '4πx²']) expect(verdict(sa('4πr²'), said), said).toBe('incorrect');
+    expect(verdict(sa('5'), '5i')).toBe('review');
+    expect(verdict(sa('2 + √3 METERS'), '2 + √3')).toBe('correct');
+    for (const said of ['2 + √3 m', '2 + √3 meters']) expect(verdict(sa('2 + √3 METERS'), said), said).toBe('correct');
+    for (const key of ['5 METERS', '5 MOLAR']) expect(verdict(sa(key), '5 m'), key).toBe('correct');
+    for (const said of ['5 cm', '5 molar', '5 m/s']) expect(verdict(sa('5 METERS'), said), said).toBe('incorrect');
+  });
+  it('does not read π into a word', () => {
+    for (const [key, said] of [['PITUITARY', 'pineal'], ['PINK', 'pi'], ['PIONEER', 'pioneers of pi'], ['PIA MATER', 'pi']] as const) expect(verdict(sa(key), said), key).toBe('incorrect');
+    expect(verdict(sa('2π'), '2 pi')).toBe('correct');
   });
 });
 
@@ -260,7 +378,7 @@ describe('multi-part answers (semicolons separate parts, not alternatives)', () 
     expect(verdict(q, 'cytosine; thymine')).toBe('correct');
     expect(verdict(q, 'cytosine, thymine')).toBe('correct');
     expect(verdict(q, 'cytosine and thymine')).toBe('correct');
-    expect(verdict(q, 'thymine, cytosine')).toBe('incorrect');
+    expect(verdict(sa('CYTOSINE; THYMINE', { stem: 'What are the DNA partners of guanine and adenine, respectively?' }), 'thymine, cytosine')).toBe('incorrect');
     const partial = judgeAnswer(q, 'cytosine');
     expect(partial.verdict).toBe('incorrect');
     expect(partial.reason).toMatch(/2 parts/);
@@ -310,6 +428,10 @@ describe('answer-line edge cases from the DOE sets', () => {
 });
 
 describe('helpers', () => {
+  it('tells numbers from words and algebra', () => {
+    for (const yes of ['7', '±7', '13 + 8i', '-2 ± i', '2π', '3 METERS', '−1/3 ± √7/3', '5 × 10⁻³']) expect(isNumeric(yes), yes).toBe(true);
+    for (const no of ['PITUITARY', 'pink', 'Pie chart', '1 + x', '2xeˣ + eˣ', 'y = 2x + c', 'PIA MATER']) expect(isNumeric(no), no).toBe(false);
+  });
   it('converts typographic characters', () => {
     expect(toPlain('10⁻⁷')).toBe('10^(-7)');
     expect(toPlain('x²')).toBe('x^2');

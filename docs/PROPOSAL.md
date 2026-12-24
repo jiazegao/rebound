@@ -268,7 +268,7 @@ Checking happens in layers, cheapest first:
 1. **Multiple choice, exactly as the rules say.** The letter (W, X, Y or Z) or the choice's exact text counts. If both are given, both must be right, and only the first response counts.
 2. **Short answers.** The question's ANSWER, ACCEPT and DO NOT ACCEPT lines; last names alone for people; names and formulas treated as equivalent; singular and plural forms.
 3. **Numbers.** Fractions, decimals, π, radicals and scientific notation compared by value, with answers not in simplest form flagged. Units are optional, but a wrong unit is wrong.
-4. **Lists and orders.** "Identify all" answers are compared as sets (the 2026 high school final was decided on one) and rankings as sequences, whether they give the numbers or the names of the listed choices.
+4. **Lists and orders.** "Identify all" answers are compared as sets (the 2026 high school final was decided on one) and rankings as sequences, whether they give the numbers or the names of the listed choices. Any other list may come in any order where the question asks for none ("What two gases …"); where that is unclear, the player decides.
 5. **A guard for look-alike answers** (hypertonic and hypotonic, anode and cathode, left and right), so near-spellings cannot slip through.
 6. **An optional small AI judge, for near-misses only.** A student project, scibowlgrader, reports 97.4% accuracy grading NSB short answers with a small model that runs in the browser, measured on its author's own tests. Rebound would use such a judge off the critical path, and it never overrides the look-alike guard.
 7. **A one-key override and a protest log.** Any player can mark "I was right" or "I was wrong." Disputes go to the subject owner and become errata.

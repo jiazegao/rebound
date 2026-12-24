@@ -2,7 +2,7 @@
  * Reading numeric answers: integers, decimals, fractions, mixed numbers, scientific
  * notation, and exact expressions with π and square roots ("2π", "3√2/2"), plus units.
  */
-import { toPlain } from './normalize';
+import { plusMinus, toPlain } from './normalize';
 
 export type NumberKind = 'integer' | 'decimal' | 'fraction' | 'mixed' | 'scientific' | 'expression';
 
@@ -30,7 +30,8 @@ const UNIT_ALIASES: Array<[RegExp, string]> = [
   [/^(kilojoules?|kj) per (moles?|mol)$|^kj\/mol$/, 'kJ/mol'],
   [/^(newton ?meters?|n ?m|n\*m|joules? \(torque\))$/, 'N*m'],
   [/^(grams?|g) per (moles?|mol)$|^g\/mol$/, 'g/mol'],
-  [/^(moles?|mol) per (liters?|litres?|l)$|^mol\/l$|^molar$|^m$/, 'M'],
+  [/^(moles?|mol) per (liters?|litres?|l)$|^mol\/l$|^molar$/, 'M'],
+  [/^m$/, 'm or M'],
   [/^(square meters?|meters? squared|m\^?2)$/, 'm^2'],
   [/^(cubic meters?|meters? cubed|m\^?3)$/, 'm^3'],
   [/^(square centimeters?|cm\^?2)$/, 'cm^2'],
@@ -93,6 +94,9 @@ export function canonicalUnit(raw: string): { unit: string; known: boolean } {
   }
   return { unit: u.replace(/\s+/g, ''), known: false };
 }
+
+/** Whether two units are the same. "5 m" may be meters or molar, as capitals are not told apart. */
+export const sameUnit = (a: string, b: string): boolean => a === b || (a !== 'm or M' ? b === 'm or M' && /^m$/i.test(a) : /^m$/i.test(b));
 
 function gcd(a: number, b: number): number {
   a = Math.abs(a);
@@ -269,11 +273,42 @@ function evaluate(expression: string): number | null {
   return value === null || !Number.isFinite(value) ? null : value;
 }
 
-/**
- * Read a numeric answer with an optional unit. Returns null when the text is not a number.
- * Leading phrases such as "x =" or "at x =" are ignored.
- */
-export function parseNumber(input: string): ParsedNumber | null {
+/** "pi" by itself or before a letter of the answer ("2 pi r", "4pir^2"); not the start of "pituitary" or "pink". */
+const PI = String.raw`pi(?![a-z])|pi(?=[a-z](?:\^|\d))|(?<=[\d)*/ ])pi(?=[a-z]\s*(?:$|[*/+)-]))`;
+const NUMBER_PART = new RegExp(String.raw`^(?:[0-9.+\-*/^()πe√ ]|${PI}|sqrt|root|square root of)+`);
+/** A letter that stands for something, and is no unit: "x", "i", "r^2". */
+const isVariable = (unit: string) => /^[a-z](?:\^\(?-?\d+\)?)?$/.test(unit) && !canonicalUnit(unit).known;
+
+/** Where the last term of a sum begins, or 0 if there is only one: the "+" of "13 + 8". */
+function lastTermAt(expression: string): number {
+  let at = 0;
+  let open = 0;
+  for (let i = 0; i < expression.length; i++) {
+    if (expression[i] === '(') open++;
+    else if (expression[i] === ')') open--;
+    else if (open === 0 && /[+-]/.test(expression[i]!) && /[\d.)πi]\s*$/.test(expression.slice(0, i))) at = i;
+  }
+  return at;
+}
+
+/** A number plus so many of a letter: "13 + 8i", "1 + 2t". */
+export interface ParsedSum {
+  plain: number;
+  times: number;
+  letter: string;
+}
+
+/** A sum and the letter after it, cut in two: "13" and "+8", for "i". Null when there is one term, or the letter is a unit ("3 + 4 m"). */
+function cutSum(numberPart: string, unitPart: string, spaced: boolean): { plain: string; times: string } | null {
+  const letter = /^[a-z](?:\^\(?-?\d+\)?)?$/.test(unitPart) && !(spaced && canonicalUnit(unitPart).known);
+  const at = letter ? lastTermAt(numberPart) : 0;
+  if (at === 0) return null;
+  const times = numberPart.slice(at).replace(/\s+/g, '');
+  return { plain: numberPart.slice(0, at).trim(), times: times.length === 1 ? `${times}1` : times };
+}
+
+/** The start of an answer that reads as a number, and what follows it. */
+function cutNumber(input: string): { numberPart: string; unitPart: string; spaced: boolean } | null {
   let s = toPlain(input).toLowerCase().trim();
   s = s.replace(/^(at|about|approximately)\s+/, '');
   s = s.replace(/^[a-z]\s*=\s*/, '');
@@ -282,10 +317,11 @@ export function parseNumber(input: string): ParsedNumber | null {
   // Scientific notation written with x/×/* 10^n
   s = s.replace(/(\d)\s*(?:x|\*)\s*10\s*\^\s*\(?\s*([+-]?\d+)\s*\)?/g, '$1e$2');
   s = s.replace(/\s+/g, ' ').trim();
-  if (!s) return null;
+  // "±7" is two numbers.
+  if (!s || s.includes('±')) return null;
 
   // Split off a trailing unit: the longest suffix of letters/units that is not part of the number.
-  const m = /^([0-9.+\-*/^()πe√ ]|pi|sqrt|root|square root of)+/.exec(s);
+  const m = NUMBER_PART.exec(s);
   if (!m) return null;
   let numberPart = m[0].trim();
   let unitPart = s.slice(m[0].length).trim();
@@ -295,8 +331,36 @@ export function parseNumber(input: string): ParsedNumber | null {
     unitPart = `e${unitPart}`;
   }
   if (!numberPart) return null;
-  // Whatever follows the number must look like a unit, not more answer ("1 and 3", "2 or 5").
-  if (unitPart && (/\s\d/.test(unitPart) || /\b(and|or)\b|[,;]/.test(unitPart) || unitPart.split(' ').length > 5)) return null;
+  // Whatever follows the number must look like a unit, not more answer ("1 and 3", "2 or 5") or more of a sum ("x+4").
+  if (unitPart && (/\s\d/.test(unitPart) || /\b(and|or)\b|[,;+=]/.test(unitPart) || unitPart.split(' ').length > 5)) return null;
+  return { numberPart, unitPart, spaced: /\s$/.test(m[0]) };
+}
+
+/** Read "13 + 8i" as 13 and 8 of the letter i. Null for anything else, "0 + 7i" and "13 + 0i" included: those are single numbers. */
+export function parseSum(input: string): ParsedSum | null {
+  const cut = cutNumber(input);
+  const sum = cut && cutSum(cut.numberPart, cut.unitPart, cut.spaced);
+  const plain = sum && evaluate(sum.plain);
+  const times = sum && evaluate(sum.times);
+  return plain && times ? { plain, times, letter: cut.unitPart } : null;
+}
+
+export const sameSum = (a: ParsedSum, b: ParsedSum): boolean => a.letter === b.letter && sameValue(a.plain, b.plain) && sameValue(a.times, b.times);
+
+/**
+ * Read a numeric answer with an optional unit. Returns null when the text is not a number, or is a sum of a number and
+ * so many of a letter ("13 + 8i"; see parseSum). Leading phrases such as "x =" or "at x =" are ignored.
+ */
+export function parseNumber(input: string): ParsedNumber | null {
+  const cut = cutNumber(input);
+  if (!cut) return null;
+  const { numberPart, unitPart } = cut;
+  const sum = cutSum(numberPart, unitPart, cut.spaced);
+  if (sum) {
+    // Stating a part that is 0 is optional (Rule A-2 a vi): "0 + 7i" is 7i, and "13 + 0i" is 13.
+    if (evaluate(sum.times) === 0) return parseNumber(sum.plain);
+    return evaluate(sum.plain) === 0 ? parseNumber(sum.times + unitPart) : null;
+  }
 
   let kind: NumberKind;
   let unsimplified = false;
@@ -353,6 +417,18 @@ function hasUnsimplifiedRadical(expression: string): boolean {
     return false;
   });
 }
+
+/** Whether a text reads as a number, with or without a unit; "13 + 8i" and "±7" do, and "1 + x" does not. */
+export function isNumeric(text: string): boolean {
+  const s = plusMinus(text).replace(/±/g, '+');
+  return parseNumber(s) !== null || parseSum(s)?.letter === 'i';
+}
+
+/** Whether two units are different letters of an answer, as in "4πr^2" and "4πr^3": then it is not a matter of units. */
+export const differentLetters = (a: string, b: string): boolean => a !== b && isVariable(a) && isVariable(b);
+
+/** Whether an answer has a letter that the key's number does not: "5i" for "5". */
+export const extraLetter = (r: ParsedNumber, k: ParsedNumber): boolean => Boolean(r.unit && !k.unit && isVariable(r.unit));
 
 export function sameValue(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));

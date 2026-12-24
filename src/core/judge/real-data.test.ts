@@ -7,7 +7,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Question, QuestionSet } from '../schema';
-import { asksForAll, listedChoices } from './choices';
+import { asksForAll } from './asks';
+import { listedChoices } from './choices';
 import { judgeAnswer } from './judge';
 
 const dir = join(process.cwd(), 'public/data/doe');

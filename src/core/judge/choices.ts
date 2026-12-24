@@ -4,43 +4,9 @@
  * enough to tell the choices apart, and "all", "none" and "2 only" will do. So the answer checker reads the player's
  * answer and DOE's as the choices they pick, and compares those.
  */
+import { asksToPick, COUNT, countOf } from './asks';
 import { normalizeText, samePluralWord, stripPronunciation } from './normalize';
 import { parseIntegerList } from './numbers';
-
-/* ---------------- what the question asks ---------------- */
-
-const COUNTS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-const COUNT = `(?:${COUNTS.join('|')}|[2-9])`;
-const countOf = (word: string) => (COUNTS.indexOf(word.toLowerCase()) >= 0 ? COUNTS.indexOf(word.toLowerCase()) + 2 : Number(word));
-
-/** "by number,", "by name or number,": what may stand between "identify" and "all". */
-const BY = String.raw`(?:,? by (?:name|number|word)s?(?:,? (?:or|and) (?:name|number|word)s?)?,?)?`;
-const ALL_OF = new RegExp(
-  String.raw`\b(?:identify|name|list|give|state|indicate|find|select|choose|determine|specify)${BY} all\b(?! but| except)|\ball of the (?:\w+ )?following\b`,
-  'i',
-);
-const WHICH_OF = new RegExp(String.raw`\bwhich (?:one or ones |${COUNT} )?of the (?:\w+ )?following\b|\bidentify (?:those|the ${COUNT}) that\b`, 'i');
-const EXTREME = String.raw`(?:\w{2,}est|most|least)`;
-/** Words that ask for a ranking. "In order to", "in second order reactions" and "the order Hymenoptera" don't. */
-const RANKS = new RegExp(
-  [
-    String.raw`\b(?:rank|arrange|organize)\b|\b(?:order|sequence) the\b|\b(?:put|place)\b[^.?!:;]{0,120}\bin order\b`,
-    String.raw`\bin order\b(?! to\b| that\b| for\b)|\b(?:in|list) (?:the |their )?(?!zero|first|second|third)\w+ order\b`,
-    String.raw`\bfrom\b[^.?!:;]{0,80}\b${EXTREME}\b[^.?!:;]{0,80}\bto\b[^.?!:;]{0,80}\b${EXTREME}\b`,
-  ].join('|'),
-  'i',
-);
-
-/** Whether the question asks for whatever fits, one thing or several, so that the order of the answer is free. */
-export const asksForAll = (stem: string): boolean =>
-  !RANKS.test(stem) && (ALL_OF.test(stem) || (WHICH_OF.test(stem) && !/\brespective(?:ly)?\b/i.test(stem)));
-
-/** Whether an answer picks from the choices, and does not say something about each: "How many …", "…, respectively". */
-const asksToPick = (stem: string) =>
-  RANKS.test(stem) ||
-  ALL_OF.test(stem) ||
-  WHICH_OF.test(stem) ||
-  (/\b(?:which|identify|indicate|select|choose|where)\b/i.test(stem) && !/\bhow (?:many|much)\b|\brespective(?:ly)?\b|\bmatch\b|\beach\b|\bcategorize\b|\bclassify\b/i.test(stem));
 
 /* ---------------- the choices ---------------- */
 

@@ -21,7 +21,7 @@
      "tossup": {
       "questions": 211,
       "multipleChoice": 0.251,
-      "numeric": 0.014,
+      "numeric": 0.009,
       "identifyAll": 0.009,
       "rank": 0.005,
       "accept": 0.424,
@@ -123,7 +123,7 @@
      "tossup": {
       "questions": 177,
       "multipleChoice": 0.412,
-      "numeric": 0.045,
+      "numeric": 0.04,
       "identifyAll": 0.023,
       "rank": 0,
       "accept": 0.413,
@@ -139,7 +139,7 @@
      "bonus": {
       "questions": 177,
       "multipleChoice": 0.333,
-      "numeric": 0.085,
+      "numeric": 0.079,
       "identifyAll": 0.136,
       "rank": 0.017,
       "accept": 0.347,
@@ -226,7 +226,7 @@
     "tossup": {
      "questions": 1232,
      "multipleChoice": 0.336,
-     "numeric": 0.224,
+     "numeric": 0.222,
      "identifyAll": 0.025,
      "rank": 0.008,
      "accept": 0.289,
@@ -242,7 +242,7 @@
     "bonus": {
      "questions": 1232,
      "multipleChoice": 0.213,
-     "numeric": 0.307,
+     "numeric": 0.306,
      "identifyAll": 0.2,
      "rank": 0.063,
      "accept": 0.202,
@@ -448,7 +448,7 @@
      "tossup": {
       "questions": 227,
       "multipleChoice": 0.079,
-      "numeric": 0.824,
+      "numeric": 0.819,
       "identifyAll": 0.004,
       "rank": 0,
       "accept": 0.134,
@@ -517,7 +517,7 @@
     "tossup": {
      "questions": 1072,
      "multipleChoice": 0.29,
-     "numeric": 0.235,
+     "numeric": 0.234,
      "identifyAll": 0.006,
      "rank": 0.003,
      "accept": 0.233,
