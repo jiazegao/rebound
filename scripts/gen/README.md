@@ -472,7 +472,8 @@ publishes a new set.
    key, and has a picture of each question as DOE printed it (`pictures.ts`). They are subagents of Claude Code, so they
    use the maintainer's Claude plan and not the API.
 4. **A person decides** (`list.ts` writes the page). What they approve goes into `src/core/importers/doeKeys.ts`. The note
-   under such an answer says what DOE printed, why it is wrong, and that an AI made the check.
+   under such an answer says what DOE printed, why it is wrong, and that an AI made the check. Where no answer is clearly
+   right, or DOE's is only out of date, DOE's stays and the note says so.
 
 The first two steps are free. They took this computer a little over a day for the whole library. Replies are kept by the
 exact words that were asked, so after a change to the library only the questions that changed are asked again. All of it
@@ -495,7 +496,8 @@ Of the library's 23,720 questions 23,718 could be asked. One lacks a choice, and
 
 Each batch held one or two controls, which the agents were not told of. All four misprints of DOE's among them were
 caught. Of the 30 keys the local model had upheld, Opus upheld 24, called two arguable and two out of date, and called two
-wrong. That makes 153 keys called wrong in all, about one in 155. A person has to approve each before the site changes.
+wrong. That makes 153 keys called wrong in all, about one in 155. The maintainer approved changing them on 24 December
+2026: 130 have a new answer, and 23 keep DOE's and are marked as doubtful.
 
 What it taught:
 
@@ -508,7 +510,8 @@ What it taught:
 - **Where it agrees with DOE, nothing shows a wrong key.** Claude Sonnet 5.5 had answered 1,200 of the questions in an
   earlier trial, and among those one wrong key had passed the local model without a doubt. By that measure the library
   may still hold about 20, though one case is little to go by.
-- **Facts go out of date.** 18 keys were right when DOE printed them and are not now, most of them about energy.
+- **Facts go out of date.** 18 keys were right when DOE printed them and are not now, most of them about energy. They keep
+  DOE's answer, and a note says what holds today. The checker still goes by DOE's.
 
 Before the first run the closer look was tried on keys whose standing is known (`trials/look.ts`): nine wrong ones, 20
 right ones made wrong, and 20 right ones that a solver disputes. With Wikipedia's search it ruled rightly on all 49.

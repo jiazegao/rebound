@@ -44,6 +44,15 @@ describe('answers DOE gets wrong', () => {
     expect(q).toMatchObject({ answer: '3.2', answerRaw: '3.2', flags: ['answer-doubtful'], notes: ['kept', 'An AI check found DOE’s answer doubtful. None of them is.'] });
   });
 
+  it('keeps DOE’s answer where time has overtaken it, and says what holds today', () => {
+    const q = question({ stem: 'What makes the most electricity?', answer: 'COAL', answerRaw: 'COAL' });
+    const now = correction({ printed: 'COAL', outdated: true, why: 'Natural gas has led since 2016.' });
+    applyDoeKeyCorrections(roundOf(q), [now]);
+    expect(q).toMatchObject({ answer: 'COAL', answerRaw: 'COAL', flags: ['answer-outdated'], notes: ['DOE’s answer was right when it was printed, but an AI check found it out of date. Natural gas has led since 2016.'] });
+    expect(judgeAnswer(q, 'coal').verdict).toBe('correct');
+    expect(() => applyDoeKeyCorrections(roundOf(question({})), [correction({ outdated: true, answer: '4.2' })])).toThrow(/only out of date stays/);
+  });
+
   it('refuses a correction written for another answer', () => {
     expect(() => applyDoeKeyCorrections(roundOf(question({ answerRaw: '4.1' })), [correction({ answer: '4.2' })])).toThrow(/no longer fits/);
     expect(() => applyDoeKeyCorrections(roundOf(question({})), [correction({ answerLetter: 'X' })])).toThrow(/no longer fits/);
@@ -66,12 +75,12 @@ describe.skipIf(!existsSync(join(dir, 'index.json')))('the corrected answers in 
     for (const c of DOE_KEY_CORRECTIONS) {
       const q = found.get(c.id);
       expect(q, c.id).toBeDefined();
-      expect(q!.flags, c.id).toContain(c.answerLetter || c.answer ? 'answer-corrected' : 'answer-doubtful');
+      expect(q!.flags, c.id).toContain(c.answerLetter || c.answer ? 'answer-corrected' : c.outdated ? 'answer-outdated' : 'answer-doubtful');
       expect(q!.notes?.at(-1), c.id).toContain(c.why);
     }
   });
 
-  it('marks the new answers right, and DOE’s wrong', () => {
+  it('marks the new answers right and DOE’s wrong, and DOE’s right where they stay', () => {
     for (const c of DOE_KEY_CORRECTIONS) {
       const q = found.get(c.id)!;
       const verdict = (said: string) => judgeAnswer(q, said).verdict;
@@ -82,7 +91,7 @@ describe.skipIf(!existsSync(join(dir, 'index.json')))('the corrected answers in 
         for (const said of [c.answer, ...(c.accept ?? [])]) expect(verdict(said), `${c.id}: ${said}`).toBe('correct');
         const doe = c.printed.replace(/\s*[([](?:ACCEPT|DO NOT ACCEPT|Solution|NOTE|yes)[\s\S]*$/, '');
         expect(verdict(doe), `${c.id}: DOE's ${doe}`).not.toBe('correct');
-      }
+      } else expect(verdict(q.answerLetter ?? q.answer), `${c.id}: DOE's ${c.printed}`).toBe('correct');
     }
   });
 

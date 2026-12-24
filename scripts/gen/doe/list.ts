@@ -82,12 +82,12 @@ export function page({ library, ruled, corrections, proposed, readings, rest }: 
     return `<h3>${id} <small>${x.year ?? 'no year'} · ${LEVEL_NAME[x.level]} · ${esc(x.question.subject.replace(/_/g, ' '))}${note}</small></h3><p>${esc(x.question.stem)}</p>${x.question.choices ? `<p>${Object.entries(x.question.choices).map(([l, c]) => `${l}) ${esc(c)}`).join('<br>')}</p>` : ''}`;
   };
   const isReplaced = (c: DoeKeyCorrection) => !!(c.answer || c.answerLetter);
-  const newAnswer = (c: DoeKeyCorrection) => (c.answerLetter ? `${c.answerLetter}) ${withoutGuides(library.get(c.id)!.question.choices?.[c.answerLetter] ?? '').toUpperCase()}` : (c.answer ?? 'DOE’s answer stays, marked as doubtful'));
+  const newAnswer = (c: DoeKeyCorrection) => (c.answerLetter ? `${c.answerLetter}) ${withoutGuides(library.get(c.id)!.question.choices?.[c.answerLetter] ?? '').toUpperCase()}` : (c.answer ?? `DOE’s answer stays, marked as ${c.outdated ? 'out of date' : 'doubtful'}`));
   const onSite = (c: DoeKeyCorrection, lead: string) => `<p class="new"><b>${lead}</b> ${esc(newAnswer(c))}${c.accept?.length ? ` (also accepted: ${esc(c.accept.join(' / '))})` : ''}${c.reject?.length ? ` (not accepted: ${esc(c.reject.join(' / '))})` : ''}<br>${esc(c.why)}</p>`;
   const byAgent = (r: Ruled) => {
     const sources = (r.sources ?? []).map((s) => `<li><a href="${esc(s.url)}">${esc(nameOf(s.url))}</a>: ${esc(s.says)}</li>`).join('');
-    const plan = planned.get(r.id);
     const now = corrected.get(r.id);
+    const plan = now ? undefined : planned.get(r.id);
     return `<article id="${r.id}">${head(r.id, ` · how sure: ${r.confidence} of 5${r.twinOf ? ` · the same question as ${r.twinOf}` : ''}`)}<p><b>DOE’s key:</b> ${esc(r.key)}<br><b>Opus:</b> ${esc(r.right)}</p><p>${esc(r.reason)}</p>${r.forDoe ? `<p class="src"><b>The best case for DOE:</b> ${esc(r.forDoe)}</p>` : ''}${plan ? onSite(plan, 'It would read:') : ''}${now ? onSite(now, 'On the site:') : ''}<details class="more"><summary>${sources ? 'Sources, and DOE’s printed page' : 'DOE’s printed page'}</summary>${sources ? `<ul class="src">${sources}</ul>` : ''}<img loading="lazy" alt="The question as DOE printed it" src="${esc(r.folder)}/pictures/${r.twinOf ?? r.id}.png"></details></article>`;
   };
   const byReading = (f: Results['rest'][number]) => {
@@ -104,8 +104,13 @@ export function page({ library, ruled, corrections, proposed, readings, rest }: 
   const section = (title: string, items: ReadonlyArray<{ id: string }>, body: string, { about = '', open = false } = {}) => (items.length ? `<details${open ? ' open' : ''}><summary>${title} (${n(items)})</summary>${about ? `<p>${about}</p>` : ''}${body}</details>` : '');
   const cards = (rs: readonly Ruled[]) => rs.map(byAgent).join('');
   const read = (fs: Results['rest']) => fs.map(byReading).join('');
-  const replaced = all.filter((r) => corrected.has(r.id) && isReplaced(corrected.get(r.id)!));
-  const doubtful = all.filter((r) => corrected.has(r.id) && !isReplaced(corrected.get(r.id)!));
+  // What is on the site: the agents' rulings first, and then what was noted on without one.
+  const settled = [...all.flatMap((r) => corrected.get(r.id) ?? []), ...corrections.filter((c) => !ruled.has(c.id) && library.has(c.id))];
+  const onlySite = (c: DoeKeyCorrection) => `<article id="${c.id}">${head(c.id)}<p><b>DOE’s key:</b> ${esc(c.printed)}</p>${onSite(c, 'On the site:')}</article>`;
+  const siteCards = (cs: readonly DoeKeyCorrection[]) => cs.map((c) => (ruled.has(c.id) ? byAgent(ruled.get(c.id)!) : onlySite(c))).join('');
+  const replaced = settled.filter(isReplaced);
+  const outdated = settled.filter((c) => c.outdated);
+  const doubtful = settled.filter((c) => !isReplaced(c) && !c.outdated);
   const wrong = of('key wrong');
   const old = [...of('out of date'), ...readAs('out of date')];
   const table = `<table><tr><th>Question</th><th>DOE’s key</th><th>It would read</th></tr>${[...wrong].sort((a, b) => a.id.localeCompare(b.id)).map((r) => `<tr><td><a href="#${r.id}">${r.id.replace('doe-', '')}</a></td><td>${esc(r.key.replace(/\s*\((?:ACCEPT|DO NOT ACCEPT|Solution)[\s\S]*$/, ''))}</td><td>${planned.has(r.id) ? (isReplaced(planned.get(r.id)!) ? esc(newAnswer(planned.get(r.id)!)) : 'doubtful') : 'no correction written'}</td></tr>`).join('')}</table>`;
@@ -126,8 +131,9 @@ export function page({ library, ruled, corrections, proposed, readings, rest }: 
     section('Could not be settled', readAs('cannot tell'), read(readAs('cannot tell'))),
     section('Only the local model has looked', readAs(null), read(readAs(null))),
     '<h2>On the site already</h2>',
-    section('Corrected', replaced, cards(replaced)),
-    section('Marked as doubtful, with DOE’s answer kept', doubtful, cards(doubtful)),
+    section('Corrected', replaced, siteCards(replaced)),
+    section('Marked as doubtful, with DOE’s answer kept', doubtful, siteCards(doubtful)),
+    section('Marked as out of date, with DOE’s answer kept', outdated, siteCards(outdated)),
     '</html>',
   ].join('\n');
 }
@@ -148,6 +154,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const file = path.join(CHECK_DIR, 'keys-to-check.html');
     writeFileSync(file, page({ library, ruled, corrections: DOE_KEY_CORRECTIONS, proposed, readings, rest: [...rest, ...more] }));
     const open = [...ruled.values()].filter((r) => !corrected.has(r.id) && !library.get(r.id)?.question.flags?.includes('erratum'));
-    console.log(`${open.filter((r) => r.ruling === 'key wrong').length} keys called wrong and ${open.filter((r) => r.ruling === 'out of date').length + [...rest, ...more].filter((f) => readings.get(f.id)?.ruling === 'out of date').length} out of date wait for a decision, ${proposed.length} of them with a correction written. ${rest.filter((f) => !readings.has(f.id)).length} doubts only the local model has looked at. ${file}`);
+    console.log(`${open.filter((r) => r.ruling === 'key wrong').length} keys called wrong and ${open.filter((r) => r.ruling === 'out of date').length + [...rest, ...more].filter((f) => readings.get(f.id)?.ruling === 'out of date').length} out of date wait for a decision, ${proposed.filter((c) => !corrected.has(c.id)).length} of them with a correction written. ${rest.filter((f) => !readings.has(f.id)).length} doubts only the local model has looked at. ${file}`);
   });
 }

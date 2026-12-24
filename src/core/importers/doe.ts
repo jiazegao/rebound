@@ -818,6 +818,8 @@ function describeFlag(flag: string, q: Question): string {
       return `${what}: DOE's answer replaced (see notes)`;
     case 'answer-doubtful':
       return `${what}: DOE's answer kept, but doubtful (see notes)`;
+    case 'answer-outdated':
+      return `${what}: DOE's answer kept, but out of date (see notes)`;
     case 'answer-letter-corrected':
       return `${what}: answer "${q.answerRaw}" names option ${q.answerLetter}; letter corrected to match the text`;
     case 'type-mismatch':

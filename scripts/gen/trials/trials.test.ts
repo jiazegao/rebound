@@ -59,8 +59,8 @@ describe.skipIf(!libraryBuilt())('the DOE sample', () => {
   });
 
   it('takes only complete, unflagged questions of 2014 on that need no picture', () => {
-    // A question corrected since the draw stays in it, with its right answer.
-    const since = new Set(['answer-corrected', 'answer-doubtful', 'text-corrected']);
+    // A question corrected or noted on since the draw stays in it.
+    const since = new Set(['answer-corrected', 'answer-doubtful', 'answer-outdated', 'text-corrected']);
     const ok = new Set(eligible(library).map((x) => x.question.id));
     const byId = new Map(library.map((x) => [x.question.id, x]));
     for (const s of sample) {

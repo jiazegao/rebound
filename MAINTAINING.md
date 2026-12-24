@@ -88,7 +88,8 @@ used). Never commit a secret, paste one into an issue, or put one in `wrangler.t
   - `src/core/importers/doeErrata.ts`: a misprinted answer letter (`DOE_ERRATA`), and text the PDF lost, such as an
     exponent or a matrix (`DOE_TEXT_FIXES`). Copy it from the page as drawn, not from memory.
   - `src/core/importers/doeKeys.ts`: answers DOE gets wrong. The note under the answer tells players what DOE printed,
-    why it is wrong, and that an AI made the check.
+    why it is wrong, and that an AI made the check. An entry can also mark an answer as doubtful, or as out of date
+    (`outdated`): DOE's answer then stays, and the note says why.
   - Afterwards: the fingerprints and the style profile (below), and new recordings if the words of a question or its
     choices changed (see "Rebound's voice" under Watching the server).
 - **Duplicate fingerprints for Write.** After any change to the library, run `npm run data:fingerprints`; a test

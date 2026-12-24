@@ -21,6 +21,7 @@ const qs = [
   question('again'),
   question('read'),
   question('alone'),
+  question('past'),
 ];
 const results: Results = {
   library: new Map<string, LibraryQuestion>(qs.map((q) => [q.id, { question: q, level: q.id === 'argued' ? 'MS' : 'HS', setId: 's', roundId: 'r', round: 1, year: 2014 }])),
@@ -28,7 +29,7 @@ const results: Results = {
     { name: 'first', plan: plan({ twins: { again: 'live' } }), rulings: [ruling('live', 'key wrong')] },
     { name: 'second', plan: plan(), rulings: [ruling('wrong', 'key wrong', { sources: [{ url: 'https://en.wikipedia.org/wiki/Gold_(metal)', says: 'so <b>' }] }), ruling('letter', 'key wrong', { key: 'W) DRY (ACCEPT: DRY AIR)' }), ruling('unsure', 'key wrong'), ruling('argued', 'ambiguous'), ruling('misprint', 'key wrong')] },
   ]),
-  corrections: [fix('live', { answer: 'GOLD' }), fix('again', {})],
+  corrections: [fix('live', { answer: 'GOLD' }), fix('again', {}), fix('past', { outdated: true, why: 'It is gold since 2016.' })],
   proposed: [fix('wrong', { answer: 'IgG', accept: ['GOLD'] }), fix('letter', { answerLetter: 'X' })],
   readings: new Map([['read', { id: 'read', ruling: 'out of date', why: 'It is gold now.' }]]),
   rest: [{ id: 'read', key: 'IRON', said: '', looks: [] }, { id: 'alone', key: 'IRON', said: 'gold', looks: [{ ruling: 'cannot tell', answer: '', reason: 'No source.', evidence: [] }] }],
@@ -58,6 +59,9 @@ describe('the page of doubted keys', () => {
     expect(under('Marked as doubtful')).toContain('src="first/pictures/live.png"');
     expect(ids(under('Arguable: another answer'))).toEqual(['argued']);
     expect(under('Only the local model has looked')).toContain('No source.');
+    // Noted on without an agent's ruling.
+    expect(ids(under('Marked as out of date'))).toEqual(['past']);
+    expect(under('Marked as out of date')).toContain('<b>On the site:</b> DOE’s answer stays, marked as out of date<br>It is gold since 2016.');
     // A letter known to be misprinted is corrected elsewhere (doeErrata.ts).
     expect(html).not.toContain('id="misprint"');
   });
