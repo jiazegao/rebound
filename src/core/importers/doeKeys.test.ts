@@ -85,4 +85,21 @@ describe.skipIf(!existsSync(join(dir, 'index.json')))('the corrected answers in 
       }
     }
   });
+
+  it('takes the items of a list however a player types them', () => {
+    let lists = 0;
+    for (const c of DOE_KEY_CORRECTIONS) {
+      const q = found.get(c.id)!;
+      for (const answer of [c.answer ?? '', ...(c.accept ?? [])]) {
+        const items = answer.split(/; | AND /);
+        if (items.length < 2) continue;
+        lists++;
+        const all = [items, ...(/\b(?:any|either) order\b/.test(c.why) ? [[...items].reverse()] : [])];
+        for (const x of all)
+          for (const said of [x.join(', '), `${x.slice(0, -1).join(', ')} and ${x.at(-1)}`, `${x.slice(0, -1).join(', ')}, and ${x.at(-1)}`])
+            expect(judgeAnswer(q, said.toLowerCase()).verdict, `${c.id}: ${said}`).toBe('correct');
+      }
+    }
+    expect(lists).toBeGreaterThan(20);
+  });
 });
