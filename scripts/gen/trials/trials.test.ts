@@ -59,14 +59,17 @@ describe.skipIf(!libraryBuilt())('the DOE sample', () => {
   });
 
   it('takes only complete, unflagged questions of 2014 on that need no picture', () => {
+    // A question corrected since the draw stays in it, with its right answer.
+    const since = new Set(['text-corrected']);
     const ok = new Set(eligible(library).map((x) => x.question.id));
     const byId = new Map(library.map((x) => [x.question.id, x]));
     for (const s of sample) {
-      expect(ok.has(s.id), s.id).toBe(true);
       const x = byId.get(s.id)!;
+      const corrected = x.question.flags?.some((f) => since.has(f)) ?? false;
+      expect(ok.has(s.id) || corrected, s.id).toBe(true);
       expect(x.year).toBeGreaterThanOrEqual(2014);
       expect(tierOf(x.round)).toBe(s.tier);
-      expect(x.question.flags ?? []).toEqual([]);
+      expect((x.question.flags ?? []).filter((f) => !since.has(f))).toEqual([]);
     }
   });
 

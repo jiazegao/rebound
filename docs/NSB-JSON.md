@@ -341,6 +341,7 @@ community and invitational packets usually carry no open license and stay privat
 | `type-mismatch` | The printed question type did not match its format. |
 | `kind-inferred` | The toss-up or bonus label was missing and was inferred. |
 | `erratum` | A misprint in the answer line was corrected after review (see `notes`). |
+| `text-corrected` | Math symbols lost from the original, such as a root sign, were restored by hand. |
 
 Other flags may appear; show them as they are.
 

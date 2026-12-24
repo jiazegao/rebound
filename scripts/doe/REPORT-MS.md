@@ -21,13 +21,13 @@ Totals: 250 of 250 round PDFs parsed, 5848 toss-ups, 5848 bonuses, 11690 questio
 | Set | Year | Rounds | Toss-ups (parsed/expected) | Bonuses (parsed/expected) | Complete | Flagged questions | Warnings |
 |---|---|---|---|---|---|---|---|
 | doe-ms-01 | 2009 | 18/18 | 450/450 | 450/450 | 100.0% | 44 | 44 |
-| doe-ms-02 | 2008 | 10/10 | 250/250 | 250/250 | 99.2% | 24 | 24 |
+| doe-ms-02 | 2008 | 10/10 | 250/250 | 250/250 | 99.2% | 26 | 24 |
 | doe-ms-03 | 2007 | 15/15 | 374/375 | 374/375 | 99.7% | 28 | 29 |
 | doe-ms-04 | 2010 | 17/17 | 425/425 | 425/425 | 100.0% | 42 | 66 |
-| doe-ms-05 | 2011 | 16/16 | 400/400 | 400/400 | 100.0% | 9 | 9 |
-| doe-ms-06 | 2012 | 17/17 | 425/425 | 425/425 | 100.0% | 27 | 32 |
-| doe-ms-07 | 2013 | 15/15 | 375/375 | 375/375 | 100.0% | 15 | 15 |
-| doe-ms-08 | 2014 | 17/17 | 391/391 | 391/391 | 100.0% | 12 | 13 |
+| doe-ms-05 | 2011 | 16/16 | 400/400 | 400/400 | 100.0% | 11 | 9 |
+| doe-ms-06 | 2012 | 17/17 | 425/425 | 425/425 | 100.0% | 28 | 32 |
+| doe-ms-07 | 2013 | 15/15 | 375/375 | 375/375 | 100.0% | 16 | 15 |
+| doe-ms-08 | 2014 | 17/17 | 391/391 | 391/391 | 100.0% | 10 | 8 |
 | doe-ms-09 | 2015 | 17/17 | 391/391 | 391/391 | 99.9% | 2 | 2 |
 | doe-ms-10 | 2016 | 17/17 | 391/391 | 391/391 | 100.0% | 1 | 1 |
 | doe-ms-11 | 2017 | 17/17 | 391/391 | 391/391 | 100.0% | 4 | 5 |
@@ -281,8 +281,8 @@ The hand-labelled samples in `scripts/doe/topic-eval.json` are high school quest
 
 | Flag | Questions | Meaning |
 |---|---|---|
-| possible-lost-formatting | 158 | an equation, special symbol or inline image may not have survived text extraction; check the PDF |
-| text-corrected | 30 | math symbols lost in text extraction were restored by a reviewed correction (DOE_TEXT_FIXES in src/core/importers/doeErrata.ts) |
+| possible-lost-formatting | 121 | an equation, special symbol or inline image may not have survived text extraction; check the PDF |
+| text-corrected | 71 | math symbols lost in text extraction were restored by a reviewed correction (DOE_TEXT_FIXES in src/core/importers/doeErrata.ts) |
 | number-mismatch | 12 | printed question number out of sequence |
 | type-unknown | 6 | Short Answer / Multiple Choice not printed (format guessed) |
 | type-mismatch | 6 | printed type contradicts the layout (format follows the layout) |
@@ -318,7 +318,7 @@ Entries that differ from the page:
 - **Subjects.** Life Science → biology, Earth Science and Earth and Space → earth_space, Mathematics → math. Physical Science is split between physics and chemistry where the evidence is clear (see "Physical Science split"). General Science (1,384 questions in Sets 1-10 and the Sample Rounds) stays the legacy subject `general_science`, as in the high school sets: it mixes every subject with units, lab practice and the history of science, so those questions get no topic.
 - **Source problems handled** (each is flagged on the question or listed under Warnings): the page links Set 15 Round 7 to the high school file, so the middle school file next to the other Set 15 rounds is used (see the manifest note); numbers printed with an asterisk ("*1)", Set 2; the asterisk is not explained); headers without the parenthesis ("17 LIFE SCIENCE Short Answer", "46 MATH", Sets 2 and 4); "Mutliple Choice"; "ANWER:"; a category printed twice ("MATH Math"); options printed in lower case ("w) light"); a bonus printed under a second TOSS-UP marker (Set 10 Round 14, flag `kind-corrected`); questions 21 and 20 printed in that order (Set 11 Round 14, numbered by position, flag `number-mismatch`); other misprinted numbers (Set 2, `number-mismatch`); a toss-up with neither category nor type (Sample Rounds, Round Robin 5 #16: `category-unknown`, `type-unknown`); an answer printed without its letter (Set 11 Round 1 bonus 13; the letter of the one option it names is used); mixed numbers printed as a whole number and a stacked fraction (3 ½), now read as "3 1/2".
 - **Duplicates, kept as DOE publishes them.** Set 16 Round 7 has the same 36 questions as high school Set 17 Round 10 (the two PDFs, made from "2022 MS 7.docx" and "2022 HS 10.docx" on the same day, differ only in one ACCEPT list and the moderator's closing lines); a team using both libraries will meet them twice. Set 2 Round 2 repeats toss-ups and bonuses 7-19 of Set 2 Round 1. Apart from those, 57 question texts appear in more than one middle school round and 24 also appear in the high school library.
-- **Known gaps.** As in the high school sets, equations drawn with lines or images (radicals, some fractions) and answers that are images (Set 4 Round 11 toss-up 4, Round 17 bonuses 16 and 20; Set 4 Round 4 toss-up 21 lost two of its options) cannot be recovered from text; Sets 6-8 have 15 questions in an equation font whose characters map to unrelated scripts. Such questions carry `possible-lost-formatting` (and `image-not-extracted`, `answer-missing` or `choices-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them. Every question with an inline image has been checked against its PDF; in a few the image itself is blank (Set 4 Round 4 toss-up 21 keeps one unknown option, Round 6 toss-up 18 its number).
+- **Known gaps.** As in the high school sets, equations and answers drawn as images (Set 4 Round 11 toss-up 4, Round 17 bonuses 16 and 20; Set 4 Round 4 toss-up 21 lost two of its options) and layouts spread over several lines (stacked exponents, some fractions, matrices) cannot be recovered from text; root signs drawn with lines, and the equation font of Set 8, are read. Such questions carry `possible-lost-formatting` (and `image-not-extracted`, `answer-missing` or `choices-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them. Every question with an inline image has been checked against its PDF; in a few the image itself is blank (Set 4 Round 4 toss-up 21 keeps one unknown option, Round 6 toss-up 18 its number).
 - **Fetch.** DOE's page answered HTTP 403 to the fetch script (as it did on the last high school run), so the manifest was built from the copy of the page saved on 2026-11-06 by earlier research (`--page-html`) and cross-checked against the link list saved then (251 of 251 links). Of the 251 PDFs, 39 were copied from the research folder and 212 downloaded one at a time, at least 3 s apart, with the importer's User-Agent.
 
 ## Spot checks
@@ -500,7 +500,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 |---|---|---|---|---|---|---|---|
 | Round 1 | ROUND 1 | Sample-Set-1_m_round01.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 2 | ROUND 2 | Sample-Set-1_m_round02.pdf | 13 | 25/25 | 25/25 | 3 |  |
-| Round 3 | ROUND 3 | Sample-Set-1_m_round03.pdf | 13 | 25/25 | 25/25 | 3 |  |
+| Round 3 | ROUND 3 | Sample-Set-1_m_round03.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 4 | ROUND 4 | Sample-Set-1_m_round04.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 5 | ROUND 5 | Sample-Set-1_m_round05.pdf | 13 | 25/25 | 25/25 | 3 |  |
 | Round 6 | ROUND 6 | Sample-Set-1_m_round06.pdf | 13 | 25/25 | 25/25 | 4 |  |
@@ -513,7 +513,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 13 | ROUND 13 | Sample-Set-1_m_round13.pdf | 13 | 25/25 | 25/25 | 6 |  |
 | Round 14 | ROUND 14 | Sample-Set-1_m_round14.pdf | 13 | 25/25 | 25/25 | 5 |  |
 | Round 15 | ROUND 15 | Sample-Set-1_m_round15.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 16 | ROUND 16 | Sample-Set-1_m_round16.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 16 | ROUND 16 | Sample-Set-1_m_round16.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 17 | ROUND 17 | Sample-Set-1_m_round17.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 18 | ROUND 18 | Sample-Set-1_m_round18.pdf | 13 | 25/25 | 25/25 | 4 |  |
 
@@ -526,8 +526,8 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 3 | ROUND ROBIN 3 | Sample-Set-2_sample_questions_r3.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 4 | ROUND ROBIN 4 | Sample-Set-2_sample_questions_r4.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 5 | ROUND ROBIN 5 | Sample-Set-2_sample_questions_r5.pdf | 13 | 25/25 | 25/25 | 0 |  |
-| Round 6 | ROUND ROBIN 6 | Sample-Set-2_sample_questions_r6.pdf | 13 | 25/25 | 25/25 | 6 |  |
-| Round 7 | ROUND ROBIN 7 | Sample-Set-2_sample_questions_r7.pdf | 13 | 25/25 | 25/25 | 3 |  |
+| Round 6 | ROUND ROBIN 6 | Sample-Set-2_sample_questions_r6.pdf | 13 | 25/25 | 25/25 | 7 |  |
+| Round 7 | ROUND ROBIN 7 | Sample-Set-2_sample_questions_r7.pdf | 13 | 25/25 | 25/25 | 4 |  |
 | Round 8 | SINGLE ELIMINATION ROUND 1 | Sample-Set-2_sample_questions_r8.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 9 | SINGLE ELIMINATION ROUND 2 | Sample-Set-2_sample_questions_r9.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 10 | SINGLE ELIMINATION ROUND 3 | Sample-Set-2_sample_questions_r10.pdf | 13 | 25/25 | 25/25 | 3 |  |
@@ -578,7 +578,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 
 | Round | Printed header | File | Pages | Toss-ups | Bonuses | Flagged | Note |
 |---|---|---|---|---|---|---|---|
-| Round 1 | ROUND 1 | Sample-Set-5_Round1.pdf | 13 | 25/25 | 25/25 | 0 |  |
+| Round 1 | ROUND 1 | Sample-Set-5_Round1.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 2 | ROUND 2 | Sample-Set-5_Round2.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 3 | ROUND 3 | Sample-Set-5_Round3.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 4 | ROUND 4 | Sample-Set-5_Round4.pdf | 13 | 25/25 | 25/25 | 0 |  |
@@ -592,7 +592,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 12 | ROUND 12 | Sample-Set-5_Round12.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 13 | ROUND 13 | Sample-Set-5_Round13.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 14 | ROUND 14 | Sample-Set-5_Round14.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 15 | ROUND 15 | Sample-Set-5_Round15.pdf | 13 | 25/25 | 25/25 | 0 |  |
+| Round 15 | ROUND 15 | Sample-Set-5_Round15.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 16 | ROUND 16 | Sample-Set-5_Round16.pdf | 13 | 25/25 | 25/25 | 2 |  |
 
 ### doe-ms-06 (2012)
@@ -606,7 +606,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 5 | ROUND 5 | Sample-Set-6_Round5.pdf | 13 | 25/25 | 25/25 | 4 | 1 stray line(s) |
 | Round 6 | ROUND 6 | Sample-Set-6_Round6.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 7 | ROUND 7 | Sample-Set-6_Round7.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 8 | ROUND 8 | Sample-Set-6_Round8.pdf | 13 | 25/25 | 25/25 | 1 |  |
+| Round 8 | ROUND 8 | Sample-Set-6_Round8.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 9 | ROUND 9 | Sample-Set-6_Round9.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 10 | ROUND 10 | Sample-Set-6_Round10.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 11 | ROUND 11 | Sample-Set-6_Round11.pdf | 13 | 25/25 | 25/25 | 2 |  |
@@ -631,7 +631,7 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 8 | ROUND 8 | Sample-Set-7_MS_Round-8.pdf | 13 | 25/25 | 25/25 | 2 |  |
 | Round 9 | ROUND 9 | Sample-Set-7_MS_Round-9.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 10 | ROUND 10 | Sample-Set-7_MS_Round-10.pdf | 13 | 25/25 | 25/25 | 1 |  |
-| Round 11 | DOUBLE ELIMINATION – ROUND 3 | Sample-Set-7_MS_Round-11.pdf | 13 | 25/25 | 25/25 | 4 |  |
+| Round 11 | DOUBLE ELIMINATION – ROUND 3 | Sample-Set-7_MS_Round-11.pdf | 13 | 25/25 | 25/25 | 5 |  |
 | Round 12 | ROUND 12 | Sample-Set-7_MS_Round-12.pdf | 13 | 25/25 | 25/25 | 1 |  |
 | Round 13 | ROUND 13 | Sample-Set-7_MS_Round-13.pdf | 13 | 25/25 | 25/25 | 0 |  |
 | Round 14 | ROUND 14 | Sample-Set-7_MS_Round-14.pdf | 13 | 25/25 | 25/25 | 1 |  |
@@ -649,12 +649,12 @@ Questions compared by hand with `pdftotext` output of the PDF. Current parse sho
 | Round 6 | ROUND 6A | Sample-Set-8_Round-6-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 7 | ROUND 7A | Sample-Set-8_Round-7-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 8 | ROUND 8A | Sample-Set-8_Round-8-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
-| Round 9 | ROUND 9A | Sample-Set-8_Round-9-A.pdf | 12 | 23/23 | 23/23 | 2 |  |
+| Round 9 | ROUND 9A | Sample-Set-8_Round-9-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 10 | ROUND 10A | Sample-Set-8_Round-10-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 11 | ROUND 11A | Sample-Set-8_Round-11-A.pdf | 12 | 23/23 | 23/23 | 2 | 1 stray line(s) |
 | Round 12 | ROUND 12A | Sample-Set-8_Round-12-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 13 | ROUND 13A | Sample-Set-8_Round-13-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
-| Round 14 | ROUND 14A | Sample-Set-8_Round-14-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
+| Round 14 | ROUND 14A | Sample-Set-8_Round-14-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 15 | ROUND 15A | Sample-Set-8_Round-15-A.pdf | 12 | 23/23 | 23/23 | 1 |  |
 | Round 16 | ROUND 16A | Sample-Set-8_Round-16-A.pdf | 12 | 23/23 | 23/23 | 0 |  |
 | Round 17 | ROUND 17A | Sample-Set-8_Round-17-A.pdf | 12 | 23/23 | 23/23 | 2 |  |
@@ -1304,14 +1304,6 @@ Every warning raised while parsing, by round. Question flags are listed with the
 
 - doe-ms-07-r15-b10 (p. 5) `possible-lost-formatting`: bonus 10: equation or symbol layout may not have survived text extraction
 
-**doe-ms-08 Round 3** (Sample-Set-8_Round-3-A.pdf)
-
-- doe-ms-08-r03-b21 (p. 11) `possible-lost-formatting`: bonus 21: equation or symbol layout may not have survived text extraction
-
-**doe-ms-08 Round 4** (Sample-Set-8_Round-4-A.pdf)
-
-- doe-ms-08-r04-b21 (p. 11) `possible-lost-formatting`: bonus 21: equation or symbol layout may not have survived text extraction
-
 **doe-ms-08 Round 6** (Sample-Set-8_Round-6-A.pdf)
 
 - doe-ms-08-r06-b02 (p. 1) `possible-lost-formatting`: bonus 2: equation or symbol layout may not have survived text extraction
@@ -1319,25 +1311,16 @@ Every warning raised while parsing, by round. Question flags are listed with the
 **doe-ms-08 Round 9** (Sample-Set-8_Round-9-A.pdf)
 
 - doe-ms-08-r09-b10 (p. 5) `possible-lost-formatting`: bonus 10: equation or symbol layout may not have survived text extraction
-- doe-ms-08-r09-b15 (p. 8) `possible-lost-formatting`: bonus 15: equation or symbol layout may not have survived text extraction
 
 **doe-ms-08 Round 11** (Sample-Set-8_Round-11-A.pdf)
 
 - doe-ms-08-r11-b07 (p. 4) `possible-lost-formatting`: bonus 7: equation or symbol layout may not have survived text extraction
 - doe-ms-08-r11-t13 (p. 7) `possible-lost-formatting`: toss-up 13: equation or symbol layout may not have survived text extraction
--  (p. 4) `stray-line`: text outside any question: "ඨሺ617 ൅ ටሺ48 ൅ ඥ256ሻ ሻ"
+-  (p. 4) `stray-line`: text outside any question: "√(617 + √(48 + √256) )"
 
 **doe-ms-08 Round 13** (Sample-Set-8_Round-13-A.pdf)
 
 - doe-ms-08-r13-b16 (p. 8) `possible-lost-formatting`: bonus 16: equation or symbol layout may not have survived text extraction
-
-**doe-ms-08 Round 14** (Sample-Set-8_Round-14-A.pdf)
-
-- doe-ms-08-r14-t10 (p. 5) `possible-lost-formatting`: toss-up 10: equation or symbol layout may not have survived text extraction
-
-**doe-ms-08 Round 15** (Sample-Set-8_Round-15-A.pdf)
-
-- doe-ms-08-r15-t12 (p. 6) `possible-lost-formatting`: toss-up 12: equation or symbol layout may not have survived text extraction
 
 **doe-ms-08 Round 17** (Sample-Set-8_Round-17-A.pdf)
 

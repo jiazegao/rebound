@@ -92,6 +92,8 @@ const STATES: Record<string, string> = {
 /** A subscript the import could not write in Unicode, "_(...)" (src/core/importers/pdfText.ts), and a limit's. */
 const SCRIPT = /_\(((?:[^()]|\([^()]*\))*)\)/gu;
 const LIMIT = /\blim\s*_\(\s*([a-zA-Z])\s*→\s*((?:[^()]|\([^()]*\))*)\)/gu;
+/** A sum or an integral with its bounds: "∑_(n=1)^(∞)", "∫_(−3)^(0)". */
+const BOUNDS = /([∑∫])\s*_\(((?:[^()]|\([^()]*\))*)\)\s*\^\(((?:[^()]|\([^()]*\))*)\)/gu;
 
 /**
  * A "_(...)" subscript in words: its digits join the formula and its state is said ("H_(2(g))" "H2 gas",
@@ -233,6 +235,12 @@ export function spokenText(text: string): string {
     .replace(/(?<![A-Za-z])d([A-Za-zθ])\s*\/\s*\(?d([A-Za-zθ])\)?(?![A-Za-z])/gu, ' d $1 over d $2 ')
     // A function named in full, as in "cosine(x)": "cosine of x".
     .replace(/\b(sine|cosine|tangent|secant|cosecant|cotangent)\(([^()\s]{1,8})\)/g, '$1 of $2');
+  s = s.replace(BOUNDS, (_m, sign: string, from: string, to: string) => ` the ${sign === '∑' ? 'sum' : 'integral'} from ${from} to ${to} of `);
+  // A power written out, right before what it multiplies ("x^(1/2)x^(2/5)"), and a slash before a root ("3/√8") or after
+  // a letter's power ("eⁿ/n").
+  s = s
+    .replace(/(\^\([^()]*\))(?=[A-Za-z])/g, '$1 times ')
+    .replace(/(?<=[\d)a-zA-Z])\s*\/\s*(?=[³⁴⁵⁶⁷⁸⁹]?√)|(?<=[ˣⁿ])\/(?=[a-z\d])/gu, ' over ');
   s = s.replace(LIMIT, ' the limit as $1 approaches $2 ').replace(SCRIPT, (_m, inner: string) => scriptWords(inner));
   // A logarithm's base: "log₂ 8" is "log base 2 of 8", not "log 2 8".
   s = s.replace(/\blog([₀₁₂₃₄₅₆₇₈₉]+)\s*/gu, (_m, base: string) => `log base ${[...base].map((ch) => SUB[ch]).join('')} of `);
@@ -251,7 +259,7 @@ export function spokenText(text: string): string {
   s = s.replace(/[^\p{Script=Latin}\p{Script=Greek}\p{N}\p{P}\s$%&@#*+]/gu, ' ');
   return s
     .replace(/\s+/g, ' ')
-    .replace(/\s+([,.;:?!)])/g, '$1')
+    .replace(/\s+([,;:?!)]|\.(?!\d))/g, '$1')
     .replace(/\(\s+/g, '(')
     .replace(/\b(alpha|beta|gamma|delta|sigma|omega|lambda|theta|kappa|epsilon|mu|pi|phi) -(?=[A-Za-z])/g, '$1-') // "α-Defensin"
     .trim();
@@ -409,7 +417,7 @@ const FUNCTION_WORD = /^\(?(sin|cos|tan|sec|csc|cot|log|ln|exp|lim)\b/i;
 /** An operator on its own, and the words a reading guide uses for it. */
 const OPERATORS: Array<[RegExp, RegExp]> = [
   [/^[=≈≠]$/u, /equal|approximately/i],
-  [/^\+$/u, /plus|add|and/i],
+  [/^\+$/u, /plus|add|and|\+/i],
   [/^[−–-]$/u, /minus|negative|subtract/i],
   [/^[×*·]$/u, /times|multipl|by|star/i],
   [/^[÷/]$/u, /over|divided|per/i],
@@ -459,7 +467,7 @@ function readByGuide(raw: string, guide: string, first: boolean): boolean {
   if (operator) return operator[1].test(guide);
   if (/^[A-Za-z]$/.test(token) || FUNCTION_WORD.test(token)) return true;
   // A product of variables ("ab" for "a times b"): each of its letters is in the guide on its own.
-  if (/^[a-z]{2,3}$/.test(token) && !SHORT_WORDS.test(token) && [...token].every((c) => new RegExp(`(^|[^A-Za-z])${c}([^A-Za-z]|$)`).test(guide))) return true;
+  if (/^[a-z]{2,3}$/.test(token) && !SHORT_WORDS.test(token) && [...token].every((c) => new RegExp(`(^|[^A-Za-z])${c}([^A-Za-z]|$)`, 'i').test(guide))) return true;
   // A formula spelled in words ("He-two" before [H-E-2]).
   if (/^[A-Z][a-z]?(?:-[A-Za-z0-9]+)+$/.test(token) && squashed(guide).startsWith(squashed(token))) return true;
   const word = /^[A-Za-z'’]{2,}$/.test(token);

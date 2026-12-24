@@ -19,7 +19,9 @@
  *    x), otherwise as ^(...) / _(...).
  * 4. Spaces come from gaps between items (relative to the font size), pdf.js space items, binary
  *    operators and font changes at the edge of an equation.
- * 5. Characters that PDF fonts expose wrongly are repaired (see normalizeMathText), and lines get
+ * 5. Root signs that an equation editor drew with lines, so that no font has them, are put where a font's
+ *    √ would be ("√5", "³√(x + 1)"; see placeRoots).
+ * 6. Characters that PDF fonts expose wrongly are repaired (see normalizeMathText), and lines get
  *    hints the plain text cannot carry: 'image' (an image overlaps the line, or a stand-alone
  *    image line with empty text), 'math' (a stacked fraction, or an equation whose glyphs were
  *    drawn out of order) and 'orphan-script' (a short line of small text that could not be
@@ -62,10 +64,26 @@ export interface Box {
   y1: number;
 }
 
+/**
+ * A root sign drawn with lines, as Word's old equation editor does: a short stroke down, a long one up, and a bar over
+ * what is under the root. The text of the page has none of it.
+ */
+export interface DrawnRoot {
+  /** Left end of the sign. */
+  x: number;
+  /** Ends of the bar. */
+  x0: number;
+  x1: number;
+  /** Lowest point of the sign, and the height of the bar. */
+  y0: number;
+  y1: number;
+}
+
 export interface ExtractOptions {
   /**
    * The pdf.js `OPS` table (`import { OPS } from 'pdfjs-dist'`). When given, images drawn on
-   * each page are located and reported through the 'image' hint.
+   * each page are located and reported through the 'image' hint, and root signs drawn with lines
+   * are read.
    */
   ops?: Record<string, number>;
 }
@@ -95,10 +113,12 @@ export async function extractPageLines(page: PDFPageProxy, pageNumber: number, o
     const [a, b, , d, e, f] = item.transform as number[];
     // Skip rotated text (watermarks, vertical labels); keep sheared text (synthetic italics have c ≠ 0).
     if (Math.abs(b) > 0.01 * Math.abs(a) + 1e-6) continue;
-    items.push({ str: item.str, x: e, y: f, width: item.width, size: Math.abs(d) || Math.abs(a), font: item.fontName });
+    // pdf.js takes the disguised letters of an equation font for right-to-left writing, and turns the piece around.
+    const str = item.dir === 'rtl' && DISGUISED.test(item.str) ? [...item.str].reverse().join('') : item.str;
+    items.push({ str, x: e, y: f, width: item.width, size: Math.abs(d) || Math.abs(a), font: item.fontName });
   }
-  const images = options.ops ? await imageBoxes(page, options.ops) : [];
-  return buildLines(items, pageNumber, images);
+  const { images, strokes } = options.ops ? await drawings(page, options.ops) : { images: [], strokes: [] };
+  return buildLines(items, pageNumber, images, findRoots(strokes));
 }
 
 type Matrix = [number, number, number, number, number, number];
@@ -112,8 +132,11 @@ const multiply = (m: Matrix, n: Matrix): Matrix => [
   m[1] * n[4] + m[3] * n[5] + m[5],
 ];
 
-/** Boxes of the images painted on a page, following the graphics state like a renderer does. */
-async function imageBoxes(page: PDFPageProxy, OPS: Record<string, number>): Promise<Box[]> {
+/** A straight line drawn on the page: x and y of its two ends. */
+export type Stroke = [number, number, number, number];
+
+/** Boxes of the images painted on a page and the straight lines drawn on it, following the graphics state like a renderer does. */
+async function drawings(page: PDFPageProxy, OPS: Record<string, number>): Promise<{ images: Box[]; strokes: Stroke[] }> {
   const list = await page.getOperatorList();
   const imageOps = new Set(
     [
@@ -129,7 +152,12 @@ async function imageBoxes(page: PDFPageProxy, OPS: Record<string, number>): Prom
       .map((k) => OPS[k])
       .filter((v) => v !== undefined),
   );
+  // Paths that are painted, and not only used to clip.
+  const paintOps = new Set(
+    ['stroke', 'closeStroke', 'fill', 'eoFill', 'fillStroke', 'eoFillStroke', 'closeFillStroke', 'closeEOFillStroke'].map((k) => OPS[k]).filter((v) => v !== undefined),
+  );
   const boxes: Box[] = [];
+  const strokes: Stroke[] = [];
   let ctm: Matrix = [1, 0, 0, 1, 0, 0];
   const stack: Matrix[] = [];
   for (let i = 0; i < list.fnArray.length; i++) {
@@ -143,7 +171,9 @@ async function imageBoxes(page: PDFPageProxy, OPS: Record<string, number>): Prom
       const m = args[0] as number[] | null;
       if (Array.isArray(m) && m.length === 6) ctm = multiply(ctm, m as Matrix);
     } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
-    else if (imageOps.has(fn)) {
+    else if (fn === OPS.constructPath && args && paintOps.has(list.fnArray[i + 1])) {
+      strokes.push(...straightLines(args, OPS, (x, y) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]]));
+    } else if (imageOps.has(fn)) {
       const pts = [
         [0, 0],
         [1, 0],
@@ -157,7 +187,77 @@ async function imageBoxes(page: PDFPageProxy, OPS: Record<string, number>): Prom
       if (box.x1 - box.x0 > 2 && box.y1 - box.y0 > 2) boxes.push(box);
     }
   }
-  return boxes;
+  return { images: boxes, strokes };
+}
+
+/**
+ * The straight lines of one pdf.js path (its operators, and their coordinates in one flat list): the edges of a filled
+ * outline count too, and a thin filled bar is one line.
+ */
+function straightLines(args: unknown[], OPS: Record<string, number>, at: (x: number, y: number) => [number, number]): Stroke[] {
+  const [ops, coords] = args;
+  if (!Array.isArray(ops) || !Array.isArray(coords)) return [];
+  const out: Stroke[] = [];
+  let k = 0;
+  let start: [number, number] = [0, 0];
+  let from = start;
+  for (const op of ops as number[]) {
+    if (op === OPS.moveTo || op === OPS.lineTo) {
+      const to = at(coords[k], coords[k + 1]);
+      if (op === OPS.moveTo) start = to;
+      else out.push([...from, ...to]);
+      from = to;
+      k += 2;
+    } else if (op === OPS.closePath) {
+      out.push([...from, ...start]);
+      from = start;
+    } else if (op === OPS.curveTo || op === OPS.curveTo2 || op === OPS.curveTo3) {
+      k += op === OPS.curveTo ? 6 : 4;
+      from = at(coords[k - 2], coords[k - 1]);
+    } else if (op === OPS.rectangle) {
+      const [x0, y0] = at(coords[k], coords[k + 1]);
+      const [x1, y1] = at(coords[k] + coords[k + 2], coords[k + 1] + coords[k + 3]);
+      if (Math.abs(y1 - y0) < 1.5) out.push([x0, (y0 + y1) / 2, x1, (y0 + y1) / 2]);
+      k += 4;
+    } else return out;
+  }
+  return out;
+}
+
+/**
+ * The root signs among a page's straight lines. All three parts have to be there and to meet: the long stroke rises to
+ * the left end of a level bar, and a shorter one comes down to its foot from the left. A triangle, an axis or a table
+ * has no such pair.
+ */
+export function findRoots(strokes: Stroke[]): DrawnRoot[] {
+  const close = (a: number, b: number) => Math.abs(a - b) <= 1;
+  // Every line from its left end to its right end, and the lines by where they end, so that a page full of drawings stays quick.
+  const lines = strokes.map(([ax, ay, bx, by]): Stroke => (ax <= bx ? [ax, ay, bx, by] : [bx, by, ax, ay]));
+  const cell = (n: number) => Math.floor(n / 2);
+  const ends = new Map<string, Stroke[]>();
+  for (const line of lines) {
+    const key = `${cell(line[2])},${cell(line[3])}`;
+    const there = ends.get(key);
+    if (there) there.push(line);
+    else ends.set(key, [line]);
+  }
+  const endingAt = (x: number, y: number, slack = 1) =>
+    [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => ends.get(`${cell(x) + i},${cell(y) + j}`) ?? [])).filter((l) => Math.abs(l[2] - x) <= slack && close(l[3], y));
+
+  const roots: DrawnRoot[] = [];
+  for (const [x0, y1, x1, yEnd] of lines) {
+    if (Math.abs(yEnd - y1) > 0.5 || x1 - x0 < 2 || roots.some((r) => close(r.x0, x0) && close(r.y1, y1))) continue;
+    // An outline has the long stroke twice, its two edges: the lower one is the sign's foot. Its tip can end a little before the bar.
+    for (const [footX, y0] of endingAt(x0, y1, 1.6).sort((a, b) => a[1] - b[1])) {
+      const height = y1 - y0;
+      if (height < 5 || x0 - footX > 0.8 * height) continue;
+      const hook = endingAt(footX, y0).find(([hx, hy]) => hy - y0 > 0.15 * height && hy - y0 < 0.85 * height && footX - hx < 0.6 * height);
+      if (!hook) continue;
+      roots.push({ x: Math.min(hook[0], ...endingAt(hook[0], hook[1]).filter((t) => hook[0] - t[0] < 0.4 * height).map((t) => t[0])), x0, x1, y0, y1 });
+      break;
+    }
+  }
+  return roots;
 }
 
 /* ------------------------------------------------------------------ */
@@ -168,6 +268,8 @@ interface Glyph extends PositionedText {
   seq: number;
   x1: number;
   row?: Row;
+  /** Put in for a root sign that was drawn with lines. */
+  drawn?: boolean;
 }
 
 interface Fraction {
@@ -199,6 +301,7 @@ interface Tok {
   size: number;
   path: Seg[];
   font?: string;
+  drawn?: boolean;
 }
 
 const SUP: Record<string, string> = {
@@ -218,7 +321,8 @@ export function formatScript(text: string, kind: 'sup' | 'sub', before = ''): st
   const t = text.trim();
   if (!t) return '';
   if (kind === 'sup') {
-    if (/^(st|nd|rd|th|®|™|©|°|º|\*+|†|‡)$/i.test(t)) return t;
+    if (/^(st|nd|rd|th|®|™|©|°|º|\*+|∗|†|‡)$/i.test(t)) return t;
+    if (t === '˚') return '°';
     if (/^[oO]$/.test(t) && /\d\s*$/.test(before)) return '°';
   }
   const map = kind === 'sup' ? SUP : SUB;
@@ -241,8 +345,35 @@ const SYMBOL_PUA: Record<number, string> = {
 /** Pieces of tall brackets (Apple PUA): keep the top piece as the bracket, drop the rest. */
 const BRACKET_PIECES: Record<number, string> = { 0xf8eb: '(', 0xf8ee: '[', 0xf8f1: '{', 0xf8f6: ')', 0xf8f9: ']', 0xf8fc: '}' };
 
+const A_TO_Z = 'abcdefghijklmnopqrstuvwxyz';
+const ALPHA_TO_OMEGA = 'αβγδεζηθικλμνξοπρςστυφχψω';
+/**
+ * The equation font of some sets (high school Set 8, middle school Set 8) says its characters are other scripts': each
+ * run of them stands for a run of letters or digits, in order. The first code of each run, and what the run is.
+ */
+const DISGUISED_RUNS: Array<[number, string]> = [
+  [0x0723, A_TO_Z.toUpperCase() + A_TO_Z],
+  [0x07d9, ALPHA_TO_OMEGA],
+  // The small sizes, for exponents and fractions, and the smallest, for the exponents of those.
+  [0x0b34, '0123456789+−='],
+  [0x0b5f, A_TO_Z],
+  [0x0bd4, A_TO_Z],
+  [0x0c08, ALPHA_TO_OMEGA],
+  [0x0c2c, '0123456789'],
+  [0x0ccc, A_TO_Z],
+];
+const DISGUISED_CHARS = new Map<string, string>([
+  ...DISGUISED_RUNS.flatMap(([first, run]) => [...run].map((c, i): [string, string] => [String.fromCodePoint(first + i), c])),
+  ...([
+    [0x05ec, '∫'], [0x0d45, '+'], [0x0d46, '−'], [0x0d4c, '='], [0x0d4f, '<'], [0x0d51, '≤'], [0x0d57, '/'], [0x0da5, '√'], [0x0da7, '√'], [0x0da8, '√'],
+    [0x123a, '('], [0x123b, ')'], [0x0d6b, '('], [0x0d6f, ')'], [0x1242, '['], [0x1243, ']'], [0x0d64, '['], [0x0d68, ']'],
+  ] as Array<[number, string]>).map(([code, c]): [string, string] => [String.fromCodePoint(code), c]),
+]);
+const DISGUISED = new RegExp(`[${[...DISGUISED_CHARS.keys()].join('')}]`, 'u');
+
 /**
  * Repairs characters that come out of PDF fonts wrongly:
+ * - an equation font's characters that pass for other scripts' become what they show (see DISGUISED_RUNS);
  * - mathematical letters (U+1D400–U+1D7FF, ℎ) become plain letters, undoing the doubling some
  *   PDFs produce for them ("𝑥𝑥−𝑦𝑦" for x−y);
  * - Symbol/Wingdings characters exposed as Private Use Area code points become real symbols
@@ -251,7 +382,7 @@ const BRACKET_PIECES: Record<number, string> = { 0xf8eb: '(', 0xf8ee: '[', 0xf8f
  *   becomes "−".
  */
 export function normalizeMathText(s: string): string {
-  let out = s;
+  let out = DISGUISED.test(s) ? [...s].map((c) => DISGUISED_CHARS.get(c) ?? c).join('') : s;
   if (/[\u{1D400}-\u{1D7FF}\u210E]/u.test(out)) {
     out = out
       .replace(/([\u{1D400}-\u{1D7FF}\u210E])\1/gu, '$1')
@@ -558,9 +689,9 @@ function fixSymbolMinus(toks: Tok[]): void {
   });
 }
 
-/** A denominator stays bare only when it is one number, one letter or one bracketed group ("16", "x²", "(x + 1)²"). */
+/** A denominator stays bare only when it is one number, one letter or one bracketed group ("16", "x²", "(x + 1)²"), or a root of one ("√8"). */
 function wrapDenominator(s: string): string {
-  return /^(?:\d+(?:[.,]\d+)?|\p{L}|\([^()]*\)|\[[^\]]*\])[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿⁱˣ₀₁₂₃₄₅₆₇₈₉₊₋ₙᵢₓ]*$/u.test(s) ? s : `(${s})`;
+  return /^(?:[³⁴⁵⁶⁷⁸⁹ⁿ]?√)?(?:\d+(?:[.,]\d+)?|\p{L}|\([^()]*\)|\[[^\]]*\])[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿⁱˣ₀₁₂₃₄₅₆₇₈₉₊₋ₙᵢₓ]*$/u.test(s) ? s : `(${s})`;
 }
 
 /** Parenthesise a numerator unless it is a single term such as "16", "x²", "10π" or "(x + 1)²". */
@@ -572,6 +703,54 @@ function wrapFraction(s: string): string {
     else if (depth === 0 && /[\s+\-−–×÷·=/<>]/.test(c)) return `(${s})`;
   }
   return s;
+}
+
+/** One bracketed group and nothing else: "(25 − x²)", but not "(x + 1)(x − 1)". */
+function isOneGroup(s: string): boolean {
+  if (!/^\(.*\)$/.test(s)) return false;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')' && --depth === 0) return i === s.length - 1;
+  }
+  return false;
+}
+
+/**
+ * Puts each drawn root sign into the text where a font's own √ would be, in the row of what is under it: "√5", or
+ * "√(5x²)" around more than one number or letter that the PDF does not put in brackets itself. A small number over the
+ * sign's hook is its index ("³√x").
+ */
+function placeRoots(glyphs: Glyph[], roots: DrawnRoot[]): Glyph[] {
+  let out = glyphs;
+  for (const r of roots) {
+    const under = glyphs
+      .filter((g) => (g.x + g.x1) / 2 >= r.x0 - 0.5 && (g.x + g.x1) / 2 <= r.x1 + 0.5 && g.y >= r.y0 - 1 && g.y < r.y1)
+      .sort((a, b) => a.x - b.x || b.y - a.y);
+    if (!under.length) continue;
+    const size = Math.max(...under.map((g) => g.size));
+    const main = under.filter((g) => g.size >= 0.9 * size);
+    // Over a stacked fraction, the sign belongs to the line the fraction is in: that of the text beside it.
+    let { y } = main[0];
+    if (main.some((g) => Math.abs(g.y - y) > 0.5 * size)) {
+      const beside = (g: Glyph) => Math.max(r.x - g.x1, g.x - r.x1);
+      const line = glyphs.filter((g) => !under.includes(g) && g.size >= 0.8 * size && g.y > r.y0 && g.y < r.y1 && beside(g) >= -1 && beside(g) < 4 * size);
+      y = line.length ? line.reduce((a, b) => (beside(b) < beside(a) ? b : a)).y : (r.y0 + r.y1) / 2 - 0.25 * size;
+    }
+    // An index stands over the hook; an exponent of what is before the root ("x³√3") ends where the hook begins.
+    const index = out.find((g) => g.size < 0.8 * size && /^[2-9n]$/.test(g.str.trim()) && (g.x + g.x1) / 2 > r.x && g.x1 <= r.x0 + 0.5 && g.y > r.y0 + 0.25 * (r.y1 - r.y0) && g.y < r.y1);
+    const text = under.map((g) => g.str).join('').replace(/\s+/g, '');
+    const nested = roots.some((o) => o !== r && o.x0 >= r.x0 && o.x1 <= r.x1 + 0.5 && o.y1 < r.y1 && o.y1 > r.y0);
+    const bare = !nested && under.length === main.length && (/^(?:\d[\d,]*(?:\.\d+)?|\.\d+|\p{L})$/u.test(text)) || (!nested && isOneGroup(text));
+    const degree = index && index.str.trim() !== '2' ? SUP[index.str.trim()] : '';
+    const x = Math.min(r.x, index ? index.x : r.x);
+    const glyph = { y, size, font: main[0].font, drawn: true };
+    out = out.filter((g) => g !== index);
+    out.push({ ...glyph, str: `${degree}√${bare ? '' : '('}`, x, x1: Math.max(x, under[0].x), width: Math.max(0, under[0].x - x), seq: under[0].seq });
+    const end = Math.max(r.x1, ...under.map((g) => g.x1));
+    if (!bare) out.push({ ...glyph, str: ')', x: end, x1: end, width: 0, seq: Math.max(...under.map((g) => g.seq)) });
+  }
+  return out;
 }
 
 function render(toks: Tok[], spaceAt: (x0: number, x1: number) => boolean, depth = 0): string {
@@ -610,7 +789,10 @@ function render(toks: Tok[], spaceAt: (x0: number, x1: number) => boolean, depth
     }
     const x0 = toks[i].x;
     const x1 = Math.max(...toks.slice(i, j).map((t) => t.x1));
-    if (out && piece && !/\s$/.test(out) && !/^\s/.test(piece)) {
+    // The minus sign of a drawn root, often typed as a dash, stays with it ("–√9"): its gap is only the hook's.
+    const signed = toks[i].drawn && /^\S?√/.test(piece) && /(?:^|[^\p{L}\p{N})\s])\s*[−–-]\s*$/u.test(out);
+    if (signed) out = out.trimEnd();
+    if (!signed && out && piece && !/\s$/.test(out) && !/^\s/.test(piece)) {
       const gap = x0 - prevEnd;
       // Scripts and the text inside them are compact: only a clear gap makes a space there.
       const wide = gap > (isScript || depth > 0 ? 0.3 : 0.2) * size;
@@ -628,7 +810,14 @@ function render(toks: Tok[], spaceAt: (x0: number, x1: number) => boolean, depth
       // A stacked fraction right after a whole number is a mixed number ("3 1/2", not "31/2").
       const mixed = (head === 'num' || head === 'den') && /\d$/.test(out) && /^\d/.test(piece);
       const unary = isUnarySign(out);
-      if ((wide || hinted || operator || fontChange || preScript || mixed) && !unary && !OPENERS.test(out) && !CLOSERS.test(piece)) out += ' ';
+      // A number, a group or a variable right before a root multiplies it ("5√2", "5x√x", "3 – i√2"), but not a choice's
+      // letter ("Z) √2") or the word "a". A root's index keeps its distance: "3³√4" would be 3 cubed.
+      const choice = /(?:^|[\s:])[W-Z]\)$/.test(out);
+      const factor = /^√/.test(piece) && !choice && /(?:[\d)]|\d\p{L}|(?:^|[^\p{L}])[b-z])$/u.test(out);
+      const apart = (choice && /^\S?√/.test(piece)) || (/^[³⁴⁵⁶⁷⁸⁹ⁿ]√/.test(piece) && /[\p{L}\p{N})]$/u.test(out));
+      // The hook of a drawn root reaches back to the operator before it ("x +√5" is "x + √5").
+      const drawnRoot = toks[i].drawn && depth === 0 && head === undefined && /[\p{L}\p{N})][+−–=×÷<>-]$/u.test(out.replace(/\s+/g, ''));
+      if (!factor && (drawnRoot || apart || wide || hinted || operator || fontChange || preScript || mixed) && !unary && !OPENERS.test(out) && !CLOSERS.test(piece)) out += ' ';
     }
     out += piece;
     prevFont = head === undefined ? toks[i].font : undefined;
@@ -640,13 +829,14 @@ function render(toks: Tok[], spaceAt: (x0: number, x1: number) => boolean, depth
 
 /**
  * Builds the text lines of one page from positioned text items (pure; exported for tests).
- * `images` are boxes of images drawn on the page.
+ * `images` are boxes of images drawn on the page, and `roots` the root signs drawn with lines.
  */
-export function buildLines(items: PositionedText[], page: number, images: Box[] = []): TextLine[] {
+export function buildLines(items: PositionedText[], page: number, images: Box[] = [], roots: DrawnRoot[] = []): TextLine[] {
   const spaces = items.filter((it) => !it.str.trim());
-  const glyphs: Glyph[] = items
+  const printed: Glyph[] = items
     .map((it, seq) => ({ ...it, str: normalizeMathText(it.str), seq, x1: it.x + Math.max(0, it.width) }))
     .filter((it) => it.str.trim() !== '');
+  const glyphs = placeRoots(printed, roots);
   if (!glyphs.length && !images.length) return [];
 
   const rows = groupRows(glyphs);
@@ -668,7 +858,7 @@ export function buildLines(items: PositionedText[], page: number, images: Box[] 
     const unique = sorted.filter(
       (g, i) => !sorted.slice(Math.max(0, i - 3), i).some((h) => h.str === g.str && Math.abs(h.x - g.x) < 0.5 && Math.abs(h.y - g.y) < 0.5),
     );
-    const toks: Tok[] = unique.map((g) => ({ str: g.str, x: g.x, x1: g.x1, size: g.size, path: pathOf(g, anchor), font: g.font }));
+    const toks: Tok[] = unique.map((g) => ({ str: g.str, x: g.x, x1: g.x1, size: g.size, path: pathOf(g, anchor), font: g.font, drawn: g.drawn }));
     fixSymbolMinus(toks);
     const S = anchor.size;
     const lineSpaces = spaces.filter((s) => Math.abs(s.y - anchor.y) <= 0.75 * S);
@@ -678,7 +868,7 @@ export function buildLines(items: PositionedText[], page: number, images: Box[] 
 
     const hints = new Set<LineHint>();
     if (anchor.fractions.length || anchor.children.some((c) => c.fractions.length)) hints.add('math');
-    const own = [...anchor.items].sort((a, b) => a.x - b.x);
+    const own = anchor.items.filter((g) => !g.drawn).sort((a, b) => a.x - b.x);
     for (let k = 1; k < own.length; k++) {
       if (own[k].seq < own[k - 1].seq && own[k].x - own[k - 1].x1 < 0.5 * S && own[k].x > own[k - 1].x + 1) {
         hints.add('math');
