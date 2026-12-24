@@ -20,7 +20,7 @@ import {
   parseQuestionHeader,
   type SourceLine,
 } from './doe';
-import { buildLines, formatScript, normalizeMathText, type PositionedText } from './pdfText';
+import { buildLines, findRoots, formatScript, normalizeMathText, type PositionedText, type Stroke } from './pdfText';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -715,6 +715,100 @@ describe('visual questions', () => {
     expect(detectVisual('Which of the following map projections has true latitude and longitude lines?')).toBe(false);
     expect(detectVisual('What is the image of the point (2, 3) after a reflection over the x-axis?')).toBe(false);
     expect(detectVisual('Sketch the graph of y = x² in your head. Where is its vertex?')).toBe(false);
+  });
+});
+
+describe('pdfText: root signs drawn with lines', () => {
+  const item = (str: string, x: number, y: number, size: number, width = str.length * size * 0.5): PositionedText => ({ str, x, y, size, width });
+  const read = (items: PositionedText[], strokes: Stroke[]) => buildLines(items, 1, [], findRoots(strokes)).map((l) => l.text);
+  /** A root as the older sets draw one: tick, stroke down, stroke up to the bar, and the bar. */
+  const root = (x0: number, x1: number, foot: number, bar: number): Stroke[] => [
+    [x0 - 6.9, foot + 5, x0 - 5.4, foot + 5.9],
+    [x0 - 5.4, foot + 5.6, x0 - 3.1, foot],
+    [x0 - 2.9, foot, x0, bar],
+    [x0, bar, x1, bar],
+  ];
+
+  it('writes a root over an expression, with its brackets as printed', () => {
+    // High school Set 1, Round 11, toss-up 4.
+    const line = read(
+      [
+        item('relation y =', 300, 359, 12, 68.3),
+        item('−', 373.2, 359, 12, 6.6),
+        item('(', 390.1, 359, 12, 4),
+        item('25', 394.4, 359, 12, 12),
+        item('−', 408.5, 359, 12, 6.6),
+        item('x', 418, 359, 12, 5.4),
+        item('2', 424.5, 364.3, 7, 3.5),
+        item(')', 429.7, 359, 12, 4),
+        item('is a:', 439.3, 359, 12, 19.7),
+      ],
+      root(389.5, 434.3, 355.8, 371.9),
+    );
+    expect(line).toEqual(['relation y = −√(25 − x²) is a:']);
+  });
+
+  it('multiplies by the number before it, and adds brackets only around more than one number or letter', () => {
+    expect(read([item('ANSWER: 5', 72, 500, 12, 60), item('2', 139.5, 500, 12, 6), item('inches', 150, 500, 12, 33)], root(139, 146, 497, 509))).toEqual(['ANSWER: 5√2 inches']);
+    expect(read([item('ANSWER: (x', 72, 500, 12, 60), item('+', 134, 500, 12, 6.8), item('5', 149.4, 500, 12, 6), item(')', 156, 500, 12, 4)], root(149, 156, 497, 509))).toEqual(['ANSWER: (x + √5)']);
+    expect(read([item('Simplify:', 72, 500, 12, 45), item('5', 130, 500, 12, 6), item('x', 136.5, 500, 12, 5.4)], root(129.5, 143, 497, 509))).toEqual(['Simplify: √(5x)']);
+    expect(read([item('Simplify:', 72, 500, 12, 45), item('4', 130, 500, 12, 6), item('2', 136.2, 505, 7, 3.5)], root(129.5, 141, 497, 509))).toEqual(['Simplify: √(4²)']);
+    expect(read([item('Evaluate:', 72, 500, 12, 48), item('–', 123, 500, 12, 6), item('160,000', 140.2, 500, 12, 39)], root(139.8, 180, 497, 509))).toEqual(['Evaluate: –√160,000']);
+  });
+
+  it('keeps a choice’s letter and an index apart from the root', () => {
+    expect(read([item('Z)', 72, 500, 12, 11), item('2', 91.5, 500, 12, 6)], root(91, 98, 497, 509))).toEqual(['Z) √2']);
+    // "3" times the cube root of 4: without the space it would be 3 cubed.
+    expect(read([item('(3', 72, 500, 12, 10), item('3', 83.6, 505, 7, 3.5), item('4', 90.5, 500, 12, 6), item(')', 97, 500, 12, 4)], root(90, 96.8, 497, 509))).toEqual(['(3 ³√4)']);
+  });
+
+  it('reads the index over the hook, and a root under a root', () => {
+    expect(read([item('Find:', 72, 500, 12, 27), item('3', 114.8, 505, 7, 3.5), item('2', 121.7, 500, 12, 6)], root(121.2, 128, 499.5, 511.5))).toEqual(['Find: ³√2']);
+    // Here the small 3 is the exponent of x, not an index.
+    expect(read([item('V = x', 72, 500, 12, 38), item('3', 110.4, 505, 7, 3.5), item('2', 121.7, 500, 12, 6)], root(121.2, 128, 499.5, 511.5))).toEqual(['V = x³√2']);
+    // The square root of the cube root of 225 (high school Set 3, Round 5, bonus 18).
+    const nested = [...root(121.2, 154, 496.5, 514), ...root(132, 152, 499, 511.5)];
+    expect(read([item('Find:', 72, 500, 12, 27), item('3', 125.6, 505, 7, 3.5), item('225', 132.6, 500, 12, 18)], nested)).toEqual(['Find: √(³√225)']);
+  });
+
+  it('reads a root drawn as one filled outline with a bar of its own', () => {
+    // High school Set 5, Round 8, toss-up 1: the sign's two edges, and a bar that begins a little after its tip.
+    const strokes: Stroke[] = [
+      [167.7, 607, 169.4, 607.8],
+      [169.4, 607.8, 171.3, 603.7],
+      [171.3, 603.7, 174.5, 615.7],
+      [174.5, 615.7, 175.9, 615.7],
+      [175.9, 615, 174.9, 615],
+      [174.9, 615, 171.5, 602.3],
+      [171.5, 602.3, 170.9, 602.3],
+      [170.9, 602.3, 168.8, 607],
+      [175.9, 614.9, 196.6, 614.9],
+    ];
+    const items = [item('ANSWER: f(x)', 72, 605, 10.8, 78), item('=', 157.3, 605, 10.8, 6.3), item('5', 167.5, 610.8, 6.5, 3.6), item('x', 175.8, 605, 10.8, 5.4), item('−', 183.7, 605, 10.8, 5), item('1', 190.9, 605, 10.8, 5.4)];
+    expect(read(items, strokes)).toEqual(['ANSWER: f(x) = ⁵√(x − 1)']);
+  });
+
+  it('sees no root in a triangle, a parallelogram, axes or a table', () => {
+    const triangle: Stroke[] = [[100, 100, 160, 100], [100, 100, 130, 150], [130, 150, 160, 100]];
+    const parallelogram: Stroke[] = [[100, 100, 160, 100], [110, 130, 170, 130], [100, 100, 110, 130], [160, 100, 170, 130]];
+    const axes: Stroke[] = [[100, 100, 100, 200], [100, 100, 200, 100], [100, 100, 180, 180]];
+    const table: Stroke[] = [[72, 100, 300, 100], [72, 120, 300, 120], [72, 100, 72, 120], [180, 100, 180, 120], [300, 100, 300, 120]];
+    for (const drawing of [triangle, parallelogram, axes, table]) expect(findRoots(drawing)).toEqual([]);
+  });
+});
+
+describe('pdfText: an equation font that passes its letters off as other scripts', () => {
+  it('reads each run of the disguise back in order', () => {
+    // High school Set 8: "f(x) = 7x + 19" (Round 1, bonus 3), "9π/4" (Round 15, bonus 9), "cos" and "log" upright.
+    expect(normalizeMathText('݂ሺݔሻ ൌ 7ݔ ൅ 19')).toBe('f(x) = 7x + 19');
+    expect(normalizeMathText('ଽగ')).toBe('9π');
+    expect(normalizeMathText('ሺୡ୭ୱ ௫ሻ')).toBe('(cos x)');
+    expect(normalizeMathText('୪୭୥ ܾ െ ܽ')).toBe('log b − a');
+    expect(normalizeMathText('An ordinary sentence: x² ≤ 9.')).toBe('An ordinary sentence: x² ≤ 9.');
+  });
+
+  it('reads a ring set as a superscript as a degree sign', () => {
+    expect(formatScript('˚', 'sup', '-23')).toBe('°');
   });
 });
 

@@ -814,6 +814,10 @@ function describeFlag(flag: string, q: Question): string {
       return `${what}: options printed out of letter order; listed W, X, Y, Z with DOE's letters`;
     case 'erratum':
       return `${what}: reviewed correction applied (see notes)`;
+    case 'answer-corrected':
+      return `${what}: DOE's answer replaced (see notes)`;
+    case 'answer-doubtful':
+      return `${what}: DOE's answer kept, but doubtful (see notes)`;
     case 'answer-letter-corrected':
       return `${what}: answer "${q.answerRaw}" names option ${q.answerLetter}; letter corrected to match the text`;
     case 'type-mismatch':

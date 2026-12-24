@@ -21,6 +21,7 @@
  * every biology question besides, since a newer model may decline some of those. A model that declines a question
  * is counted as declining it: no other model is asked in these trials.
  */
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CORE_SUBJECTS, type CoreSubject, type Level, type Question, type QuestionKind } from '../../../src/core/schema';
@@ -33,7 +34,7 @@ import type { Tier } from '../types';
 import { RATE_PROMPT, rateRequest, readRating, type Anchors } from '../steps/rate';
 import { MATCH_PROMPT, matchRequest, readMatch, settled, type Match } from '../steps/match';
 import { compare, readSolution, SOLVE_PROMPT, solveRequest, unacceptedAnswers } from '../steps/solve';
-import { perCall, runTrial, seeded, seedOf, separation, shuffled, trial, trialArgs, writeSummary, type TrialArgs } from './common';
+import { perCall, runTrial, seeded, seedOf, separation, shuffled, trial, trialArgs, TRIALS_DIR, writeSummary, type TrialArgs } from './common';
 
 export interface SampleItem {
   id: string;
@@ -46,8 +47,22 @@ export interface SampleItem {
 
 export const SAMPLE_SEED = 20261121;
 
-/** The sample: `perCell` questions for each level, category and tier, half toss-ups and half bonuses. */
+/** November 2026's draw, in order: the questions of the first trial's results. */
+const DRAWN = path.join(TRIALS_DIR, 'doe-solve.claude-sonnet-5-5.json');
+
+/**
+ * The sample: `perCell` questions for each level, category and tier, half toss-ups and half bonuses. The usual one is
+ * November 2026's, read back by its ids: corrections to the library change which questions can be drawn, and so the
+ * draw, and every trial since is held against that one.
+ */
 export function sampleDoe(library: readonly LibraryQuestion[], perCell = 50, seed = SAMPLE_SEED): SampleItem[] {
+  if (perCell === 50 && seed === SAMPLE_SEED && existsSync(DRAWN)) {
+    const byId = new Map(library.map((x) => [x.question.id, x]));
+    const drawn = (JSON.parse(readFileSync(DRAWN, 'utf8')) as { results: Array<{ id: string }> }).results.map((r) => byId.get(r.id));
+    if (drawn.every((x) => x !== undefined)) {
+      return drawn.map(({ question, level, round }) => ({ id: question.id, level, tier: tierOf(round), subject: question.subject as CoreSubject, kind: question.kind, question }));
+    }
+  }
   const pool = eligible(library);
   const out: SampleItem[] = [];
   const taken = new Set<string>();

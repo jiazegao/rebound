@@ -75,6 +75,7 @@ import {
 } from '../../src/core/importers/doe';
 import { extractTextLines } from '../../src/core/importers/pdfText';
 import { applyDoeErrata, applyDoeTextFixes, DOE_ERRATA } from '../../src/core/importers/doeErrata';
+import { applyDoeKeyCorrections, DOE_KEY_CORRECTIONS } from '../../src/core/importers/doeKeys';
 import { isPrintedPhysicalScience, physicalScienceEvidence, splitPhysicalScience } from '../../src/core/importers/doeSubjects';
 
 /** A sample set number, or the key of an unnumbered section of rounds on the page ("sample-rounds"). */
@@ -232,7 +233,7 @@ const NOTES = [
   '- **Years.** Sets 10-17 use the known regional years (matching the file names and, for 10-11, the page). Sets 1-9 take the year from the page\'s table of contents ("Sample Questions Set 1 (from 2009)"); Set 3\'s footers ("2007 Regional Science Bowl") agree.',
   '- **Superscripts and subscripts** are found from the text position and size in the PDF and written as Unicode when every character has a Unicode form (x², 10⁻⁷, CO₃²⁻, H₂O), otherwise as ^(...) / _(...) (a^(b²+b), NaOH_((aqueous))). Stacked fractions become a/b with parentheses where needed ((x−y)/(x+y), (x + 1)²/16).',
   '- **Pronunciations** "(read as: ...)" from older sets are rewritten as "[...]" in stems, options and answers; `answerRaw` keeps the printed text.',
-  '- **Known gaps.** Equations drawn with lines or images (radical signs, fraction bars without a text baseline between the parts, Set 4/6 inline equation images, a few answers that are images) cannot be recovered from text; Set 8 (29 questions, plus a few in Sets 2 and 7) uses an equation font whose characters map to unrelated scripts (Tamil, Telugu) or to U+FFFD. Such questions carry `possible-lost-formatting` (and `image-not-extracted` / `answer-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them: every Set 4/6 question with an inline image has been checked against its PDF. No question in these packets says a figure is shown or provided, so `visual` is never set.',
+  '- **Known gaps.** Equations drawn as images (Set 4/6 inline equations, a few answers) and layouts spread over several lines (stacked exponents, some fractions, limits, sums, matrices) cannot be recovered from text. Two other gaps are closed in `src/core/importers/pdfText.ts`: root signs drawn with lines are read, and the equation font of Set 8, whose characters map to unrelated scripts (Tamil, Telugu), is read back; the few characters it gives as U+FFFD are lost. Such questions carry `possible-lost-formatting` (and `image-not-extracted` / `answer-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them: every Set 4/6 question with an inline image has been checked against its PDF. No question in these packets says a figure is shown or provided, so `visual` is never set.',
   '- **Source errors kept visible.** Misprinted option letters, an answer letter that names a different option than the answer text, and a printed type that contradicts the layout are corrected only where the PDF itself is unambiguous, and always flagged.',
 ];
 
@@ -247,7 +248,7 @@ const MS_NOTES = [
   '- **Subjects.** Life Science → biology, Earth Science and Earth and Space → earth_space, Mathematics → math. Physical Science is split between physics and chemistry where the evidence is clear (see "Physical Science split"). General Science (1,384 questions in Sets 1-10 and the Sample Rounds) stays the legacy subject `general_science`, as in the high school sets: it mixes every subject with units, lab practice and the history of science, so those questions get no topic.',
   '- **Source problems handled** (each is flagged on the question or listed under Warnings): the page links Set 15 Round 7 to the high school file, so the middle school file next to the other Set 15 rounds is used (see the manifest note); numbers printed with an asterisk ("*1)", Set 2; the asterisk is not explained); headers without the parenthesis ("17 LIFE SCIENCE Short Answer", "46 MATH", Sets 2 and 4); "Mutliple Choice"; "ANWER:"; a category printed twice ("MATH Math"); options printed in lower case ("w) light"); a bonus printed under a second TOSS-UP marker (Set 10 Round 14, flag `kind-corrected`); questions 21 and 20 printed in that order (Set 11 Round 14, numbered by position, flag `number-mismatch`); other misprinted numbers (Set 2, `number-mismatch`); a toss-up with neither category nor type (Sample Rounds, Round Robin 5 #16: `category-unknown`, `type-unknown`); an answer printed without its letter (Set 11 Round 1 bonus 13; the letter of the one option it names is used); mixed numbers printed as a whole number and a stacked fraction (3 ½), now read as "3 1/2".',
   '- **Duplicates, kept as DOE publishes them.** Set 16 Round 7 has the same 36 questions as high school Set 17 Round 10 (the two PDFs, made from "2022 MS 7.docx" and "2022 HS 10.docx" on the same day, differ only in one ACCEPT list and the moderator\'s closing lines); a team using both libraries will meet them twice. Set 2 Round 2 repeats toss-ups and bonuses 7-19 of Set 2 Round 1. Apart from those, 57 question texts appear in more than one middle school round and 24 also appear in the high school library.',
-  '- **Known gaps.** As in the high school sets, equations drawn with lines or images (radicals, some fractions) and answers that are images (Set 4 Round 11 toss-up 4, Round 17 bonuses 16 and 20; Set 4 Round 4 toss-up 21 lost two of its options) cannot be recovered from text; Sets 6-8 have 15 questions in an equation font whose characters map to unrelated scripts. Such questions carry `possible-lost-formatting` (and `image-not-extracted`, `answer-missing` or `choices-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them. Every question with an inline image has been checked against its PDF; in a few the image itself is blank (Set 4 Round 4 toss-up 21 keeps one unknown option, Round 6 toss-up 18 its number).',
+  '- **Known gaps.** As in the high school sets, equations and answers drawn as images (Set 4 Round 11 toss-up 4, Round 17 bonuses 16 and 20; Set 4 Round 4 toss-up 21 lost two of its options) and layouts spread over several lines (stacked exponents, some fractions, matrices) cannot be recovered from text; root signs drawn with lines, and the equation font of Set 8, are read. Such questions carry `possible-lost-formatting` (and `image-not-extracted`, `answer-missing` or `choices-missing` where it applies), until a reviewed correction in `src/core/importers/doeErrata.ts` restores them. Every question with an inline image has been checked against its PDF; in a few the image itself is blank (Set 4 Round 4 toss-up 21 keeps one unknown option, Round 6 toss-up 18 its number).',
   "- **Fetch.** DOE's page answered HTTP 403 to the fetch script (as it did on the last high school run), so the manifest was built from the copy of the page saved on 2026-11-06 by earlier research (`--page-html`) and cross-checked against the link list saved then (251 of 251 links). Of the 251 PDFs, 39 were copied from the research folder and 212 downloaded one at a time, at least 3 s apart, with the importer's User-Agent.",
 ];
 
@@ -389,6 +390,7 @@ async function parseRound(cfg: LevelConfig, setId: string, entry: ManifestEntry,
     const result = parseDoeRound(lines, meta);
     applyDoeTextFixes(result.round);
     applyDoeErrata(result.round);
+    applyDoeKeyCorrections(result.round);
     const split = cfg.level === 'MS' ? splitPhysicalScience(result.round) : undefined;
     tagRound(result.round);
     let pdfInfo: RoundResult['pdfInfo'];
@@ -731,6 +733,21 @@ function buildReport(
   }
   if (!errata.length) out.push('- none');
   out.push('');
+  const keys = DOE_KEY_CORRECTIONS.filter((c) => c.id.startsWith(`doe-${cfg.level.toLowerCase()}-`));
+  if (keys.length) {
+    const doubtful = keys.filter((c) => !c.answerLetter && !c.answer);
+    out.push(
+      '## Answers DOE gets wrong',
+      '',
+      `From \`src/core/importers/doeKeys.ts\`: ${keys.length - doubtful.length} answers replaced and ${doubtful.length} marked doubtful, after a check by AI models (the note under each answer says so).`,
+      '',
+    );
+    for (const c of keys) {
+      const q = allQuestions.find((x) => x.id === c.id);
+      out.push(`- \`${c.id}\`: DOE ${esc(c.printed)} → ${doubtful.includes(c) ? 'doubtful' : q ? esc(q.answerRaw) : '(NOT APPLIED: question missing)'} (checked ${c.checked})`);
+    }
+    out.push('');
+  }
   out.push(
     (hs
       ? 'Generated by `npm run data:build` (scripts/doe/build.ts) from the PDFs listed in `scripts/doe/manifest.json` '
@@ -807,6 +824,8 @@ function buildReport(
     'choice-letters-fixed': 'option letters misprinted in the PDF (read as W, X, Y, Z in order)',
     'choices-reordered': "options printed out of letter order; listed W, X, Y, Z with DOE's letters so the answer key still matches",
     erratum: 'a reviewed correction from src/core/importers/doeErrata.ts was applied (see the note on the question)',
+    'answer-corrected': "DOE's answer is wrong and was replaced (src/core/importers/doeKeys.ts; see the note on the question)",
+    'answer-doubtful': "DOE's answer was kept, but no answer is clearly right (src/core/importers/doeKeys.ts; see the note on the question)",
     'text-corrected': 'math symbols lost in text extraction were restored by a reviewed correction (DOE_TEXT_FIXES in src/core/importers/doeErrata.ts)',
     'answer-letter-corrected': 'printed answer letter named a different option than the printed answer text; letter follows the text',
     'answer-letter-inferred': 'the answer line printed only the text of an option; the letter is the option with that text',
