@@ -208,6 +208,13 @@ describe('the order of several answers (Rule A-2 e)', () => {
     expect(swapped('SLOPE = 2; Y-INTERCEPT = 5', 'Find the slope and y-intercept.')).toBe('correct');
     expect(verdict(sa('SLOPE = 2; Y-INTERCEPT = 5', { stem: 'Find the slope and y-intercept.' }), '5, 2')).toBe('incorrect');
   });
+  it('is not brought up where it does not count', () => {
+    const factors = sa('2, 5, AND 11', { stem: 'What are the distinct prime factors of 110?' });
+    expect(judgeAnswer(factors, '2 and 5')).toMatchObject({ verdict: 'incorrect', reason: 'Not the right list: give all of the right answers, and no others.' });
+    expect(judgeAnswer(sa('IRON; NICKEL', { stem: 'What two metals make up most of the core?' }), 'iron').reason).toBe('This answer has 2 parts (any order).');
+    expect(judgeAnswer(sa('IRON; NICKEL', { stem: 'What are the lighter and heavier metal of the core, respectively?' }), 'iron').reason).toBe('This answer has 2 parts, given in the order the question asks.');
+    expect(judgeAnswer(sa('1, 3, 2', { stem: 'Rank the three from least to most: 1) A; 2) B; 3) C.' }), '3, 1, 2').reason).toMatch(/Order matters/);
+  });
   it('is the player’s call where the question leaves it open', () => {
     for (const [answer, stem] of [['METER AND SECOND', 'What are the SI units for length and time?'], ['MERCURY; VENUS', 'What planets pass between the Earth and the Sun?'], ['7, 9', 'The sum of two numbers is 16 and their difference is 2. What are the numbers?']] as const) {
       expect(swapped(answer, stem), stem).toBe('review');
