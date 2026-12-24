@@ -353,6 +353,7 @@ function judgeNumeric(response: string, candidates: string[]): JudgeResult | nul
 const OTHER_ORDER = 'All the right parts, in another order than DOE’s. That is right, unless the question asks for them in order.';
 const NOT_THE_SET = 'Not the right set of choices.';
 const NOT_THE_ORDER = 'Not the right list. Order matters: give the answers in the order the question asks for them.';
+const NOT_THE_LIST = 'Not the right list: give all of the right answers, and no others.';
 const COMPARE: Compare = { same: textMatches, close: (said, name) => nearMiss(said, name) === 'close' };
 
 /** An answer by number or name to a question that lists its choices (Rule A-2 f); null if either answer is no pick of them. */
@@ -372,16 +373,16 @@ function judgeChoices(response: string, candidates: Candidate[], stem: string, a
   return anyKey ? incorrect(anyOrder ? NOT_THE_SET : NOT_THE_ORDER) : null;
 }
 
-function judgeList(response: string, candidates: Candidate[], anyOrder: boolean): JudgeResult | null {
+function judgeList(response: string, candidates: Candidate[]): JudgeResult | null {
   const given = parseIntegerList(response);
   if (!given) return null;
-  let anyListKey = false;
+  let keyOrder: Candidate['order'] | null = null;
   let otherOrder: string | null = null;
   for (const { text, list, order } of candidates) {
     // "100,000" is a number, not the list 100, 0.
     const key = /^\d{1,3}(?:,\d{3})+$/.test(text) ? null : parseIntegerList(text);
     if (!key) continue;
-    anyListKey = true;
+    keyOrder ??= order;
     if (key.join(',') === given.join(',')) return correct('Correct', text);
     // The numbers of a point keep their order, even where the order of the points is free.
     const same = list.length > 0 && [...key].sort().join(',') === [...given].sort().join(',');
@@ -389,8 +390,8 @@ function judgeList(response: string, candidates: Candidate[], anyOrder: boolean)
     if (same && order === 'unclear') otherOrder = text;
   }
   if (otherOrder) return review(OTHER_ORDER, otherOrder);
-  if (!anyListKey) return null;
-  return incorrect(anyOrder ? NOT_THE_SET : NOT_THE_ORDER);
+  if (!keyOrder) return null;
+  return incorrect(keyOrder === 'set' ? NOT_THE_ORDER : NOT_THE_LIST);
 }
 
 function judgeMultipleChoice(q: JudgeInput, response: string): JudgeResult {
@@ -454,7 +455,7 @@ function judgeShortAnswer(q: JudgeInput, response: string): JudgeResult {
   for (const c of candidates) {
     if (textMatches(response, c.text)) return correct(c === candidates[0] ? 'Correct' : `Correct (accepted: ${c.text})`, c.text);
   }
-  const list = judgeChoices(response, candidates, q.stem, anyOrder) ?? judgeList(response, candidates, anyOrder);
+  const list = judgeChoices(response, candidates, q.stem, anyOrder) ?? judgeList(response, candidates);
   if (list) return list;
   for (const c of candidates) {
     if (multiPartMatches(response, c, c.order === 'free') || (anyOf && partsMatch(listParts(response), c.list, true, anyOf))) return correct('Correct', c.text);
@@ -490,7 +491,8 @@ function judgeShortAnswer(q: JudgeInput, response: string): JudgeResult {
   if (multi.length > 0 && texts.length === 0) {
     const n = Math.max(multi[0].list.length, multi[0].parts.length);
     const given = listParts(response).length;
-    if (given !== n) return incorrect(`This answer has ${n} parts${anyOrder ? ' (any order)' : ', given in the order the question asks'}.`);
+    const how = { free: ' (any order)', set: ', given in the order the question asks', unclear: '' }[multi[0].order];
+    if (given !== n) return incorrect(`This answer has ${n} parts${how}.`);
     return incorrect('Not all parts are right.');
   }
   return incorrect('Not the answer.');
