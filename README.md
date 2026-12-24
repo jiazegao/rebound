@@ -96,7 +96,8 @@ served by `npx vite preview --port 4173`. They sign accounts up through the serv
 they never touch the real server.
 
 The unit tests include a check that the answer checker accepts at least 99.9% of the 19,000+ printed answers and
-alternatives in the DOE library (currently all but 2, both damaged in the source PDFs).
+alternatives in the DOE library (currently all but 2, both damaged in the source PDFs). Another answers each "identify
+all" question with every set of its choices, by number and by name, and expects only DOE's to pass.
 
 ## Put it on the web
 

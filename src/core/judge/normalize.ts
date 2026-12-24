@@ -13,13 +13,20 @@ const VULGAR_FRACTIONS: Record<string, string> = {
   '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8',
 };
 
+/** "+/-7", "+-7", "plus or minus 7" and "positive or negative 7" are ways to type "±7". */
+export function plusMinus(s: string): string {
+  return s
+    .replace(/\+\s*\/\s*[-‐-―−]|\+[-−–](?=\s*[\d(√π.])|\bplus(?: (?:or|and) |\s*\/\s*)minus\b|\b(?:positive (?:or|and) negative|negative (?:or|and) positive)(?=\s+[\d(√π.])/gi, '±')
+    .replace(/±\s+/g, '±');
+}
+
 /**
  * Convert typographic characters to plain ASCII-ish text without losing meaning:
  * superscripts become "^…", subscripts become plain digits, "1¼" becomes "1 1/4",
  * dashes and minus signs become "-", "×" becomes "x".
  */
 export function toPlain(input: string): string {
-  let s = input;
+  let s = plusMinus(input);
   // Superscript runs → ^(...) or ^d
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱˣ]+/g, (run) => {
     const plain = [...run].map((c) => SUPERSCRIPT[c] ?? c).join('');
@@ -58,7 +65,7 @@ export function normalizeText(input: string): string {
   s = s.toLowerCase();
   s = s.replace(/(\p{L})-(?=\p{L})/gu, '$1'); // "semi-circular" → "semicircular"
   s = s.replace(/['’]/g, '');
-  s = s.replace(/[^\p{L}\p{N}+\-/.^%π√\s]/gu, ' ');
+  s = s.replace(/[^\p{L}\p{N}+\-/.^%π√±\s]/gu, ' ');
   // Players cannot type superscripts, so "Rb⁺" (→ "Rb^+") must match "Rb+", and "x²" match "x^2".
   s = s.replace(/\^/g, '');
   s = s.replace(/\s+/g, ' ').trim();

@@ -4,7 +4,7 @@
  * question forms ("Identify all of the following three…", "Rank the following three…").
  */
 import { normalizeForFingerprint } from '../../src/core/fingerprint';
-import { parseNumber } from '../../src/core/judge/numbers';
+import { isNumeric } from '../../src/core/judge/numbers';
 import { LETTERS, type Question } from '../../src/core/schema';
 import type { Skill } from './types';
 
@@ -72,7 +72,7 @@ type Answered = Pick<Question, 'format' | 'stem' | 'answer'> & Partial<Pick<Ques
 
 /** Whether a text reads as a number (with or without a unit). */
 export function isNumber(text: string): boolean {
-  return parseNumber(withoutGuides(text)) !== null;
+  return isNumeric(withoutGuides(text));
 }
 
 /** A question whose answer is a number: a numeric short answer, or four numeric choices. List questions are not. */

@@ -5,7 +5,7 @@
  */
 import { hamming, jaccard, questionText, simhash } from './fingerprint';
 import { judgeAnswer } from './judge/judge';
-import { parseNumber } from './judge/numbers';
+import { isNumeric, parseNumber } from './judge/numbers';
 import { LETTERS, SUBJECT_LABELS, type CoreSubject, type Player, type Question, type QuestionPair, type QuestionSet, type WrittenQuestion } from './schema';
 
 export type CheckLevel = 'error' | 'warning';
@@ -73,7 +73,7 @@ export function checkWritten(w: Pick<WrittenQuestion, 'question' | 'sources'>): 
         const alsoRight = LETTERS.filter((l) => l !== q.answerLetter && judgeAnswer(asShort, q.choices![l]).verdict === 'correct');
         if (alsoRight.length) error('two-right', `Choice ${alsoRight.join(' and ')} would also be accepted as the answer; only one choice may be right.`);
       }
-      const numeric = texts.map((t) => parseNumber(t) !== null);
+      const numeric = texts.map(isNumeric);
       if (numeric.some(Boolean) && !numeric.every(Boolean)) warning('parallel-kind', 'Some choices are numbers and some are not. NSB choices are parallel: all of the same kind.');
       const lengths = texts.map((t) => t.length);
       if (Math.max(...lengths) > 25 && Math.max(...lengths) > 3 * Math.min(...lengths)) {

@@ -65,6 +65,30 @@ export const DOE_ERRATA: DoeErratum[] = [
   },
 ];
 
+/** A misprint among the other answers DOE accepts. */
+export interface DoeAcceptErratum {
+  /** Question id. */
+  id: string;
+  /** DOE's complete answer line, as parsed from the PDF (the question's `answerRaw`). */
+  printed: string;
+  /** What to accept instead. */
+  accept: string[];
+  /** Shown under the answer, so readers know what changed and why. */
+  note: string;
+  /** Date the correction was reviewed. */
+  reviewed: string;
+}
+
+export const DOE_ACCEPT_ERRATA: DoeAcceptErratum[] = [
+  {
+    id: 'doe-hs-05-r14-b07',
+    printed: 'EPILIMNION (ACCEPT: 2)',
+    accept: ['1'],
+    note: 'Corrected: DOE printed "(ACCEPT: 2)", but epilimnion is choice 1. Choice 2 is the hypolimnion, the deep layer that a stratified lake cuts off from the air.',
+    reviewed: '2026-12-24',
+  },
+];
+
 /**
  * Reviewed corrections to a question's text: math symbols that DOE's PDF fonts lost in text extraction ("!" for a
  * minus sign, a missing √ or fraction bar), stacked exponents, limits, sums and matrices that came apart, and equations,
@@ -1770,10 +1794,19 @@ const compact = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Apply reviewed corrections to one parsed round. Returns the ids corrected; throws if an erratum does not fit. */
-export function applyDoeErrata(round: Round, errata: DoeErratum[] = DOE_ERRATA): string[] {
+export function applyDoeErrata(round: Round, errata: DoeErratum[] = DOE_ERRATA, acceptErrata: DoeAcceptErratum[] = DOE_ACCEPT_ERRATA): string[] {
   const byId = new Map(errata.map((e) => [e.id, e]));
+  const acceptById = new Map(acceptErrata.map((e) => [e.id, e]));
   const applied: string[] = [];
   const fix = (q: Question) => {
+    const a = acceptById.get(q.id);
+    if (a) {
+      if (q.answerRaw !== a.printed) throw new Error(`Erratum for ${q.id} no longer fits: DOE's answer line is "${q.answerRaw}", not "${a.printed}"`);
+      q.accept = a.accept;
+      q.flags = [...(q.flags ?? []), 'erratum'];
+      q.notes = [...(q.notes ?? []), a.note];
+      applied.push(q.id);
+    }
     const e = byId.get(q.id);
     if (!e) return;
     const choice = q.choices?.[e.answerLetter];
